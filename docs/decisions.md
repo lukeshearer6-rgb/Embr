@@ -36,6 +36,7 @@ Locked decisions from Luke. Change one only when Luke says so, and record the da
 - "Burn Agency Fees" is not a headline.
 - Invite-only, brand-led pilot in Manchester first. No public teaser until the app can take a real paid booking. (2026-11-23)
 - Founding talent are free during the pilot.
+- "Founded by a model" is approved for use. (2026-11-23, recorded from project memory on 2026-11-29)
 - Still open: pilot city confirmation, a fee-free first booking for founding brands, the founder on camera, and the brand fee tiers.
 
 ## Workspace (2026-11-23)

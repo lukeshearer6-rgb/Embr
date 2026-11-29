@@ -4,7 +4,7 @@ This file is the single source of truth for what's happening. Every session read
 
 Statuses: `todo`, `doing`, `blocked`, `needs-approval`, `done`. Agents: `researcher`, `developer`, `app-builder`, `marketer`, `luke`, `orchestrator`.
 
-Last updated: 2026-11-28
+Last updated: 2026-11-29
 
 ## Current focus
 
@@ -17,7 +17,7 @@ Get the pilot online in Stripe test mode, run five full test bookings, then open
 | researcher | No unblocked research task | idle |
 | developer | No unblocked task (D2, D3, D5 waiting) | blocked |
 | app-builder | B5 Release checklist (tick as work lands) | doing |
-| marketer | M1 Positioning pack | todo |
+| marketer | M3 Landing and waitlist copy | todo |
 
 ## Waiting on Luke
 
@@ -32,6 +32,7 @@ Get the pilot online in Stripe test mode, run five full test bookings, then open
 | D18 | Add booking agreement v3 question 14 (48-hour cancellation, docs/dev/booking-agreement.md) to the BPP review | Legal wording is Luke's call |
 | R7 | Decide on book now, pay later (docs/research/r7-book-now-pay-later.md): whether to approach a partner, which option (Stripe-listed Billie, early-access Kriya or Mondu, or a direct partner such as Hokodo, Two or iwocaPay), who pays the fee, who carries disputes, and whether BPP or a specialist checks the FCA position | Partner contact, fees and regulatory questions are Luke's calls |
 | M5 | Confirm the zero-cash experiments (marketing/experiments/zero-cash-experiments.md): "free" stays out of public copy, and talent sharing their own booking page is fine | Public copy and talent-facing promotion are Luke's calls |
+| M1/M2 | Review the positioning pack and the invite drafts (marketing/positioning/positioning-pack.md, marketing/posts/invites-draft.md): OK the [LUKE OK] lines (Manchester as the pilot city, held-deposit wording, "on-time pay", the campaign lines), then send the invites yourself. Check PECR rules for cold brand emails first | Public copy and contacting people are Luke's calls |
 | D4 | Send the enquiry to BPP's free online business clinic (draft: docs/dev/bpp-enquiry-draft.md; form linked in docs/research/r3-agreement-review-shortlist.md) | Contacting BPP is Luke's to do |
 
 ## Backlog
@@ -86,14 +87,15 @@ Get the pilot online in Stripe test mode, run five full test bookings, then open
 
 | ID | Task | Agent | Status | Verify by | Next action |
 |---|---|---|---|---|---|
-| M1 | Positioning pack: "Unsigned, not unseen" messaging for brands and talent | marketer | todo | Every claim traced to decisions or research | Draft in marketing/positioning/ |
-| M2 | Founding talent invite DMs and brand invite emails | marketer | todo | Copy rules checked | Drafts only; Luke sends |
+| M1 | Positioning pack: "Unsigned, not unseen" messaging for brands and talent | marketer | done | Claims traced to decisions, R4, R6 and CHANGELOG; banned-word scan 2026-11-29; marketing/positioning/positioning-pack.md | Luke OKs the marked lines before public use |
+| M2 | Founding talent invite DMs and brand invite emails | marketer | done | Copy rules and sources checked 2026-11-29; marketing/posts/invites-draft.md | Drafts only; Luke OKs the marked lines and sends |
 | M3 | Landing and waitlist copy (not public until B5) | marketer | todo | Claims checked against R6 | Draft in marketing/landing/ |
 | M4 | Instagram launch posts for Luke's account | marketer | todo | Canva drafts, claims checked | Drafts only; Luke posts |
 | M5 | Zero-cash growth experiments with one metric each | marketer | done | No predicted results; claims checked against decisions and R6 2026-11-28; marketing/experiments/zero-cash-experiments.md | Luke confirms the copy points (Waiting on Luke) |
 
 ## Session log
 
+- 2026-11-29 daily run: M1 positioning pack and M2 invite drafts done and checked; "Founded by a model" recorded in decisions; copy approvals added to Waiting on Luke.
 - 2026-11-28 daily run: R7 book now, pay later brief (Billie, Kriya, Mondu, direct partners, FCA perimeter) and M5 zero-cash experiments done and checked; decisions added to Waiting on Luke.
 - 2026-11-27 daily run: B9 legal drafts (pilot terms, privacy notice, breach routine) and R5 brand interview kit (14 Manchester brands) done and checked; open legal choices added to Waiting on Luke.
 - 2026-11-26 developer: D18 deployed with Luke's go: 20261126000003 db push run from his Mac after his "yes, push the migration" (CLI needs --yes for agent runs), Pages deployed (two Cloudflare auth/504 retries), live site checked.
