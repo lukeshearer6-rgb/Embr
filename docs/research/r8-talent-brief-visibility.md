@@ -32,7 +32,7 @@ Not legal advice. Every point marked **[specialist]** needs the employment-agenc
 - Para 53: "the provision of the Directory is a number of steps away from a service for the purpose of finding persons employment". "There is no managing of money on behalf of the performer if employment is ultimately found (as there was in the Simply Learning case)." "Spotlight does not pass the performers' profiles on, or make recommendations."
 - Para 35: Talent Scout uses "a limited messaging system enabling the casting director to message the performer, but not vice versa". This is the same one-way direction Embr already uses.
 - Spotlight's own member page today lists a "Roles and jobs feed: Access thousands of castings each month" for paying members ([Spotlight Premiere](https://app.spotlight.com/join-us/premiere)).
-- The judgment does not mention any appeal. Whether one was brought was not checked: **unverified: needs checking**.
+- Update: Equity has permission to appeal (reported 7 Nov 2025); see r9-talent-interest-signals.md.
 
 **Simply Learning Tutor Agency v BEIS [2020] EWHC 2461 (Admin)** ([National Archives](https://caselaw.nationalarchives.gov.uk/ewhc/admin/2020/2461)). Online tutor-introduction platforms were held to be employment agencies. The Spotlight judge treated it "with some care" as "a different factual scenario" (Spotlight para 24) and pointed to the money handling there (para 53).
 

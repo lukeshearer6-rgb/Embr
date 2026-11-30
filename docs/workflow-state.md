@@ -96,7 +96,7 @@ Get the pilot online in Stripe test mode, run five full test bookings, then open
 
 ## Session log
 
-- 2026-11-30 researcher: R8 talent brief visibility done (docs/research/r8-talent-brief-visibility.md); recommends a free anonymised "Demand view" with no apply; Luke's decision requested in thread.
+- 2026-11-30 researcher: R9 talent interest signals deep research done (docs/research/r9-talent-interest-signals.md), recommends brand-asked checks then a scarce free weekly Keen flag; R8 talent brief visibility done (docs/research/r8-talent-brief-visibility.md); recommends a free anonymised "Demand view" with no apply; Luke's decision requested in thread.
 
 - 2026-11-29 daily run: M1 positioning pack and M2 invite drafts done and checked; "Founded by a model" recorded in decisions; copy approvals added to Waiting on Luke.
 - 2026-11-28 daily run: R7 book now, pay later brief (Billie, Kriya, Mondu, direct partners, FCA perimeter) and M5 zero-cash experiments done and checked; decisions added to Waiting on Luke.
