@@ -33,6 +33,7 @@ Get the pilot online in Stripe test mode, run five full test bookings, then open
 | R7 | Decide on book now, pay later (docs/research/r7-book-now-pay-later.md): whether to approach a partner, which option (Stripe-listed Billie, early-access Kriya or Mondu, or a direct partner such as Hokodo, Two or iwocaPay), who pays the fee, who carries disputes, and whether BPP or a specialist checks the FCA position | Partner contact, fees and regulatory questions are Luke's calls |
 | M5 | Confirm the zero-cash experiments (marketing/experiments/zero-cash-experiments.md): "free" stays out of public copy, and talent sharing their own booking page is fine | Public copy and talent-facing promotion are Luke's calls |
 | M1/M2 | Review the positioning pack and the invite drafts (marketing/positioning/positioning-pack.md, marketing/posts/invites-draft.md): OK the [LUKE OK] lines (Manchester as the pilot city, held-deposit wording, "on-time pay", the campaign lines), then send the invites yourself. Check PECR rules for cold brand emails first | Public copy and contacting people are Luke's calls |
+| R8 | Decide how much of the live briefs talent see (docs/research/r8-talent-brief-visibility.md): keep as is, free anonymised Demand view with no apply (recommended), or a full job board | Agency position and talent-facing product are Luke's calls; specialist opinion still needed before talent pay |
 | D4 | Send the enquiry to BPP's free online business clinic (draft: docs/dev/bpp-enquiry-draft.md; form linked in docs/research/r3-agreement-review-shortlist.md) | Contacting BPP is Luke's to do |
 
 ## Backlog
@@ -94,6 +95,8 @@ Get the pilot online in Stripe test mode, run five full test bookings, then open
 | M5 | Zero-cash growth experiments with one metric each | marketer | done | No predicted results; claims checked against decisions and R6 2026-11-28; marketing/experiments/zero-cash-experiments.md | Luke confirms the copy points (Waiting on Luke) |
 
 ## Session log
+
+- 2026-11-30 researcher: R8 talent brief visibility done (docs/research/r8-talent-brief-visibility.md); recommends a free anonymised "Demand view" with no apply; Luke's decision requested in thread.
 
 - 2026-11-29 daily run: M1 positioning pack and M2 invite drafts done and checked; "Founded by a model" recorded in decisions; copy approvals added to Waiting on Luke.
 - 2026-11-28 daily run: R7 book now, pay later brief (Billie, Kriya, Mondu, direct partners, FCA perimeter) and M5 zero-cash experiments done and checked; decisions added to Waiting on Luke.
