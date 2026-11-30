@@ -82,3 +82,9 @@ Luke asked for these on 2026-11-26; Claude made the detailed calls with evidence
 ## Roster bookings (2026-11-30)
 
 - No roster discount: brands pay the same brand fee however many people they book for a shoot. Big shoots are sold on convenience (one brief, one roster, one shoot thread), and marketing copy quotes no fee numbers. Revisit only if pilot data shows brands booking part of a team off Embr. Decision (Luke, 2026-11-30, choosing the marketer's recommendation over 7.5% for 3+ people and 5% for 6+). Reasoning and Stripe cost figures: https://claude.ai/artifact/ALQdu6d9TobsSypc6TLENT
+
+## Morning brief answers (2026-11-30)
+
+- Brand fee migration: push the flat 10% fee migration (20261130000001_brand_fee.sql) to the test Supabase project with --yes, and redeploy the test site. Decision (Luke, 2026-11-30, decision card 1, 14:40 UTC).
+- Brand-facing line approved: "Talent can see how many brands viewed or saved their profile, never which brand." It stays on the talent Today screen and goes into the privacy notice draft for BPP. Decision (Luke, 2026-11-30, decision card 6).
+

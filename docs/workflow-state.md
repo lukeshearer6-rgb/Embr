@@ -23,10 +23,9 @@ Get the pilot online in Stripe test mode, run five full test bookings, then open
 
 | ID | What Luke needs to do | Why |
 |---|---|---|
-| D19 | Say "yes, push the brand-fee migration with --yes" so migration 20261130000001_brand_fee.sql goes to the test Supabase project, then deploy the site | The live test site still charges 10/7/5% and 5% on links, with no founding-brand first booking, until the migration is pushed; db push needs Luke's own words |
+| D19 | Approved 2026-11-30 (decision card 1): push of the brand-fee migration and test-site deploy handed to the "Switch brand fee to flat 10%" thread; needs Luke's Mac if the cloud can't push | Luke's yes is given; waiting on the push |
 | B9 | Answer the open items in the legal drafts (docs/legal/): data retention periods, the support contact address and reply time, whether the photo bucket stays public, how accounts get deleted, what brands may do with a talent's phone number, and whether the ICO fee is deferred with incorporation | Legal and privacy choices are Luke's, then BPP reviews |
 | B2 | Create Supabase, Stripe (test mode), Resend and Cloudflare accounts (docs/builds/SETUP.md). Supabase signed up 2026-11-24; Stripe CLI installed on Luke's Mac (~/Documents/EMBR/tools/stripe-cli), login pending | Only Luke can sign up and hold the passwords |
-| D7 | Approve the brand-facing line "Talent can see how many brands viewed or saved their profile, never which brand" (talent Today screen, docs/dev/talent-engagement.md) before real brands join; it also belongs in the privacy notice | Public copy and a UK GDPR privacy-notice item |
 | D6 | Add the talent agency-status declaration to the BPP review (docs/dev/agency-declaration.md, draft wording live in the test app only) | Legal wording needs the solicitor before real talent sign up |
 | D8 | Shoot Thread (PR held for the final UI round): decide whether creatives may send their own priced "Custom Offers" (built as "Ask for a change" instead), whether to build a true single shoot payment, and approve the draft cancellation and protection wording on the shoot checkout (docs/dev/shoot-thread.md) | Agency position, live-money design and legal wording are Luke's calls |
 | D16 | Add booking agreement v2 (plain-English usage, typed-name signing; docs/dev/booking-agreement.md, 13 questions) to the BPP review, and call the next final round when ready (PR held) | Legal wording and shipping are Luke's calls |
@@ -101,6 +100,7 @@ Get the pilot online in Stripe test mode, run five full test bookings, then open
 
 ## Session log
 
+- 2026-11-30 orchestrator: morning brief cards answered: fee push approved (handed to the fee thread), talent view-count line approved (D7 closed).
 - 2026-11-30 daily run: R10 people-word research and M3 landing and waitlist copy done and checked; choices added to Waiting on Luke for the morning brief.
 - 2026-11-30 developer: brand fee is now a flat 10% on every booking incl. booking links (Decision, Luke, 2026-11-30); migration 20261130000001, UI copy, tests plus no Embr fee on a founding brand's first booking (db 129, e2e 64, payments 13 pass). DB push waits on Luke (D19).
 - 2026-11-30 marketer: positioning pack v3 with Luke's 9 answers (hook, talent line, no promise line, 10% flat fee, founding-brand first booking, pay later with charge shown, founder on camera; people word on hold as R10); D20 and R10 added.
