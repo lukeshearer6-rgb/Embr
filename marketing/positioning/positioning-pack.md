@@ -1,127 +1,212 @@
-# Positioning pack: "Unsigned, not unseen" (task M1)
+# Embr positioning pack: "Unsigned, not unseen" (task M1)
 
-**DRAFT: not sent.** Nothing here has been posted, sent or shown to anyone. Drafted 2026-11-29. Luke reviews first.
+**DRAFT: not sent, not published.** Version 3, 2026-11-30. It replaces the 2026-11-24 branch draft and the 2026-11-29 main-branch draft, and folds in Luke's answers from 2026-11-30. Every line stays unreleased until the app can take a real paid booking *(Decision (Luke, 2026-11-23))*. Lines marked **[LUKE OK]** need Luke's approval before public use.
 
-Status of use: invite-only, brand-led Manchester pilot. No public teaser until the app can take a real paid booking (Decision, Luke, 2026-11-23). This pack is internal guidance and draft lines, not release copy.
+This pack is the reference for every other draft (M2 invites, M3 landing, M4 posts).
 
-Marker key: **[LUKE OK]** means the line needs Luke's approval before any public use (money, legal, pricing, earnings or feature claims, or anything that goes public). Every line in the example sections is also unreleased until Luke approves it.
+## Luke's answers, 2026-11-30
 
-## 0. Word choice: "talent" or "creative"?
-
-**Use "talent" as the standard noun** for people on Embr, in product and in copy. Use "models and creatives" only when a brand-facing line needs to say who is bookable.
-
-Evidence:
-- The locked decisions say "talent" every time: "Talent cannot apply…", "Talent are 18+ only", "Founding talent", and the line itself is "the talent line" (Decision, Luke, 2026-11-20).
-- CLAUDE.md names the audience "unsigned talent" and says "Talent copy describes tools". It uses "creative" only as an adjective ("other creative talent") and "models and creatives" as a list of roles.
-- R4 and the experiments file use "talent" for Embr's own people and "creators"/"models" for other platforms.
-- "Creative" alone would exclude the Model role, which has its own comp-card rules (Decision, Luke, 2026-11-23). "Talent" covers every role on a multi-role profile.
-
-Never write "the unsigned" as a noun, "ordinary", "common" or "everyday" talent. Unsigned talent is not a lesser tier.
-
-## 1. One-line positioning
-
-**Brands:** Embr is where independent brands book unsigned talent directly, from one brief to a closed booking. **[LUKE OK]**
-(Basis: brands search the board, Embr ranks talent against the brief, Embr keeps brand-side matching and closes the booking; Decision, Luke, 2026-11-20.)
-
-**Talent:** Embr gives unsigned talent a booking page, safe payment and the tools to be seen by brands. Let work find you. **[LUKE OK]**
-(Tools only. No price, fee or membership appears near this line; Decision, Luke, 2026-11-20 and CLAUDE.md rule 2.)
-
-## 2. Message pillars
-
-### Brands
-
-1. **Book direct.** Search the board, brief what you need, make an offer.
-   - Proof: brands search; Embr ranks talent against the brief; brands make offers; Embr closes the booking (Decision, Luke, 2026-11-20).
-2. **Local and new.** Unsigned talent and new faces, starting in Manchester.
-   - Proof: Embr is for newer, local and independent brands booking unsigned talent (CLAUDE.md "What Embr is"); Manchester-first pilot (Decision, Luke, 2026-11-23). Briefs state "Local talent only" or "Travel paid for non-local talent" (Decision, Luke, 2026-11-26). Pilot city is still an open decision. **[LUKE OK]**
-3. **One brief, every role.** Several roles in one brief, a day-rate range, and up to three ranked options per role.
-   - Proof: Decision (Luke, 2026-11-26), brand snag list 2. Nothing advances on its own: Embr asks the brand before option 2 is offered.
-4. **Clear booking and payment.** A held deposit, a balance on completion, and automatic sign-off after wrap.
-   - Proof: 50% deposit held through Stripe, balance on completion; automatic sign-off 72 hours after wrap (Decision, Luke, 2026-11-23 and 2026-11-26 sections of docs/decisions.md). Talent are 18+ only (Decision, Luke, 2026-11-20). **[LUKE OK]** (money and terms claim; the 72-hour and cancellation terms are still subject to the booking agreement review, and R6 requires conditions beside any such claim).
-
-### Talent
-
-1. **Your own booking page.** Share one link; bring Instagram enquiries onto Embr.
-   - Proof: booking link and Book-me page (`/@name`) move Instagram enquiries onto Embr (Decision, Luke, 2026-11-23).
-2. **One profile, every role.** Pick each role you do and give each its own portfolio section.
-   - Proof: multi-role profiles, with a portfolio section per role (Decision, Luke, 2026-11-23). The Model role asks for full comp-card measurements (same decision).
-3. **Safe payment, tracked usage, travel covered in the brief.** Tools that sit behind a booking.
-   - Proof: deposit held through Stripe (Decision, Luke, 2026-11-23); usage and travel are fields on the brief (Decision, Luke, 2026-11-26). "On-time pay" is the CLAUDE.md talent-copy phrase; R6 warns against "paid instantly", so state only what is tested. **[LUKE OK]** (payment claim).
-4. **Seen by brands that are looking.** Brands find you through search and brief matching. You stay in control of what you accept.
-   - Proof: brands search and Embr ranks (Decision, Luke, 2026-11-20). Talent who don't state a gender are never filtered out (Decision, Luke, 2026-11-26). Talent see "Optioned", never the option number, until an offer is made or they are released (same decision).
-
-## 3. Words to use and words to avoid
-
-**Use:** unsigned, new faces, independent, direct, booking, brief, offer, option, booking page, safe payment, usage, travel, held deposit, sign-off, invite-only, Manchester, "Let work find you" (talent line, on its own), "Unsigned, not unseen" (platform).
-
-**Avoid, and why:**
-- "find work", "apply", "jobs for you", "join to get work", "get booked by messaging brands": employment-agency wording (Decision, Luke, 2026-11-20; CLAUDE.md rule 2).
-- "free", "free cancellation", "no fees", "zero fees": R6 3.23 to 3.26 bar "free" if anything is payable, and Luke asked for no fee claims. The "0% of your fee" welcome line was removed (Decision, Luke, 2026-11-26).
-- "0% of your earnings": locked as a business rule (Decision, Luke, 2026-11-20) but held out of this copy. If Luke wants it public, R6 says to say who pays: **[LUKE OK]**.
-- "paid instantly": R6 section 4 says payout timing is unverified (needs measuring).
-- "book now, pay later" and any "pay later" wording: planned, not built, no partner chosen (Decision, Luke, 2026-11-17, confirmed 2026-11-23; R7 status: research only; R6 section 4: hold back until built and reviewed).
-- "Burn Agency Fees", "agencies take…", "better than", "the alternative to": not a headline (Decision, Luke, campaign section) and CAP Code 3.41 (R6).
-- Any competitor name, or any comparison of fees or features (R4 "Notes for the marketer").
-- "ordinary", "common", "everyday", "the unsigned": see section 0.
-- "best", "leading", "number one": needs evidence covering the field (R6 section 3).
-- Unfixed numbers (fee tiers, prices, deadlines): the brand fee tiers are not final (Decision, Luke, 2026-11-23, "tiers still need Luke's final confirmation").
-
-## 4. Example headlines and sub-lines
-
-All unreleased. All **[LUKE OK]** before any public use.
-
-**Platform**
-- Unsigned, not unseen.
-  - Independent brands and unsigned talent, booked directly.
-
-**Brands**
-- Book the face you've been looking for.
-  - Send one brief. See talent ranked against it. Make an offer.
-- New faces, booked direct.
-  - Search the board, option up to three people per role, and let Embr close the booking.
-- From brief to booking in one place.
-  - Roles, rates, travel and usage sit in a single brief.
-- Local first. Manchester pilot, by invitation.
-  - Brands are invited in. [Do not use publicly until the paid-booking gate is met.]
-
-**Talent**
-- Let work find you.
-  - Your booking page, your profiles for each role, and safe payment behind every booking. (No price or membership line below or beside it.)
-- One link for every enquiry.
-  - Share your Embr booking page from Instagram and keep each booking in one place.
-- Every role you do, in one profile.
-  - Model, creative or both, each with its own portfolio.
-- Unsigned, not unseen.
-  - Be found by brands that are looking for exactly what you do.
-
-## 5. Sources and claims to check
-
-| Claim in this pack | Source | Status |
+| # | Question | Answer |
 |---|---|---|
-| Platform "Unsigned, not unseen"; talent line "Let work find you"; "Burn Agency Fees" not a headline | Decision (Luke, 2026-11-23); Decision (Luke, 2026-11-20); docs/decisions.md "Campaign" | Locked |
-| Invite-only, brand-led, Manchester first; no public teaser until a real paid booking works | Decision (Luke, 2026-11-23); CLAUDE.md | Locked; pilot city still open |
-| Brands search, Embr ranks, brands make offers; talent cannot apply or message brands; Embr closes the booking | Decision (Luke, 2026-11-20) | Locked |
-| Talent are 18+ only | Decision (Luke, 2026-11-20); R4 lists Stripe ID check as an Embr mechanic (checked 2026-11-26) | Locked; confirm the ID check has shipped in docs/dev/CHANGELOG.md before promoting it (not read for this task) |
-| 50% deposit held through Stripe, balance on completion; auto sign-off 72 hours after wrap | docs/decisions.md "Product and money" (2026-11-23, 2026-11-26) | Locked; **[LUKE OK]**; cancellation terms still in legal review, so not used |
-| Booking link and `/@name` page; multi-role profiles; Model comp card | Decision (Luke, 2026-11-23) | Locked; confirm each has shipped before promoting it |
-| Several roles per brief; day-rate range; up to three ranked options; "Optioned" shown to talent; "Local talent only" / "Travel paid for non-local talent"; gender optional and never filtered | Decision (Luke, 2026-11-26), brand snag list 2 | Locked; shipped (docs/dev/CHANGELOG.md, 2026-11-26 brand snag list 2, live on the test site) |
-| Unsigned talent and new faces booked by newer, local and independent brands | CLAUDE.md "What Embr is" | Project guide, not a research claim |
-| Tools-only wording for talent ("bookings, safe payment, usage tracking, travel, on-time pay") | CLAUDE.md rule 2 and Writing standards | "On-time pay" needs evidence and **[LUKE OK]** (R6: no "paid instantly"; payout timing unverified) |
-| No "free", no fee claims | R6 3.23 to 3.26 (https://www.asa.org.uk/type/non_broadcast/code_section/03.html, checked 2026-11-25); Decision (Luke, 2026-11-26) | Applied |
-| No denigration, no named competitor, no comparative claims | R6 3.41 (checked 2026-11-25); R4 "Notes for the marketer" (checked 2026-11-26); Decision (Luke, campaign section) | Applied |
-| Book now, pay later is planned, not built, no partner chosen | Decision (Luke, 2026-11-17, confirmed 2026-11-23); R7 (research only, read 2026-11-28 per its own text); R6 section 4 | Excluded from all copy |
-| "Talent" as the standard noun | CLAUDE.md; docs/decisions.md (usage count throughout); R4 | See section 0 |
-| Every objective claim needs documentary evidence before use | R6 3.7 (checked 2026-11-25) | Hold an evidence file |
+| 1 | Brand hook | **"Distinctive faces. Independent talent. Booked directly."** |
+| 2 | Promise line under the platform line | **None.** "Unsigned, not unseen." stands alone. |
+| 3 | Talent line beside "Let work find you" | **"Your name. Your bookings. All in one place."** |
+| 4 | What to call the people on Embr | **On hold.** Luke doesn't think stylists or nail technicians would call themselves "talent" or "creatives". More research first (R10). |
+| 5 | Sign-up button wording | **On hold** until question 4 is settled. |
+| 6 | Brand fee | **10% flat on every booking, including booking-link bookings.** The 7% and 5% repeat tiers and the 5% link rate are scrapped. The app still charges the old tiers until it is changed (D20). |
+| 7 | Pay later | **Stays the lead brand message, and the pay-later charge is shown wherever pay later is offered.** |
+| 8 | Founding brands | **No Embr fee on their first booking**, for founding pilot brands only. Needs an app change (D20). |
+| 9 | Founder on camera | **Yes.** Luke will do whatever the evidence says works. The mix of founder-led and product-led posts is decided by experiment E4 (founder posts against product posts). |
 
-Not used because unverified or unsettled: fee tiers (10/7/5/5, not final), cancellation cut-off (in legal review), payout timing, membership price, competitor figures, any market-size or user statistic (none sourced; "unverified: needs measuring").
+---
 
-Luke's Instagram: if any line is posted from his own account, label it as promotion upfront (R6 section 6, CAP Code 2.1, 2.3, checked 2026-11-25 per R6).
+## 1. Positioning
 
-## Verification
+**Platform line:** Unsigned, not unseen. *(Approved, Luke, 2026-11-23. Stands alone, Luke, 2026-11-30.)*
 
-Checked 2026-11-29 by the orchestrator:
-- Banned wording scan ("find work", "apply", "jobs for you", "join to get work", "free", "0%", "pay later", "common", "ordinary"): these appear only in the avoid lists and notes, never in the proposed copy.
-- 50% deposit, balance on completion and 72-hour sign-off match docs/decisions.md lines 21 and 24.
-- Shipped features confirmed in docs/dev/CHANGELOG.md: several roles per brief, day-rate ranges and options (2026-11-26), ID checks (2026-11-25) and multi-role talent profiles (2026-11-23).
-- No figures from outside the repo. All public use waits for Luke (the lines marked [LUKE OK]).
+**Brands:** Distinctive faces. Independent talent. Booked directly. Post a brief, Embr ranks who fits, and you choose who gets an offer. Book today and pay in 30 days if you'd rather, with a pay-later charge shown before you choose it. *(Pay-later sentence gated: section 5.)*
 
+**Talent:** Let work find you. Your name. Your bookings. All in one place.
+
+**The feeling:** pride in being independent. Unsigned is a status, not a level. These are professional models and creatives who happen to be unsigned. Never a dig at anyone signed, and never a word that makes unsigned talent sound ordinary *(Luke, 2026-11-24)*.
+
+**Internal statement (not copy):** For independent UK brands that want distinctive faces for their own shoots, Embr is a booking board of professional models and creatives who are unsigned. The brand searches, Embr ranks talent against the brief, and the brand makes the offer. Every booking carries a written agreement, a held deposit and agreed usage, and brands will be able to pay later on 30-day terms. *(Decisions: Agency position, Product and money, Campaign.)*
+
+---
+
+## 2. Who we're talking to
+
+Brand-led, invite-only pilot in Manchester first. Brands are recruited first and talent are invited to match their briefs *(Decision (Luke, 2026-11-23))*.
+
+**Brands:** independent fashion and streetwear labels shooting lookbooks and drops; independent beauty and skincare brands; photographers and small studios booking for a client *(campaign plan, section 3)*. Why they would switch is a hypothesis for the brand interviews (R5 kit), not a finding.
+
+**Talent:** working unsigned models who already take bookings from Instagram enquiries; models who have left representation; new faces with a professional portfolio; and the other roles in the app: UGC creator, actor, content creator, photographer, videographer, make-up artist, hair stylist, nail technician and stylist *(src/ui.js `CATS`, read 2026-11-30)*. All 18+ *(decisions.md)*.
+
+---
+
+## 3. Messaging house
+
+```
+                       UNSIGNED, NOT UNSEEN
+
+  BRANDS                                     TALENT
+  "Distinctive faces. Independent            "Let work find you."
+   talent. Booked directly."                 "Your name. Your bookings.
+                                              All in one place."
+
+  B1  Book today, pay in 30 days (lead)      T1  Your bookings, in one place
+  B2  Distinctive, independent talent        T2  One profile, every role
+  B3  Embr ranks. You choose.                T3  Your own booking page
+  B4  Booked properly                        T4  Safety tools you can see
+
+  Proof for both: Founded by a model (Luke on camera)
+  Foundations: invite-only, Manchester first · premium and independent ·
+  never agency-like · every claim sourced
+```
+
+### Brand pillars
+
+**B1. Book today, pay in 30 days.** *(Lead pillar. Working name "book now, pay later".)*
+Book the shoot now and pay on 30-day terms, so shoots fit the invoicing cycle the business already runs on. The talent are still paid on completion.
+- Basis: Decision (Luke, 2026-11-17, confirmed 2026-11-23); partner Billie *(Decision (Luke, 2026-11-29))*; through Stripe, Billie offers "Pay in 30" and pays the seller up front *(docs/research/r7b-billie.md, Stripe pages read 2026-11-30)*.
+- Brands who choose pay later pay a pay-later charge, so paying now stays cheaper *(Decision (Luke, 2026-11-30))*. Every place pay later is offered shows that a charge applies *(Luke, 2026-11-30)*. Amount not set.
+- **Gated (section 5).** Not built (D5), Billie not signed up, charge not set, and CAP's delayed-payment guidance applies *(R6, section 4)*.
+
+**B2. Distinctive, independent talent.**
+Unsigned models and creatives on one board, each with a portfolio for every role they do.
+- Basis: multi-role profiles, live only when every role's portfolio is filled; Model role carries full comp-card measurements *(Decision (Luke, 2026-11-23); CHANGELOG 2026-11-23)*.
+- "Distinctive" describes the talent. It is not a comparison and carries no number.
+- No counts of talent until real numbers exist (**unverified: needs measuring**).
+
+**B3. Embr ranks. You choose.**
+One brief can hold every role for the shoot. Embr ranks the talent who fit each role. You can option up to three per spot, and nothing moves on without you.
+- Basis: brands search and Embr ranks against the brief *(Decision (Luke, 2026-11-20))*; several roles per brief, day-rate ranges, up to three ranked options, brand decides each next offer *(Decision (Luke, 2026-11-26); CHANGELOG 2026-11-26)*.
+- Never "the best talent", "perfect match" or "we find them for you".
+
+**B4. Booked properly.**
+One fee, shown before you book. A 50% deposit held through Stripe, the balance on completion. Usage agreed in writing. Automatic sign-off 72 hours after wrap unless a problem is reported.
+- Basis: decisions.md, Product and money; 10% flat fee *(Decision (Luke, 2026-11-30))*; agreement text in `src/views/brand.js`.
+- **[LUKE OK]** money and terms claim. Stays out of public copy until test-mode bookings pass (B4 task) and live payments run. Cancellation terms (48 hours) are in the BPP review, so they are not used *(decisions.md; D18)*. Never "escrow".
+
+### Talent pillars
+
+Talent copy describes tools. It never says or implies that Embr gets anyone work *(CLAUDE.md, hard rule 2)*.
+
+**T1. Your bookings, in one place.** Offers, terms, call times, usage, travel and messages for every booking, in one app. *(src/views/booking.js; travel and usage on briefs, Decision (Luke, 2026-11-26).)*
+
+**T2. One profile, every role.** Pick every role you do. Each gets its own portfolio section. *(Decision (Luke, 2026-11-23).)*
+
+**T3. Your own booking page.** Share one link from Instagram and the enquiry becomes a proper booking. *(Booking link and `/@name` Book-me page, decisions.md.)*
+
+**T4. Safety tools you can see.** 18+ only, with an ID check. A written agreement on every booking. Messages stay on the booking.
+- Basis: 18+ *(decisions.md)*; ID checks shipped on the test site *(CHANGELOG 2026-11-25)*.
+- "ID check" goes public only once it runs in live mode. Never "vetted" or "verified safe". Describe safety as tools, never as protection or representation *(campaign plan, section 2)*.
+
+**Proof point for both sides: Founded by a model.** Approved *(Decision (Luke, 2026-11-23))*. Luke fronts it on camera *(Luke, 2026-11-30)*. Founder posts are labelled as promotion when they run from Luke's own account *(R6, section 6)*.
+
+---
+
+## 4. Approved lines and copy
+
+| Line | Use | Status |
+|---|---|---|
+| Unsigned, not unseen. | Platform line. Stands alone. | Approved (Luke, 2026-11-23 and 2026-11-30) |
+| Distinctive faces. Independent talent. Booked directly. | Brand hook | Approved (Luke, 2026-11-30) |
+| Let work find you. | Talent line. Never next to a price or membership. | Approved (Luke, 2026-11-20) |
+| Your name. Your bookings. All in one place. | Talent line, with "Let work find you" | Approved (Luke, 2026-11-30) |
+| Founded by a model. | Proof point, both sides | Approved (Luke, 2026-11-23) |
+| Post a brief. Embr ranks who fits. You choose. | Brand how-it-works | Recommended; describes the product as built |
+| Book today. Pay in 30 days. A pay-later charge applies. | Pay-later line | Gated (section 5) |
+| No Embr fee on your first booking. | Founding brand invite | Gated (section 5) |
+
+**Brand copy (short):** Distinctive faces. Independent talent. Booked directly. Post a brief, see who fits, make the offer.
+
+**Brand copy (long):** Embr is a booking board of professional models and creatives who are unsigned, starting in Manchester. Post one brief with every role for your shoot. Embr ranks the talent who fit, and you choose who gets an offer. The agreement, the deposit and the usage sit in one place, and you see the fee before you book. *(Fee and deposit wording [LUKE OK].)*
+
+**Founding brand invite (pilot only):** You're one of the first brands on Embr in Manchester. There's no Embr fee on your first booking. *(Gated: section 5.)*
+
+**Talent copy (short):** Unsigned, not unseen. Let work find you. Your name. Your bookings. All in one place.
+
+**Talent copy (long):** Embr is built for unsigned models and creatives. Make one profile for every role you do. When a brand books you, the offer, the agreement, the usage, the travel and the pay are in one place. Got an enquiry on Instagram? Send your Embr booking link and it becomes a proper booking.
+
+**Boilerplate (press drafts only):** Embr is a UK booking app where independent brands book unsigned models and creatives directly. Brands post a brief, Embr ranks the talent who fit, and the brand chooses who to book. Embr is founded by a model and is running an invite-only pilot in Manchester. *(Needs incorporation for trading details, and the pilot open.)*
+
+---
+
+## 5. Money lines: exact wording and what clears them
+
+These stay accurate to how the app and the decisions work. None goes public until its gate clears.
+
+| Claim | Wording | Basis | Gate |
+|---|---|---|---|
+| Brand fee | Copy says "One fee, shown before you book." It doesn't quote 10%. | Decision (Luke, 2026-11-30): 10% flat | App changed to 10% flat (D20). Quoting "10%" is possible later, after an R6 check, now that it's one number. |
+| Founding brands' first booking | "No Embr fee on your first booking." Always add "for founding pilot brands" where the offer is explained. Never "free booking": the brand still pays the talent's fee (R6, 3.23 to 3.24). | Decision (Luke, 2026-11-30) | App change (D20); end date of the founding offer set |
+| Pay later | "Book today. Pay in 30 days. A pay-later charge applies." The charge is shown wherever pay later is offered, and its amount is shown before the brand chooses it. Never "interest-free" or "free credit". | Decisions (Luke, 2026-11-29 and 2026-11-30); r7b-billie.md | D5 built and tested; Billie account live (likely needs incorporation, r7b section 4); charge amount set; wording checked against CAP's delayed-payment guidance and the surcharge question (R6; r7b) |
+| Talent pay | "Paid on completion" or "paid after sign-off". Never "instantly". | decisions.md; R6, section 4 | Payout timing measured on real test bookings |
+| Talent fee kept | Held out of copy. Luke removed the welcome-screen fee line, not reworded *(Decision (Luke, 2026-11-26))*. If it ever returns, R6's wording: "Talent keep 100% of their session fee. Brands pay the Embr fee." | decisions.md; R6 | Luke asks for it back |
+| Deposit and sign-off | "A 50% deposit held through Stripe. The balance on completion. Signed off automatically 72 hours after wrap, unless a problem is reported." | decisions.md; src/views/brand.js | Five test bookings pass (B4 task); live payments |
+| ID check | "18+ only" now; "with an ID check" once live mode runs it | decisions.md; CHANGELOG 2026-11-25 | Live-mode ID checks |
+| "Free" for talent | "Free during the pilot", with what happens after it. Never just "free". | decisions.md; R6, 3.23 to 3.24 | Luke confirms what happens after the pilot |
+
+---
+
+## 6. Words to use and avoid
+
+| Use | Avoid, and why |
+|---|---|
+| booked, bookings, your bookings | find work, get work, jobs for you, apply, browse jobs (agency reading, hard rule 2) |
+| brands make offers | talent pitch or message brands (they can't, decisions.md) |
+| Embr ranks talent against the brief | we match you, we put you forward, we represent (agency reading) |
+| professional, distinctive, independent, unsigned (as a status) | ordinary, common, everyday, real people, relatable, amateur, "the unsigned" as a noun, "faces that look like your customers" (rejected by Luke, 2026-11-24) |
+| board, profile, booking page | roster, "our talent", "our models" (sounds like representation) |
+| pay in 30 days, with the charge shown | "book now, pay later" in public copy without the charge; interest-free; free credit (Luke, 2026-11-30; CAP delayed-payment guidance) |
+| deposit held through Stripe | escrow, guaranteed pay |
+| paid on completion, paid after sign-off | instantly (payout timing unverified) |
+| one fee, shown before you book | free, no fees, zero fees, 0% (R6 3.23 to 3.26; Luke removed fee claims, 2026-11-26) |
+| independent, unsigned, new faces | better than an agency, cheaper, Burn Agency Fees, any competitor name (CAP 3.41; decisions.md) |
+| crew | never (Luke, 2026-11-24) |
+
+---
+
+## 7. Objections and answers (1:1 conversations and FAQ drafts)
+
+| Objection | Answer |
+|---|---|
+| Talent: "How do I get booked?" | "Brands search the board and post briefs. Embr ranks profiles against each brief, and brands send offers. Keep your profile full and your dates up to date." No promise of bookings. |
+| Talent: "What does it cost?" | "Founding talent join free during the pilot. We'll tell you well before anything changes." |
+| Talent: "Is it safe?" | "Everyone is 18+ and ID-checked, every booking has a written agreement, and the brand pays a deposit before the shoot." (ID and deposit wording gated, section 5.) |
+| Talent: "I already get enquiries on Instagram." | "Keep them. Send your Embr booking link and the enquiry becomes a proper booking with agreed terms and a deposit." |
+| Brand: "We pay suppliers on 30 days." | Until D5 is built: "We're building that now. Today it's a 50% deposit and the balance on completion." Once live: "Choose pay later and pay in 30 days. There's a pay-later charge, shown before you choose it." |
+| Brand: "What does it cost?" | "A booking fee on top of the talent's fee, shown before you book. As a founding brand, your first booking has no Embr fee." |
+| Brand: "Why not just DM models?" | "You can. Embr puts the agreement, deposit and usage in one place and shows you who fits your brief." |
+| Anyone: "Is Embr an agency?" | "No. Embr is a booking app. Brands choose who to book, and Embr doesn't represent anyone." (Legal-adjacent; keep it this short. The app's agreement already says "Embr is not an agency.") |
+
+---
+
+## 8. Three checks for any new line
+
+1. **Agency test:** could a reader think Embr gets talent work, puts them forward, or that talent can apply? Rewrite.
+2. **Source test:** is every fact in decisions.md, the CHANGELOG, the code or a dated research brief? If not, cut it or mark "unverified: needs measuring".
+3. **Respect test:** would an unsigned model feel proud reading it, and does it avoid making anyone else look worse? If not, rewrite.
+
+---
+
+## 9. What to call the people on Embr: on hold
+
+Luke paused this on 2026-11-30: he doesn't think a stylist or a nail technician would call themselves "talent" or "creatives". Until research task R10 reports, copy follows the app as it is: "talent" in product wording, and the role names themselves ("models, stylists, nail technicians…") wherever a line names who is bookable. That sidesteps the umbrella word. The sign-up button ("I'm talent") stays as it is until R10 is decided.
+
+R10 should cover: the words each of the ten roles uses for itself on its own professional pages; how UK platforms for hair, beauty and styling freelancers address them; and what brands call the people they book. Also test it in the founding-talent conversations and the brand interviews.
+
+---
+
+## Sources and claims to check
+
+- `docs/decisions.md` (read 2026-11-30): campaign lines, agency position, deposit, sign-off, 48-hour cancellation, multi-role, options, pay later and Billie, welcome-screen fee line removed, founding talent free.
+- Luke's answers in the project thread, 2026-11-30: questions 1 to 9 above.
+- `docs/dev/CHANGELOG.md` (read 2026-11-30): ID checks (2026-11-25), several roles per brief and options (2026-11-26), welcome screen drops the fee line (2026-11-26).
+- `src/ui.js` `CATS` (ten roles) and `src/views/brand.js` agreement text (read 2026-11-30).
+- `docs/research/r6-cap-code-checklist.md` (CAP 3.7, 3.23 to 3.26, 3.41, delayed-payment guidance, section 6 on Luke's Instagram) and `docs/research/r7b-billie.md` (Pay in 30, seller paid up front, 3.5% + 25p via Stripe, incorporation likely needed).
+- Campaign plan (provisional), https://claude.ai/artifact/CzJgtfXvCefoRdZ3AnNKHC (read 2026-11-23): segments, E4 founder experiment, never "escrow".
+- Superseded drafts: this branch's 2026-11-24 version, and main's 2026-11-29 version (its R6 rules and 2026-11-26 product facts are carried over here).
+
+Still for Luke before public use: the B4 deposit and sign-off wording, the founding-brand offer's end date, what happens to talent after the free pilot, and the pay-later wording once the charge is set.

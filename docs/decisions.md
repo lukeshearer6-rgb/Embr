@@ -21,9 +21,11 @@ Locked decisions from Luke. Change one only when Luke says so, and record the da
 ## Product and money
 - Brands pay a 50% deposit, held through Stripe, and the balance on completion. There is no reduced deposit for repeat brands.
 - **Book now, pay later** is one of the biggest brand features. Brands book on their traditional invoicing cycles, and creatives are paid instantly on completion. It would be delivered through a plugged-in B2B "Klarna-style" pay-later partner, not by Embr lending its own money. (Luke, 2026-11-17, confirmed 2026-11-23.) It is not built in the pilot yet (R7, D5). Luke chose to approach Billie as the partner (Luke, 2026-11-29); brands who choose pay later pay a pay-later charge to cover the fee, so paying now stays cheaper (Luke, 2026-11-30; amount and wording not set, r7b).
-- Pilot brand fee: 10% on the first booking with a person, 7% from the 2nd, 5% from the 5th, 5% on booking links. Talent get 100% of the fee. (Pilot app, 2026-11-23; the tiers still need Luke's final confirmation for launch.)
+- Brand fee: **10% flat on every booking, including booking-link bookings.** The repeat tiers (7% from the 2nd, 5% from the 5th) and the 5% booking-link rate are scrapped. Talent get 100% of the fee. Decision (Luke, 2026-11-30). The app still charges the old tiers until D20 changes it.
+- Founding pilot brands pay no Embr fee on their first booking (pilot only). Decision (Luke, 2026-11-30). Copy says "No Embr fee on your first booking", never "free booking".
 - Automatic sign-off 72 hours after wrap. Free cancellation until 48 hours before the shoot day begins (was 7 days; Luke asked for 48 or 72 hours, 2026-11-26). After that, talent get 50% of the session fee. Draft: in BPP question list (booking agreement v3, question 14).
 - Usage applies only if the talent makes the final cut.
+- Pay later stays the lead brand message, and the pay-later charge is shown wherever pay later is offered. Decision (Luke, 2026-11-30).
 - Booking link and Book-me page (`/@name`) move Instagram enquiries onto Embr.
 - Multi-role profiles: talent pick every role they do, each role has a portfolio section, and the profile goes live only when every section is filled. (2026-11-23)
 - The Model role needs full comp-card measurements. (2026-11-23)
@@ -35,10 +37,14 @@ Locked decisions from Luke. Change one only when Luke says so, and record the da
 - "Unsigned, not unseen" is the campaign platform. (2026-11-23)
 - "Let work find you" is the talent line. (2026-11-20)
 - "Burn Agency Fees" is not a headline.
+- "Founded by a model" can be used in campaign copy. (2026-11-23)
 - Invite-only, brand-led pilot in Manchester first. No public teaser until the app can take a real paid booking. (2026-11-23)
 - Founding talent are free during the pilot.
 - "Founded by a model" is approved for use. (2026-11-23, recorded from project memory on 2026-11-29)
-- Still open: pilot city confirmation, a fee-free first booking for founding brands, the founder on camera, and the brand fee tiers.
+- Brand hook: "Distinctive faces. Independent talent. Booked directly." Talent line beside "Let work find you": "Your name. Your bookings. All in one place." No promise line: "Unsigned, not unseen." stands alone. Decision (Luke, 2026-11-30).
+- Luke fronts the campaign on camera as the founder; the founder-versus-product mix follows experiment E4. Decision (Luke, 2026-11-30).
+- The umbrella word for people on Embr (talent, creatives or other) is on hold: Luke doesn't think stylists or nail technicians would use either. Research first (R10). Never "crew". (Luke, 2026-11-24 and 2026-11-30)
+- Still open: pilot city confirmation.
 
 ## Workspace (2026-11-23)
 - The code lives in a private GitHub repo, with Luke's Mac folder `Documents/EMBR` as the local copy.
