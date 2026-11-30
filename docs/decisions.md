@@ -87,4 +87,4 @@ Luke asked for these on 2026-11-26; Claude made the detailed calls with evidence
 
 - Brand fee migration: push the flat 10% fee migration (20261130000001_brand_fee.sql) to the test Supabase project with --yes, and redeploy the test site. Decision (Luke, 2026-11-30, decision card 1, 14:40 UTC).
 - Brand-facing line approved: "Talent can see how many brands viewed or saved their profile, never which brand." It stays on the talent Today screen and goes into the privacy notice draft for BPP. Decision (Luke, 2026-11-30, decision card 6).
-
+- "Free" stays out of all public copy, and talent may share their own booking page. Decision (Luke, 2026-11-30, decision card 8).

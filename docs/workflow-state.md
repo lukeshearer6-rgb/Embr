@@ -31,7 +31,6 @@ Get the pilot online in Stripe test mode, run five full test bookings, then open
 | D16 | Add booking agreement v2 (plain-English usage, typed-name signing; docs/dev/booking-agreement.md, 13 questions) to the BPP review, and call the next final round when ready (PR held) | Legal wording and shipping are Luke's calls |
 | D18 | Add booking agreement v3 question 14 (48-hour cancellation, docs/dev/booking-agreement.md) to the BPP review | Legal wording is Luke's call |
 | R7 | Book now, pay later: Luke chose to approach Billie (2026-11-29). Review docs/research/r7b-billie.md, approve or edit the Billie enquiry draft (in the project thread) and send it yourself via Billie's "Book a demo" form. Fee payer decided 2026-11-30: brands pay a pay-later charge (r7b option B). Hokodo has closed, so it is off the shortlist | Contacting Billie and fee choices are Luke's calls |
-| M5 | Confirm the zero-cash experiments (marketing/experiments/zero-cash-experiments.md): "free" stays out of public copy, and talent sharing their own booking page is fine | Public copy and talent-facing promotion are Luke's calls |
 | M2 | Review the invite drafts (marketing/posts/invites-draft.md) against positioning pack v3 (brand hook, 10% flat fee, founding-brand first booking with no Embr fee), then send them yourself | Sending is Luke's to do |
 | R8 | (Answered 2026-11-30: availability checks only, D19) Decide how much of the live briefs talent see (docs/research/r8-talent-brief-visibility.md): keep as is, free anonymised Demand view with no apply (recommended), or a full job board | Agency position and talent-facing product are Luke's calls; specialist opinion still needed before talent pay |
 | R10/M3 | Choose the word for the people on Embr (docs/research/r10-people-word.md: role names first, "professionals", or keep "talent"), and OK the [LUKE OK] lines in the landing draft (marketing/landing/landing-copy-draft.md) | Brand wording and public copy are Luke's calls |
@@ -100,7 +99,7 @@ Get the pilot online in Stripe test mode, run five full test bookings, then open
 
 ## Session log
 
-- 2026-11-30 orchestrator: morning brief cards answered: fee push approved (handed to the fee thread), talent view-count line approved (D7 closed).
+- 2026-11-30 orchestrator: morning brief cards answered: fee push approved (handed to the fee thread), talent view-count line approved (D7 closed); "free" kept out of copy and talent may share their booking page (M5 closed).
 - 2026-11-30 daily run: R10 people-word research and M3 landing and waitlist copy done and checked; choices added to Waiting on Luke for the morning brief.
 - 2026-11-30 developer: brand fee is now a flat 10% on every booking incl. booking links (Decision, Luke, 2026-11-30); migration 20261130000001, UI copy, tests plus no Embr fee on a founding brand's first booking (db 129, e2e 64, payments 13 pass). DB push waits on Luke (D19).
 - 2026-11-30 marketer: positioning pack v3 with Luke's 9 answers (hook, talent line, no promise line, 10% flat fee, founding-brand first booking, pay later with charge shown, founder on camera; people word on hold as R10); D20 and R10 added.
