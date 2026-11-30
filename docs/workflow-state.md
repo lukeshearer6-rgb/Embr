@@ -4,7 +4,7 @@ This file is the single source of truth for what's happening. Every session read
 
 Statuses: `todo`, `doing`, `blocked`, `needs-approval`, `done`. Agents: `researcher`, `developer`, `app-builder`, `marketer`, `luke`, `orchestrator`.
 
-Last updated: 2026-11-29
+Last updated: 2026-11-30
 
 ## Current focus
 
@@ -30,8 +30,7 @@ Get the pilot online in Stripe test mode, run five full test bookings, then open
 | D8 | Shoot Thread (PR held for the final UI round): decide whether creatives may send their own priced "Custom Offers" (built as "Ask for a change" instead), whether to build a true single shoot payment, and approve the draft cancellation and protection wording on the shoot checkout (docs/dev/shoot-thread.md) | Agency position, live-money design and legal wording are Luke's calls |
 | D16 | Add booking agreement v2 (plain-English usage, typed-name signing; docs/dev/booking-agreement.md, 13 questions) to the BPP review, and call the next final round when ready (PR held) | Legal wording and shipping are Luke's calls |
 | D18 | Add booking agreement v3 question 14 (48-hour cancellation, docs/dev/booking-agreement.md) to the BPP review | Legal wording is Luke's call |
-| D19 | Brand-asked availability checks: "Check availability" on a brief's top matches; talent get an anonymised card and answer I'm free / Not this time; replies marked in the brand's ranked list; talent still never read raw briefs (security-definer function, tests) | developer | todo | Decision (Luke, 2026-11-30); design in docs/research/r9-talent-interest-signals.md option A | Build in the next final UI round (UI changes are batched); add to the BPP question list |
-| R7 | Decide on book now, pay later (docs/research/r7-book-now-pay-later.md): whether to approach a partner, which option (Stripe-listed Billie, early-access Kriya or Mondu, or a direct partner such as Hokodo, Two or iwocaPay), who pays the fee, who carries disputes, and whether BPP or a specialist checks the FCA position | Partner contact, fees and regulatory questions are Luke's calls |
+| R7 | Book now, pay later: Luke chose to approach Billie (2026-11-29). Review docs/research/r7b-billie.md, approve or edit the Billie enquiry draft (in the project thread) and send it yourself via Billie's "Book a demo" form. Fee payer decided 2026-11-30: brands pay a pay-later charge (r7b option B). Hokodo has closed, so it is off the shortlist | Contacting Billie and fee choices are Luke's calls |
 | M5 | Confirm the zero-cash experiments (marketing/experiments/zero-cash-experiments.md): "free" stays out of public copy, and talent sharing their own booking page is fine | Public copy and talent-facing promotion are Luke's calls |
 | M1/M2 | Review the positioning pack and the invite drafts (marketing/positioning/positioning-pack.md, marketing/posts/invites-draft.md): OK the [LUKE OK] lines (Manchester as the pilot city, held-deposit wording, "on-time pay", the campaign lines), then send the invites yourself. Check PECR rules for cold brand emails first | Public copy and contacting people are Luke's calls |
 | R8 | (Answered 2026-11-30: availability checks only, D19) Decide how much of the live briefs talent see (docs/research/r8-talent-brief-visibility.md): keep as is, free anonymised Demand view with no apply (recommended), or a full job board | Agency position and talent-facing product are Luke's calls; specialist opinion still needed before talent pay |
@@ -70,6 +69,7 @@ Get the pilot online in Stripe test mode, run five full test bookings, then open
 | D16 | Booking contract v2: plain-English usage chips (brand offer, roster, booking links), hours a day, talent Review and sign with typed name, signed record and saved copy | developer | needs-approval | db 101, e2e 49, agreement 9/9 passed 2026-11-26 | Luke adds it to the BPP review; ships with the next final round |
 | D17 | Brand snag list: several usages with custom months, separate usage fee on briefs and shoots, per-day booking on multi-day shoots, several skills per booking, date ranges, talent phone shown to brands after confirmation (built on D16) | developer | done | db 108, e2e 57, agreement 9, payments 11 passed 2026-11-26; merged in PR 41; migrations 000001 and 000002 pushed and embr-pilot.pages.dev serving the new build (200) 2026-11-26 12:40 UK, Luke's go; docs/dev/brand-snags.md | Run the test ID checks on the live build when that thread finishes |
 | D18 | Brand snag list 2: options (3 per spot, brand chooses the next), several roles per brief, day-rate ranges with in-range box, editable briefs, casting/gender, 48-hour cancellation (agreement v3), link-fee rule, Shoots tab and job roster button | developer | done | db 125, e2e 64, payments 12, agreement 9, office 13 passed 2026-11-26; merged in PR 43; migration 20261126000003 pushed and embr-pilot.pages.dev serving the new build (200, new brand script checked) 2026-11-26 16:30 UK, Luke's go; docs/dev/brand-snags-2.md | Luke adds agreement v3 question 14 to the BPP review |
+| D19 | Brand-asked availability checks: "Check availability" on a brief's top matches; talent get an anonymised card and answer I'm free / Not this time; replies marked in the brand's ranked list; talent still never read raw briefs (security-definer function, tests) | developer | todo | Decision (Luke, 2026-11-30); design in docs/research/r9-talent-interest-signals.md option A | Build in the next final UI round (UI changes are batched); add to the BPP question list |
 
 ### App build
 
@@ -98,7 +98,8 @@ Get the pilot online in Stripe test mode, run five full test bookings, then open
 ## Session log
 
 - 2026-11-30 researcher: R9 talent interest signals deep research done (docs/research/r9-talent-interest-signals.md), recommends brand-asked checks then a scarce free weekly Keen flag; R8 talent brief visibility done (docs/research/r8-talent-brief-visibility.md); recommends a free anonymised "Demand view" with no apply; Luke's decision requested in thread.
-
+- 2026-11-30 orchestrator: recorded Luke's choice that brands pay a pay-later charge for the Billie fee (r7b, decisions).
+- 2026-11-30 orchestrator: R7b Billie brief (UK terms, Stripe fee, fee options, FCA points, Mondu and Two comparison, Hokodo closed) and enquiry draft for Luke; nothing sent.
 - 2026-11-29 daily run: M1 positioning pack and M2 invite drafts done and checked; "Founded by a model" recorded in decisions; copy approvals added to Waiting on Luke.
 - 2026-11-28 daily run: R7 book now, pay later brief (Billie, Kriya, Mondu, direct partners, FCA perimeter) and M5 zero-cash experiments done and checked; decisions added to Waiting on Luke.
 - 2026-11-27 daily run: B9 legal drafts (pilot terms, privacy notice, breach routine) and R5 brand interview kit (14 Manchester brands) done and checked; open legal choices added to Waiting on Luke.
