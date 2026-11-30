@@ -56,6 +56,7 @@ try {
   console.log('Embr end-to-end test');
   await sql('truncate auth.users cascade');
   await sql('truncate public.invites, public.stripe_events cascade');
+  await sql('update settings set founding_open = false'); // founding first bookings are covered in db.test.mjs
   const [{ c: opsCode }] = await sql('select public.first_ops_invite() c');
 
   // ---------------------------------------------------------------- Embr staff + invites
@@ -733,7 +734,7 @@ try {
   const cafe = await person('cafe', true);
   await cafe.goto(linkUrl);
   await cafe.waitForSelector('text=has invited you to book through Embr');
-  await cafe.waitForSelector('text=£231');
+  await cafe.waitForSelector('text=£242');
   await cafe.waitForSelector('text=has already signed these terms');
   await shot(cafe, '10-link-landing-phone');
   await cafe.click('button[data-a=pub-join]');
@@ -750,8 +751,8 @@ try {
   await cafe.click('#pay');
   await cafe.waitForSelector('.sheet .st:has-text("Confirmed")');
   const [{ fee_rate: linkFee }] = await sql("select fee_rate from bookings where title = 'Café menu shoot'");
-  assert.equal(Number(linkFee), 0.05);
-  ok('link booking accepted and deposit paid at the 5% link fee');
+  assert.equal(Number(linkFee), 0.10);
+  ok('link booking accepted and deposit paid at the flat 10% fee');
 
   // ---------------------------------------------------------------- late cancellation by the brand
   const [{ id: b2 }] = await sql("select id from bookings where title = 'Café menu shoot'");
@@ -764,9 +765,9 @@ try {
   await cafe.click('[data-a=cd-yes]');
   await cafe.waitForSelector('.sheet .st:has-text("Cancelled")');
   L = (await ledger()).ledger.filter((x) => x.booking === b2);
-  // deposit 50% of £231 = £115.50; talent gets 50% of £220 session = £110; £5.50 refunded
-  assert.deepEqual(L.map((x) => [x.type, x.amount]), [['charge', 11550], ['refund', 550], ['transfer', 11000]]);
-  ok('late cancellation: talent paid £110 from the deposit, £5.50 refunded');
+  // deposit 50% of £242 = £121; talent gets 50% of £220 session = £110; £11 refunded
+  assert.deepEqual(L.map((x) => [x.type, x.amount]), [['charge', 12100], ['refund', 1100], ['transfer', 11000]]);
+  ok('late cancellation: talent paid £110 from the deposit, £11 refunded');
 
   // ---------------------------------------------------------------- problem reported, Embr resolves
   const b3 = (await sql(`insert into bookings (ref, brand_id, talent_id, title, shoot_date, day_rate, fee_rate, fee_label, session_p, talent_fee_p, embr_fee_p, total_p, deposit_p, balance_p, agreement_version, agreement_text, status)

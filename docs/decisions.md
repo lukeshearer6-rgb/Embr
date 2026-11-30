@@ -21,7 +21,7 @@ Locked decisions from Luke. Change one only when Luke says so, and record the da
 ## Product and money
 - Brands pay a 50% deposit, held through Stripe, and the balance on completion. There is no reduced deposit for repeat brands.
 - **Book now, pay later** is one of the biggest brand features. Brands book on their traditional invoicing cycles, and creatives are paid instantly on completion. It would be delivered through a plugged-in B2B "Klarna-style" pay-later partner, not by Embr lending its own money. (Luke, 2026-11-17, confirmed 2026-11-23.) It is not built in the pilot yet (R7, D5). Luke chose to approach Billie as the partner (Luke, 2026-11-29); brands who choose pay later pay a pay-later charge to cover the fee, so paying now stays cheaper (Luke, 2026-11-30; amount and wording not set, r7b).
-- Brand fee: **10% flat on every booking, including booking-link bookings.** The repeat tiers (7% from the 2nd, 5% from the 5th) and the 5% booking-link rate are scrapped. Talent get 100% of the fee. Decision (Luke, 2026-11-30). The app still charges the old tiers until D20 changes it.
+- Brand fee: **10% flat on every booking, including booking-link bookings.** The repeat tiers (7% from the 2nd, 5% from the 5th) and the 5% booking-link rate are scrapped. Talent get 100% of the fee. Decision (Luke, 2026-11-30). Built in D20 (PR 51); live on the test site once migration 20261130000001 is pushed (D19). The separate pay-later charge for Billie is not part of this fee.
 - Founding pilot brands pay no Embr fee on their first booking (pilot only). Decision (Luke, 2026-11-30). Copy says "No Embr fee on your first booking", never "free booking".
 - Automatic sign-off 72 hours after wrap. Free cancellation until 48 hours before the shoot day begins (was 7 days; Luke asked for 48 or 72 hours, 2026-11-26). After that, talent get 50% of the session fee. Draft: in BPP question list (booking agreement v3, question 14).
 - Usage applies only if the talent makes the final cut.
@@ -75,7 +75,7 @@ Luke asked for these on 2026-11-26; Claude made the detailed calls with evidence
 - A brief can hold several roles, each with its own head count, days, day-rate range, usage fee, travel and casting. Decision (Luke, 2026-11-26).
 - Day rate on briefs is a range, with an optional "only show talent within this price range" box. Decision (Luke, 2026-11-26).
 - Travel wording: "Local talent only" or "Travel paid for non-local talent". Decision (Luke, 2026-11-26).
-- Booking-link 5% applies only when the brand had not already found that talent on Embr (no view, shortlist, option or booking). Not shown on the brand Account page. Claude's call at Luke's request (2026-11-26), following Fresha and StyleSeat new-client rules.
+- ~~Booking-link 5% applies only when the brand had not already found that talent on Embr.~~ Superseded 2026-11-30: booking links are a flat 10% like every booking (see Product and money).
 - Gender: optional on talent profiles; briefs set "Casting" per role, default Any (Equality Act 2010 Sch 9 para 1). Talent who don't state it are never filtered out.
 
 

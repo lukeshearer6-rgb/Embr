@@ -16,7 +16,7 @@
 // Brand-only: talent never see it, and the database refuses offers from anyone but a brand.
 import { S, A, C, F, go } from '../state.js';
 import { rpc, photoUrl, uploadImage } from '../api.js';
-import { $, esc, gbp, pounds, dMed, dRange, andList, today, addDays, opts, USAGE, TERMS, toast, openLayer, closeLayer, refreshTop, topLayer, first, plural, rolesOf, emptyState, cancelWindow } from '../ui.js';
+import { $, esc, gbp, pounds, pct, dMed, dRange, andList, today, addDays, opts, USAGE, TERMS, toast, openLayer, closeLayer, refreshTop, topLayer, first, plural, rolesOf, emptyState, cancelWindow } from '../ui.js';
 import { usagePicker, readUsage, usageOk, skillPicker, readSkills } from './contract.js';
 import { ICON, RICON } from '../icons.js';
 import { pkgOf, pkgNote, hoursTxt } from './rates.js';
@@ -266,10 +266,17 @@ async function quoteAll(sid) {
   const seq = ++qSeq;
   const qs = await Promise.all(crew.map((c) => rpc('quote', { p_talent: c.id, p_day_rate: +c.day_rate || 0, p_days: crewDays(c, s), p_usage_fee: +c.usage_fee || 0 }).catch(() => null)));
   if (seq !== qSeq || !document.contains(box) || qs.some((q) => !q)) return;
+  // a founding brand's fee-free first booking covers one person; everyone after them is at the usual rate
+  const st = S.me.settings;
+  qs.forEach((q, i) => {
+    if (i === 0 || q.fee_rate !== 0) return;
+    const ef = Math.round(q.talent_fee_p * st.fee_first), tot = q.talent_fee_p + ef, dep = Math.round(tot * st.deposit_rate);
+    qs[i] = { ...q, fee_rate: st.fee_first, embr_fee_p: ef, total_p: tot, deposit_p: dep, balance_p: tot - dep };
+  });
   const sum = (k) => qs.reduce((n, q) => n + q[k], 0);
   box.innerHTML = `<div class="ledger">
     ${crew.map((c, i) => `<div class="r"><span>${esc(c.name)}<span class="when">${esc(andList(skillsOf(c)))} · ${s.date ? esc(dRange(crewDate(c, s), crewDays(c, s))) + ', ' : ''}${c.pkg?.days ? esc(c.pkg.label.toLowerCase()) : `${crewDays(c, s)} day${crewDays(c, s) > 1 ? 's' : ''}`} at ${pounds(c.day_rate)}${+c.usage_fee ? ` + ${pounds(c.usage_fee)} usage` : ''}</span></span><span>${gbp(qs[i].talent_fee_p)}</span></div>`).join('')}
-    <div class="r"><span>Embr fees<span class="when">Set per person, the same as booking each one on their own</span></span><span>${gbp(sum('embr_fee_p'))}</span></div>
+    <div class="r"><span>Embr fees<span class="when">${qs[0].fee_rate === 0 ? `None for ${esc(first(crew[0].name))}, your first booking. ${pct(S.me.settings.fee_first)} for everyone else` : 'Set per person, the same as booking each one on their own'}</span></span><span>${gbp(sum('embr_fee_p'))}</span></div>
     <div class="r t"><span>Total for ${people(crew.length)}</span><span>${gbp(sum('total_p'))}</span></div>
     <div class="r sub"><span>Deposits, paid as each person accepts</span><span>${gbp(sum('deposit_p'))}</span></div>
     <div class="r sub"><span>Balances at sign-off</span><span>${gbp(sum('balance_p'))}</span></div></div>

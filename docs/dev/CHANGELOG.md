@@ -2,6 +2,16 @@
 
 Newest first. One entry per change: date, what changed for users, files, and tests.
 
+## 2026-11-30: The brand fee is a flat 10% on every booking, and founding brands pay no Embr fee on their first
+- Brands: the Embr fee is 10% on every booking, first or fifth, and on booking-link bookings too. The repeat-booking drops (7% from the 2nd, 5% from the 5th) and the 5% booking-link rate are gone. Decision (Luke, 2026-11-30).
+- Brands: the offer form, talent profile bar, Shortlist "Booked before" list and Account "What you pay" panel no longer mention fees dropping. The fee line reads "Embr fee, 10%, Same on every booking".
+- Creatives: the Booking links page says the brand pays Embr's usual 10% on top, and talent keep 100%.
+- Founding brands: no Embr fee on their first booking (Decision, Luke, 2026-11-30). A founding brand is one that joins while founding places are open (on for the whole pilot; staff turn off `settings.founding_open` to close them). The first booking is the first that isn't declined, withdrawn or cancelled, so a declined offer doesn't use it up. The fee line reads "No fee on a founding brand's first booking", and the agreement says the same. The profile bar says "No Embr fee on your first booking", Account explains it, and the Shoot Roster total makes only the first person fee-free. A re-priced offer keeps the fee it was made with.
+- Bookings already made keep the fee they were made at. The pay-later charge for Billie is separate and unchanged.
+- Database (migration 20261130000001): settings `fee_repeat`, `fee_loyal` and `fee_link` set to 10% (columns kept so nothing breaks); `fee_for` always returns the flat rate; `public_link` shows it; `_found_on_embr` dropped; `settings.founding_open`, `brands.founding` (set on sign-up by a trigger), `_founding_free`; `answer_change` keeps the offer's fee; `me()` gives the brand `founding` and `first_booking_free`. Payments code unchanged (it never set the rate).
+- Files: `supabase/migrations/20261130000001_brand_fee.sql` (new), `src/views/brand.js`, `src/views/talent.js`, `src/views/roster.js`, `tests/db.test.mjs`, `tests/e2e.test.mjs`, `tests/payments.test.mjs`, `docs/decisions.md`, `docs/legal/pilot-terms-draft.md`, `README.md`.
+- Tests: db 129, e2e 64, payments 13.
+
 ## 2026-11-26: Brand snag list 2: several roles per brief with day-rate ranges, editing briefs, options 1-2-3, optional gender, 48-hour cancellation, a Shoots section
 - Brands: a brief holds several roles, each with its own head count, days, day-rate range (From/To), usage fee, travel ("Local talent only" or "Travel paid for non-local talent") and optional casting gender. One switch: "Only show talent within each day-rate range". Left off, people outside the range still show, marked over or under it.
 - Brands: "Edit brief" on every open job. Roles can be changed, added or removed; offers already sent keep their own terms.

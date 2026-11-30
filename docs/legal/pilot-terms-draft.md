@@ -22,7 +22,7 @@ Section 1 of the booking agreement (`docs/dev/booking-agreement.md:62`) is mirro
 3.4 Talent confirm at sign-up that they are not under an exclusive agency contract that stops them accepting bookings, or that their contract allows it. [`docs/dev/agency-declaration.md` wording agency-v1; for BPP to review, including whether Consumer Rights Act 2015 fairness rules apply]
 
 ## 4. Fees
-4.1 Brands pay an Embr booking fee: 10% on the first booking with a person, 7% from the 2nd, 5% from the 5th, and 5% on booking-link jobs. Talent receive 100% of the talent fee and Embr takes no commission from talent. [Decision (Luke, 2026-11-23, tiers still need Luke's confirmation for launch); `supabase/migrations/20261123000001_embr_pilot.sql:17-29`; booking agreement s3]
+4.1 Brands pay an Embr booking fee of 10% on every booking, including bookings made through a talent's booking link. A founding pilot brand pays no Embr booking fee on its first booking (the first one that is not declined, withdrawn or cancelled). Talent receive 100% of the talent fee and Embr takes no commission from talent. [Decision (Luke, 2026-11-30); `supabase/migrations/20261130000001_brand_fee.sql`; booking agreement s3]
 4.2 Brands pay a 50% deposit when the talent accepts, held through Stripe, and the balance at sign-off. [Decision (Luke, 2026-11-18 to 2026-11-23); agreement s4]
 4.3 Founding talent are free during the pilot. No paid talent membership exists. [Decision (Luke, 2026-11-23, "Campaign"); Decision (Luke, 2026-11-20)] Do not add pricing wording beyond this without Luke. [CLAUDE.md rule 2 and approval gates]
 
