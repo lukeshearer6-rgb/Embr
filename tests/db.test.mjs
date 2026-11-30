@@ -41,6 +41,8 @@ const today = (n = 0) => { const d = new Date(); d.setDate(d.getDate() + n); ret
 async function main() {
   await db.query("truncate auth.users cascade");
   await db.query("truncate public.invites, public.stripe_events cascade");
+  // founding-brand first bookings are tested on their own below; the rest of the run uses the usual 10%
+  await db.query('update settings set founding_open = false');
   console.log('Embr database tests');
 
   // --- accounts and invites
@@ -627,6 +629,39 @@ async function main() {
   assert.equal((await call(fresh, 'booking_detail', b4)).fee_rate, 0.10);
   ok('booking links are 10% for new and existing brands alike');
 
+  // founding pilot brands: no Embr fee on their first booking, then the usual 10%
+  await db.query('update settings set founding_open = true');
+  const link3 = await call(amara, 'create_link', { ...linkP, title: 'Founding link', shoot_date: today(52), sign_name: 'Amara Okafor' });
+  const fb = await user('founding@brand.test');
+  await call(fb, 'create_profile', 'brand', null, link3.code, null, { name: 'Founding Brand', city: 'Manchester' });
+  let fme = await call(fb, 'me');
+  assert.equal(fme.brand.founding, true); assert.equal(fme.brand.first_booking_free, true);
+  let fq = await call(fb, 'quote', amara.id, 250, 1, 0);
+  assert.equal(fq.fee_rate, 0); assert.equal(fq.embr_fee_p, 0); assert.equal(fq.total_p, 25000);
+  assert.equal(fq.fee_label, "No fee on a founding brand's first booking");
+  assert.equal((await call(fb, 'public_link', link3.code)).fee_rate, 0);
+  assert.equal((await call('anon', 'public_link', link3.code)).fee_rate, 0.10);
+  ok('a founding brand sees no Embr fee on its first booking; anyone else sees 10%');
+  const fo = await call(fb, 'create_offer', { talent_id: amara.id, title: 'Founding offer', shoot_date: today(53), day_rate: 250, agree: true });
+  assert.equal((await call(fb, 'quote', jay.id, 200, 1, 0)).fee_rate, 0.10);
+  await call(amara, 'respond_offer', fo, false, false, 'Not that day');
+  assert.equal((await call(fb, 'quote', amara.id, 250, 1, 0)).fee_rate, 0);
+  ok('while the first offer is out, the next is 10%; if it is declined, the next booking is still fee-free');
+  const fbk = await call(fb, 'accept_link', link3.code, true, {});
+  bk = await call(fb, 'booking_detail', fbk);
+  assert.equal(bk.fee_rate, 0); assert.equal(bk.embr_fee_p, 0); assert.equal(bk.total_p, 24200 - 2200);
+  assert.match(bk.agreement_text, /Embr booking fee, paid by the Client: £0 \(0\.0%, no fee on a founding brand's first booking\)/);
+  fme = await call(fb, 'me'); assert.equal(fme.brand.first_booking_free, false);
+  assert.equal((await call(fb, 'quote', amara.id, 250, 1, 0)).fee_rate, 0.10);
+  ok('the fee-free first booking is used once; the agreement says so; after it, every booking is 10%');
+  await db.query('update settings set founding_open = false');
+  const late = await user('late@brand.test');
+  const link4 = await call(amara, 'create_link', { ...linkP, title: 'Late link', shoot_date: today(54), sign_name: 'Amara Okafor' });
+  await call(late, 'create_profile', 'brand', null, link4.code, null, { name: 'Late Brand', city: 'Manchester' });
+  assert.equal((await call(late, 'me')).brand.founding, false);
+  assert.equal((await call(late, 'quote', amara.id, 250, 1, 0)).fee_rate, 0.10);
+  ok('once founding places close, new brands pay 10% from their first booking');
+
   // 48-hour cancellation (draft)
   const st = (await db.query('select free_cancel_hours, free_cancel_days from settings')).rows[0];
   assert.deepEqual(st, { free_cancel_hours: 48, free_cancel_days: 3 });
@@ -643,7 +678,7 @@ async function main() {
 
   // --- ops
   const people = await call(ops, 'ops_people');
-  assert.equal(people.talent.length, 2); assert.equal(people.brands.length, 3);
+  assert.equal(people.talent.length, 2); assert.equal(people.brands.length, 5); // incl. the founding and late brands
   const ob = await call(ops, 'ops_briefs'); assert.ok(ob.length >= 4);
   await fails(call(rivet, 'ops_people'), /not allowed/i); ok('admin view is for Embr staff only');
 

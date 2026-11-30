@@ -56,6 +56,7 @@ try {
   console.log('Embr end-to-end test');
   await sql('truncate auth.users cascade');
   await sql('truncate public.invites, public.stripe_events cascade');
+  await sql('update settings set founding_open = false'); // founding first bookings are covered in db.test.mjs
   const [{ c: opsCode }] = await sql('select public.first_ops_invite() c');
 
   // ---------------------------------------------------------------- Embr staff + invites

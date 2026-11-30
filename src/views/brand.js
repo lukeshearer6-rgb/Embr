@@ -243,7 +243,7 @@ export async function talentSheet(id, extra = {}) {
 function detailLayer(t, rules, extra) {
   const isB = S.me?.role === 'brand';
   const st = S.me.settings;
-  const rate = st.fee_first;
+  const rate = S.me.brand?.first_booking_free ? 0 : st.fee_first;
   const pk = pkgOf(t, extra.pkg || 'full');
   const trust = [t.verified ? 'ID checked, 18+' : 'ID check not done yet', t.rebooked_by ? `Rebooked by ${plural(t.rebooked_by, 'brand')}` : '', t.completed ? `${plural(t.completed, 'job')} on Embr` : ''].filter(Boolean);
   return {
@@ -263,7 +263,7 @@ function detailLayer(t, rules, extra) {
         ${t.instagram ? `<p class="s g mt16">Instagram / TikTok: ${esc(t.instagram)}</p>` : ''}</section>
       <section class="cd-sec cd-work">${workByRole(t, rules)}</section>
       ${isB ? `<p class="cd-single"><button type="button" class="link s" data-a="offer" data-id="${t.id}" ${extra.brief ? `data-brief="${extra.brief}"` : ''} data-pkg="${pk?.key || ''}">Send ${esc(first(t.name))} an offer on their own</button></p>` : ''}`,
-    foot: isB ? `<div class="grow pbar cd-bar"><div><b class="money" id="cd-price">${pk ? pounds(pk.price) : '–'}</b> <span class="s" id="cd-pkg">${pk ? pk.label.toLowerCase() : ''}</span></div><div class="xs g">+ ${pct(rate)} Embr fee · nothing to pay until they accept</div></div>
+    foot: isB ? `<div class="grow pbar cd-bar"><div><b class="money" id="cd-price">${pk ? pounds(pk.price) : '–'}</b> <span class="s" id="cd-pkg">${pk ? pk.label.toLowerCase() : ''}</span></div><div class="xs g">${rate ? `+ ${pct(rate)} Embr fee` : 'No Embr fee on your first booking'} · nothing to pay until they accept</div></div>
       <button class="btn primary cd-add" data-a="add-shoot" data-id="${t.id}" data-name="${esc(t.name)}" data-pkg="${pk?.key || ''}">${ICON.plus}Add to shoot</button>` : '',
     after: (root) => {
       const m = root.querySelector('.sheet:last-of-type .cd-media');
@@ -481,7 +481,7 @@ V.account = async () => {
     <label class="field">Website<input class="in" name="website" value="${esc(b.website)}" placeholder="https://"></label>
     <label class="field">Instagram<input class="in" name="instagram" value="${esc(b.instagram)}" placeholder="@brand"></label></div>
     <button class="btn ink mt24" type="submit">Save</button></form>
-    <aside class="stack"><div class="panel"><h3>What you pay</h3><p class="s g mt8">You only pay when you book. Then you pay the talent's fee plus an Embr fee of ${pct(st.fee_first)}, the same on every booking.</p></div>
+    <aside class="stack"><div class="panel"><h3>What you pay</h3><p class="s g mt8">You only pay when you book. Then you pay the talent's fee plus an Embr fee of ${pct(st.fee_first)}, the same on every booking.${S.me.brand?.founding ? ` As a founding brand, there's no Embr fee on your first booking${S.me.brand.first_booking_free ? '' : ', which you\'ve already had'}.` : ''}</p></div>
     <div class="panel"><h3>Payments</h3><p class="s g mt8">You pay a 50% deposit by card when the talent accepts. Stripe saves the card so the balance can be charged at sign-off. ${b.has_card ? 'You have a card saved with Stripe.' : ''}</p></div>
     <div class="panel"><h3>Signed in as</h3><p class="s g mt8">${esc(S.me.email)}</p></div></aside></div>`;
 };

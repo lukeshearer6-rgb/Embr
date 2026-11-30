@@ -80,6 +80,19 @@ async function main() {
   stripe.transfers.create = realTransfer;
   ok('if paying the talent fails after the balance is charged, the retry never charges or pays twice');
 
+  // 2b. a founding brand's first booking has no Embr fee: the brand pays only the talent fee, all of it reaches the talent
+  const [fz] = await q(`insert into bookings (ref, brand_id, talent_id, title, shoot_date, day_rate, fee_rate, fee_label, session_p, talent_fee_p, embr_fee_p, total_p, deposit_p, balance_p, agreement_version, agreement_text, status)
+    values ('EMB-PAY0F0', $1, $2, 'Founding shoot', current_date, 200, 0, 'No fee on a founding brand''s first booking', 20000, 20000, 0, 20000, 10000, 10000, 'v', 'text', 'accepted') returning id`, [b.id, t.id]);
+  const piz = await stripe.paymentIntents.create({ amount: 10000, currency: 'gbp', customer: cus.id, confirm: true, metadata: { booking_id: fz.id } });
+  await rpc('svc_deposit_paid', { p_id: fz.id, p_intent: piz.id, p_charge: piz.latest_charge, p_pm: 'pm_saved' });
+  await q("update bookings set status = 'wrapped' where id = $1", [fz.id]);
+  const rz = await P.signoff(stripe, rpc, env, fz.id, 'brand', b.id);
+  assert.equal(rz.ok, true); assert.equal(rz.paid_to_talent_p, 20000);
+  const chz = stripe._state.ledger.filter((x) => x.booking === fz.id && x.type === 'charge');
+  assert.equal(chz.reduce((n, x) => n + x.amount, 0), 20000, 'brand charged the talent fee only');
+  assert.equal(stripe._state.transfers.filter((x) => x.transfer_group === fz.id).reduce((n, x) => n + x.amount, 0), 20000);
+  ok('a fee-free founding booking charges the brand £200 and pays the talent £200, with nothing kept by Embr');
+
   // 3. card needs authentication: brand gets a Checkout page; Embr then signs off with the card, and the
   //    brand's late Checkout payment is refunded (or the page is closed first)
   const b2 = await wrappedBooking('EMB-PAY002');
