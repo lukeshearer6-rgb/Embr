@@ -38,7 +38,9 @@ Builds on [r7-book-now-pay-later.md](r7-book-now-pay-later.md) (2026-11-28). All
 
 ## 3. Who pays the fee: options for Luke
 
-Luke will decide this. Billie charges the buyer nothing, so the fee lands on Embr by default.
+**Decided: option B.** Brands who choose pay later pay a pay-later charge to cover the Billie fee, so paying now stays cheaper. Decision (Luke, 2026-11-30). The charge's amount and wording are not set yet, and the surcharge-rule check and public-copy approval below still apply.
+
+Billie charges the buyer nothing, so without a charge the fee would land on Embr.
 
 | Option | How it works | For | Against |
 |---|---|---|---|
