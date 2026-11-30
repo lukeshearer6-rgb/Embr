@@ -23,7 +23,7 @@ Get the pilot online in Stripe test mode, run five full test bookings, then open
 
 | ID | What Luke needs to do | Why |
 |---|---|---|
-| D19 | Approved 2026-11-30 (decision card 1): push of the brand-fee migration and test-site deploy handed to the "Switch brand fee to flat 10%" thread; needs Luke's Mac if the cloud can't push | Luke's yes is given; waiting on the push |
+| D19 | Approved 2026-11-30 (decision card 1): push of the brand-fee migration and test-site deploy queued in the "Switch brand fee to flat 10%" thread, which needs Luke's Mac (the cloud has no Supabase or Cloudflare credentials). Luke: open your Mac, keep it awake, and write "yes, push the brand-fee migration with --yes" in that thread | The Mac's safety rules need Luke's own words in that thread |
 | B9 | Answer the open items in the legal drafts (docs/legal/): data retention periods, the support contact address and reply time, whether the photo bucket stays public, how accounts get deleted, what brands may do with a talent's phone number, and whether the ICO fee is deferred with incorporation | Legal and privacy choices are Luke's, then BPP reviews |
 | B2 | Create Supabase, Stripe (test mode), Resend and Cloudflare accounts (docs/builds/SETUP.md). Supabase signed up 2026-11-24; Stripe CLI installed on Luke's Mac (~/Documents/EMBR/tools/stripe-cli), login pending | Only Luke can sign up and hold the passwords |
 | D6 | Add the talent agency-status declaration to the BPP review (docs/dev/agency-declaration.md, draft wording live in the test app only) | Legal wording needs the solicitor before real talent sign up |
