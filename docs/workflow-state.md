@@ -33,6 +33,7 @@ Get the pilot online in Stripe test mode, run five full test bookings, then open
 | R7 | Book now, pay later: Luke chose to approach Billie (2026-11-29). Review docs/research/r7b-billie.md, approve or edit the Billie enquiry draft (in the project thread) and send it yourself via Billie's "Book a demo" form. Fee payer decided 2026-11-30: brands pay a pay-later charge (r7b option B). Hokodo has closed, so it is off the shortlist | Contacting Billie and fee choices are Luke's calls |
 | M5 | Confirm the zero-cash experiments (marketing/experiments/zero-cash-experiments.md): "free" stays out of public copy, and talent sharing their own booking page is fine | Public copy and talent-facing promotion are Luke's calls |
 | M2 | Review the invite drafts (marketing/posts/invites-draft.md) against positioning pack v3 (brand hook, 10% flat fee, founding-brand first booking with no Embr fee), then send them yourself | Sending is Luke's to do |
+| R8 | (Answered 2026-11-30: availability checks only, D19) Decide how much of the live briefs talent see (docs/research/r8-talent-brief-visibility.md): keep as is, free anonymised Demand view with no apply (recommended), or a full job board | Agency position and talent-facing product are Luke's calls; specialist opinion still needed before talent pay |
 | D4 | Send the enquiry to BPP's free online business clinic (draft: docs/dev/bpp-enquiry-draft.md; form linked in docs/research/r3-agreement-review-shortlist.md) | Contacting BPP is Luke's to do |
 
 ## Backlog
@@ -70,6 +71,7 @@ Get the pilot online in Stripe test mode, run five full test bookings, then open
 | D17 | Brand snag list: several usages with custom months, separate usage fee on briefs and shoots, per-day booking on multi-day shoots, several skills per booking, date ranges, talent phone shown to brands after confirmation (built on D16) | developer | done | db 108, e2e 57, agreement 9, payments 11 passed 2026-11-26; merged in PR 41; migrations 000001 and 000002 pushed and embr-pilot.pages.dev serving the new build (200) 2026-11-26 12:40 UK, Luke's go; docs/dev/brand-snags.md | Run the test ID checks on the live build when that thread finishes |
 | D18 | Brand snag list 2: options (3 per spot, brand chooses the next), several roles per brief, day-rate ranges with in-range box, editable briefs, casting/gender, 48-hour cancellation (agreement v3), link-fee rule, Shoots tab and job roster button | developer | done | db 125, e2e 64, payments 12, agreement 9, office 13 passed 2026-11-26; merged in PR 43; migration 20261126000003 pushed and embr-pilot.pages.dev serving the new build (200, new brand script checked) 2026-11-26 16:30 UK, Luke's go; docs/dev/brand-snags-2.md | Luke adds agreement v3 question 14 to the BPP review |
 | D20 | Brand fee 10% flat on every booking (incl. booking links) and no Embr fee on a founding pilot brand's first booking: payments.ts, quote function (new migration), UI text, tests, CHANGELOG | developer | todo | Payments and db tests cover both rules | Separate developer thread requested 2026-11-30 |
+| D19 | Brand-asked availability checks: "Check availability" on a brief's top matches; talent get an anonymised card and answer I'm free / Not this time; replies marked in the brand's ranked list; talent still never read raw briefs (security-definer function, tests) | developer | todo | Decision (Luke, 2026-11-30); design in docs/research/r9-talent-interest-signals.md option A | Build in the next final UI round (UI changes are batched); add to the BPP question list |
 
 ### App build
 
@@ -98,6 +100,7 @@ Get the pilot online in Stripe test mode, run five full test bookings, then open
 ## Session log
 
 - 2026-11-30 marketer: positioning pack v3 with Luke's 9 answers (hook, talent line, no promise line, 10% flat fee, founding-brand first booking, pay later with charge shown, founder on camera; people word on hold as R10); D20 and R10 added.
+- 2026-11-30 researcher: R9 talent interest signals deep research done (docs/research/r9-talent-interest-signals.md), recommends brand-asked checks then a scarce free weekly Keen flag; R8 talent brief visibility done (docs/research/r8-talent-brief-visibility.md); recommends a free anonymised "Demand view" with no apply; Luke's decision requested in thread.
 - 2026-11-30 orchestrator: recorded Luke's choice that brands pay a pay-later charge for the Billie fee (r7b, decisions).
 - 2026-11-30 orchestrator: R7b Billie brief (UK terms, Stripe fee, fee options, FCA points, Mondu and Two comparison, Hokodo closed) and enquiry draft for Luke; nothing sent.
 - 2026-11-29 daily run: M1 positioning pack and M2 invite drafts done and checked; "Founded by a model" recorded in decisions; copy approvals added to Waiting on Luke.

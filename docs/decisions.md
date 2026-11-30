@@ -15,6 +15,7 @@ Locked decisions from Luke. Change one only when Luke says so, and record the da
 - Embr keeps brand-side matching and closes the booking.
 - No commission on talent ("0% of your earnings"). A paid talent subscription is kept for tools and premium features, not for getting work. The paid membership comes only after brands book and a specialist opinion is obtained.
 - The defence leans on Equity v Talent Systems (Spotlight, 2025). A specialist legal opinion is still recommended before talent are charged.
+- Brand-asked availability checks (Decision, Luke, 2026-11-30): a brand can tap "Check availability" on its top-ranked matches for a brief. Each talent gets an anonymised card and answers "I'm free" or "Not this time", with no penalty for declining. Talent still cannot apply, flag interest unprompted, browse briefs or message brands. Luke rejected a view-only "Demand view" ("window shopping") and unprompted interest signals (spam risk). Research: docs/research/r8-talent-brief-visibility.md and r9-talent-interest-signals.md. The Spotlight ruling is under appeal (Equity got permission in Nov 2025), so specialist advice matters more.
 - Talent are 18+ only.
 
 ## Product and money
