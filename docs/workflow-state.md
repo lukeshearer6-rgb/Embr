@@ -4,7 +4,7 @@ This file is the single source of truth for what's happening. Every session read
 
 Statuses: `todo`, `doing`, `blocked`, `needs-approval`, `done`. Agents: `researcher`, `developer`, `app-builder`, `marketer`, `luke`, `orchestrator`.
 
-Last updated: 2026-11-29
+Last updated: 2026-11-30
 
 ## Current focus
 
@@ -30,7 +30,7 @@ Get the pilot online in Stripe test mode, run five full test bookings, then open
 | D8 | Shoot Thread (PR held for the final UI round): decide whether creatives may send their own priced "Custom Offers" (built as "Ask for a change" instead), whether to build a true single shoot payment, and approve the draft cancellation and protection wording on the shoot checkout (docs/dev/shoot-thread.md) | Agency position, live-money design and legal wording are Luke's calls |
 | D16 | Add booking agreement v2 (plain-English usage, typed-name signing; docs/dev/booking-agreement.md, 13 questions) to the BPP review, and call the next final round when ready (PR held) | Legal wording and shipping are Luke's calls |
 | D18 | Add booking agreement v3 question 14 (48-hour cancellation, docs/dev/booking-agreement.md) to the BPP review | Legal wording is Luke's call |
-| R7 | Decide on book now, pay later (docs/research/r7-book-now-pay-later.md): whether to approach a partner, which option (Stripe-listed Billie, early-access Kriya or Mondu, or a direct partner such as Hokodo, Two or iwocaPay), who pays the fee, who carries disputes, and whether BPP or a specialist checks the FCA position | Partner contact, fees and regulatory questions are Luke's calls |
+| R7 | Book now, pay later: Luke chose to approach Billie (2026-11-29). Review docs/research/r7b-billie.md, approve or edit the Billie enquiry draft (in the project thread) and send it yourself via Billie's "Book a demo" form, and decide who pays the 3.5% + 25p Stripe fee (options A to D in r7b). Hokodo has closed, so it is off the shortlist | Contacting Billie and fee choices are Luke's calls |
 | M5 | Confirm the zero-cash experiments (marketing/experiments/zero-cash-experiments.md): "free" stays out of public copy, and talent sharing their own booking page is fine | Public copy and talent-facing promotion are Luke's calls |
 | M1/M2 | Review the positioning pack and the invite drafts (marketing/positioning/positioning-pack.md, marketing/posts/invites-draft.md): OK the [LUKE OK] lines (Manchester as the pilot city, held-deposit wording, "on-time pay", the campaign lines), then send the invites yourself. Check PECR rules for cold brand emails first | Public copy and contacting people are Luke's calls |
 | D4 | Send the enquiry to BPP's free online business clinic (draft: docs/dev/bpp-enquiry-draft.md; form linked in docs/research/r3-agreement-review-shortlist.md) | Contacting BPP is Luke's to do |
@@ -95,6 +95,7 @@ Get the pilot online in Stripe test mode, run five full test bookings, then open
 
 ## Session log
 
+- 2026-11-30 orchestrator: R7b Billie brief (UK terms, Stripe fee, fee options, FCA points, Mondu and Two comparison, Hokodo closed) and enquiry draft for Luke; nothing sent.
 - 2026-11-29 daily run: M1 positioning pack and M2 invite drafts done and checked; "Founded by a model" recorded in decisions; copy approvals added to Waiting on Luke.
 - 2026-11-28 daily run: R7 book now, pay later brief (Billie, Kriya, Mondu, direct partners, FCA perimeter) and M5 zero-cash experiments done and checked; decisions added to Waiting on Luke.
 - 2026-11-27 daily run: B9 legal drafts (pilot terms, privacy notice, breach routine) and R5 brand interview kit (14 Manchester brands) done and checked; open legal choices added to Waiting on Luke.
