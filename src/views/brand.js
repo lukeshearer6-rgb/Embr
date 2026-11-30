@@ -3,17 +3,29 @@
 import { VIEWS, A, F, C, S, go, refreshMe, rerender } from '../state.js';
 import { rpc, photoUrl, roleRules, modelOptions } from '../api.js';
 import { specsFields, readSpecs, specsTxt, DRESS, SUITS } from './model.js';
-import { $, esc, gbp, pounds, pct, dMed, dLong, today, addDays, opts, CATS, CITIES, USAGE, TERMS, toast, openLayer, closeLayer, replaceLayer, formData, loading, plural, first, whenTxt, rolesOf, rolesTxt, rolePlural } from '../ui.js';
-import { ICON } from '../icons.js';
+import { confirmDialog, $, esc, gbp, pounds, pct, dMed, dLong, today, addDays, opts, CATS, CITIES, USAGE, TERMS, toast, openLayer, closeLayer, replaceLayer, topLayer, formData, loading, skelCards, emptyState, plural, first, whenTxt, rolesOf, rolesTxt, rolePlural, travelTxt, dRange, dRangeLong, andList, cancelWindow, genderTxt } from '../ui.js';
+import { usagePicker, readUsage, usageOk, skillPicker, readSkills } from './contract.js';
+import { ICON, RICON } from '../icons.js';
+import { creativeCard, videoHost } from './card.js';
+import { packagesOf, pkgOf, hoursTxt, pkgNote } from './rates.js';
+import { renderRosterBar, rosterList, newRoster } from './roster.js';
+import './jobs.js';
+import { shootsSection } from './shoot.js';
 import { comp, thumb, bookingItem, groupBookings, calendar, gallery, stHTML, workByRole } from './common.js';
 
 const V = VIEWS.brand;
-const f = { category: '', city: '', date: '', max_rate: '', q: '', specs: {} };
+// city starts as null so the brand's own city is only filled in once; '' means anywhere
+const f = { category: '', city: null, date: '', max_rate: '', q: '', specs: {} };
+const people = (n) => (n === 1 ? '1 person' : `${n} people`);
+const query = (x) => ({ ...x, city: x.city || '' });
 
 // ---------------------------------------------------------------- board
+// Phone-first discovery: role pills switch the top-level category (Airbnb, Thumbtack),
+// a row of filter pills shows what is applied (Peerspace) and opens one filter sheet
+// with a live count on its button (Airbnb, Fiverr, Klook). Brand-only: talent never see it.
 V.board = async () => {
-  if (!f.city) f.city = S.me.brand?.city || 'Manchester';
-  const [bookings, talent] = await Promise.all([rpc('my_bookings'), rpc('search_talent', { f })]);
+  if (f.city === null) f.city = S.me.brand?.city || 'Manchester';
+  const [bookings, talent] = await Promise.all([rpc('my_bookings'), rpc('search_talent', { f: query(f) })]);
   const todo = [];
   bookings.filter((b) => b.status === 'accepted').forEach((b) => todo.push([b, `${first(b.talent.name)} accepted. Pay the ${gbp(b.deposit_p)} deposit to confirm`, 'Pay deposit', 'pay', true]));
   bookings.filter((b) => b.status === 'wrapped' && b.balance_checkout_url).forEach((b) => todo.push([b, `Your bank needs you to confirm the ${gbp(b.balance_p)} balance`, 'Confirm payment', 'booking', true]));
@@ -21,54 +33,173 @@ V.board = async () => {
   const name = S.me.brand?.name;
   return `${!name ? '<div class="callout act mb24">Add your brand name in <button class="link" data-tab="account">Account</button> before you book anyone.</div>' : ''}
   ${todo.length ? `<section class="todo" aria-label="Needs you">${todo.slice(0, 6).map(([b, txt, btn, a, primary]) => `<div class="item">${thumb(b.talent)}<div class="grow"><div class="ttl">${esc(b.title)}</div><div class="meta"><span>${esc(txt)}</span></div></div><button class="btn ${primary ? 'primary' : ''} sm" data-a="${a}" data-id="${b.id}">${btn}</button></div>`).join('')}</section>` : ''}
-  <h1 class="display t-72">Find talent</h1>
-  <form class="sentence mt24" id="f-search" aria-label="Search talent">Show me
-    <select name="category" data-change="search" aria-label="Category"><option value="">everyone</option>${CATS.map((c) => `<option value="${c}" ${f.category === c ? 'selected' : ''}>${rolePlural(c)}</option>`).join('')}</select>
-    in <select name="city" data-change="search" aria-label="City"><option value="">anywhere</option>${CITIES.map((c) => `<option ${f.city === c ? 'selected' : ''}>${c}</option>`).join('')}</select>
-    free on <input type="date" name="date" value="${f.date}" min="${today()}" data-change="search" aria-label="Date">
-    up to £<input type="number" name="max_rate" value="${f.max_rate}" placeholder="any" min="0" step="10" data-change="search" aria-label="Maximum day rate" style="width:4em"> a day.
-    <span id="mfilter">${modelFilter()}</span>
-  </form>
-  <div class="toolbar"><label class="search">${ICON.search}<input type="search" name="q" form="f-search" value="${esc(f.q)}" placeholder="Search names, looks, skills" data-input="searchq" aria-label="Search"></label><span class="s g" id="count">${plural(talent.length, 'person')}</span></div>
+  <section class="band"><h1 class="display t-72">Find talent</h1>
+    <label class="bsearch mt24">${ICON.search}<input type="search" name="q" value="${esc(f.q)}" placeholder="Search names, looks, skills" data-input="searchq" aria-label="Search talent" enterkeyhint="search"></label></section>
+  <nav class="cats" aria-label="Talent roles">${['', ...CATS].map((c) => `<button type="button" class="cat" data-a="board-cat" data-cat="${esc(c)}" aria-pressed="${f.category === c}">${RICON[c] || ''}<span>${c ? esc(c) : 'All'}</span></button>`).join('')}</nav>
+  <div class="frow" id="frow">${filterRow()}</div>
+  <p class="s g fcount" id="count" aria-live="polite">${people(talent.length)}</p>
   <div id="results">${results(talent)}</div>`;
 };
-// extra sentence for models: sizes, height range and dress/suit size
-function modelFilter() {
-  if (f.category !== 'Model') return '';
-  const sp = f.specs || {};
-  const size = sp.sizing === 'womenswear' ? ` in dress size <select name="m_size" data-change="search" aria-label="Dress size"><option value="">any</option>${DRESS.map((d) => `<option ${String(sp.dress?.[0]) === String(d) ? 'selected' : ''}>${d}</option>`).join('')}</select>`
-    : sp.sizing === 'menswear' ? ` in suit size <select name="m_size" data-change="search" aria-label="Suit size"><option value="">any</option>${SUITS.map((d) => `<option ${sp.suit?.[0] === d ? 'selected' : ''}>${d}</option>`).join('')}</select>` : '';
-  return `<br>Wearing <select name="m_sizing" data-change="search" aria-label="Sizes"><option value="">any sizes</option><option value="womenswear" ${sp.sizing === 'womenswear' ? 'selected' : ''}>womenswear</option><option value="menswear" ${sp.sizing === 'menswear' ? 'selected' : ''}>menswear</option></select>${size},
-    <input type="number" name="m_hmin" value="${sp.height_min ?? ''}" placeholder="any" min="120" max="220" data-change="search" aria-label="Height from, cm" style="width:3.6em"> to
-    <input type="number" name="m_hmax" value="${sp.height_max ?? ''}" placeholder="any" min="120" max="220" data-change="search" aria-label="Height to, cm" style="width:3.6em"> cm tall.`;
+
+V.board.skeleton = () => `<section class="band"><h1 class="display t-72">Find talent</h1><div class="bsearch mt24" aria-hidden="true">${ICON.search}<i class="sk-l w50" style="margin:0;background-color:var(--backdrop)"></i></div></section>
+  <div class="cats" aria-hidden="true">${['', ...CATS].slice(0, 5).map((c) => `<span class="cat">${RICON[c] || ''}<span>${c || 'All'}</span></span>`).join('')}</div>
+  <p class="s g fcount"><i class="sk-l w30" style="margin:0"></i></p>${skelCards(4)}`;
+
+// what's applied, as pills; each opens the filter sheet at its own section
+const isToday = (d) => d === today();
+const isTomorrow = (d) => d === addDays(1);
+const dateTxt = (d) => (!d ? 'Any date' : isToday(d) ? 'Today' : isTomorrow(d) ? 'Tomorrow' : dMed(d));
+const rateTxt = (r) => (r ? `Up to ${pounds(+r)}` : 'Any day rate');
+function activeCount(x) {
+  const sp = x.category === 'Model' ? x.specs || {} : {};
+  return [x.date, x.city, x.max_rate, sp.sizing, sp.height_min, sp.height_max, sp.dress?.length, sp.suit?.length].filter(Boolean).length;
+}
+function filterRow() {
+  const n = activeCount(f);
+  const pill = (sec, label, on) => `<button type="button" class="fpill" data-a="board-filters" data-sec="${sec}" aria-pressed="${!!on}">${esc(label)}${RICON.down}</button>`;
+  return `<button type="button" class="fpill fbtn" data-a="board-filters" aria-label="Filters${n ? `, ${n} on` : ''}">${RICON.filter}<span>Filters</span>${n ? `<b class="fbadge">${n}</b>` : ''}</button>
+    ${pill('when', dateTxt(f.date), f.date)}${pill('where', f.city || 'Anywhere', f.city)}${pill('rate', rateTxt(f.max_rate), f.max_rate)}`;
+}
+
+// the filter sheet: changes stay in a draft, the button shows how many people match, Show applies
+let draft = null, cT = 0;
+function sheetBody(d) {
+  const chip = (field, v, label) => `<button type="button" class="chip" data-a="fset" data-k="${field}" data-v="${esc(v)}" aria-pressed="${(d[field] || '') === v}">${esc(label)}</button>`;
+  const picked = d.date && !isToday(d.date) && !isTomorrow(d.date);
+  const sp = d.specs || {};
+  const model = d.category !== 'Model' ? '' : `<section class="fsec" data-sec="model"><h3>Model details</h3>
+    <div class="fgrid2"><label class="field">Sizes<select class="in" name="m_sizing" data-change="fdraft"><option value="">Any sizes</option><option value="womenswear" ${sp.sizing === 'womenswear' ? 'selected' : ''}>Womenswear</option><option value="menswear" ${sp.sizing === 'menswear' ? 'selected' : ''}>Menswear</option></select></label>
+    ${sp.sizing === 'womenswear' ? `<label class="field">Dress size<select class="in" name="m_size" data-change="fdraft"><option value="">Any</option>${DRESS.map((x) => `<option ${String(sp.dress?.[0]) === String(x) ? 'selected' : ''}>${x}</option>`).join('')}</select></label>`
+      : sp.sizing === 'menswear' ? `<label class="field">Suit size<select class="in" name="m_size" data-change="fdraft"><option value="">Any</option>${SUITS.map((x) => `<option ${sp.suit?.[0] === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label>` : '<span></span>'}
+    <label class="field">Height from (cm)<input class="in" type="number" inputmode="numeric" name="m_hmin" value="${sp.height_min ?? ''}" placeholder="Any" min="120" max="220" data-change="fdraft"></label>
+    <label class="field">Height to (cm)<input class="in" type="number" inputmode="numeric" name="m_hmax" value="${sp.height_max ?? ''}" placeholder="Any" min="120" max="220" data-change="fdraft"></label></div></section>`;
+  return `<form id="f-filters">
+    <section class="fsec" data-sec="when"><h3>Availability</h3><p class="s g">Only people free on the day of your shoot.</p>
+      <div class="chips mt12">${chip('date', '', 'Any date')}${chip('date', today(), 'Today')}${chip('date', addDays(1), 'Tomorrow')}<button type="button" class="chip" data-a="fpick" aria-pressed="${!!picked}">${picked ? esc(dMed(d.date)) : 'Pick a date'}</button></div>
+      <input class="in mt12" type="date" name="date" value="${picked ? d.date : ''}" min="${today()}" data-change="fdraft" aria-label="Shoot date" ${picked ? '' : 'hidden'}></section>
+    <section class="fsec" data-sec="where"><h3>Location</h3><p class="s g">Based there, or happy to travel there.</p>
+      <div class="chips mt12">${chip('city', '', 'Anywhere')}${CITIES.map((c) => chip('city', c, c)).join('')}</div></section>
+    <section class="fsec" data-sec="rate"><h3>Day rate</h3><p class="s g">The most you want to pay for a full day.</p>
+      <label class="money-in mt12"><span>£</span><input class="in" type="number" inputmode="numeric" name="max_rate" value="${esc(d.max_rate)}" placeholder="Any" min="0" step="10" data-input="fdraft" aria-label="Maximum day rate in pounds"></label></section>
+    ${model}</form>`;
+}
+async function recount() {
+  const btn = $('[data-a=fapply]');
+  if (!btn) return;
+  const n = (await rpc('search_talent', { f: query(draft) })).length;
+  if (document.contains(btn)) btn.textContent = n ? `Show ${people(n)}` : 'No one matches';
+}
+const recountSoon = () => { clearTimeout(cT); cT = setTimeout(recount, 200); };
+function redrawSheet() {
+  const bd = $('#f-filters');
+  if (!bd) return;
+  const y = bd.closest('.dialog')?.scrollTop;
+  bd.outerHTML = sheetBody(draft);
+  const dlg = $('.dialog.fsheet');
+  if (dlg && y != null) dlg.scrollTop = y;
+  recountSoon();
+}
+A['board-filters'] = (el) => {
+  draft = structuredClone(f);
+  openLayer({
+    kind: 'dialog',
+    cls: 'fsheet',
+    head: '<h2 class="t-24">Filters</h2>',
+    body: sheetBody(draft),
+    foot: '<button type="button" class="btn quiet" data-a="fclear">Clear all</button><span class="grow"></span><button type="button" class="btn ink" data-a="fapply">Show results</button>',
+    after: (root) => {
+      const sec = el.dataset.sec && root.querySelector(`.fsec[data-sec="${el.dataset.sec}"]`);
+      if (sec) sec.scrollIntoView({ block: 'start' });
+      recount();
+    },
+  });
+};
+A.fset = (el) => { draft[el.dataset.k] = el.dataset.v; redrawSheet(); };
+A.fpick = () => { const i = $('#f-filters [name=date]'); i.hidden = false; i.focus(); try { i.showPicker?.(); } catch { /* not supported */ } };
+C.fdraft = (el) => {
+  const d = formData($('#f-filters'));
+  if (el.name === 'date' && d.date) draft.date = d.date;
+  draft.max_rate = d.max_rate || '';
+  if (draft.category === 'Model') {
+    const sizing = d.m_sizing || '';
+    const sizeV = sizing === (draft.specs?.sizing || '') ? d.m_size || '' : '';
+    draft.specs = { sizing, height_min: d.m_hmin ? +d.m_hmin : '', height_max: d.m_hmax ? +d.m_hmax : '',
+      dress: sizing === 'womenswear' && sizeV ? [+sizeV] : [], suit: sizing === 'menswear' && sizeV ? [sizeV] : [] };
+  }
+  // a new date or size type changes the chips and fields, so draw the sheet again
+  if (el.name === 'date' || el.name === 'm_sizing') return redrawSheet();
+  recountSoon();
+};
+A.fclear = () => { draft = { ...draft, date: '', city: '', max_rate: '', specs: {} }; redrawSheet(); };
+A.fapply = async () => { Object.assign(f, draft, { q: f.q }); closeLayer(); await runSearch(); };
+
+A['board-cat'] = async (el) => {
+  if (f.category === el.dataset.cat) return;
+  f.category = el.dataset.cat;
+  f.specs = {};
+  document.querySelectorAll('[data-a=board-cat]').forEach((b) => b.setAttribute('aria-pressed', b === el));
+  el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  await runSearch();
+};
+
+// talent cards for the board: the shared CreativeCard (src/views/card.js)
+const feedCard = (t) => creativeCard(t);
+// zero results: say why, then the one change most likely to bring people back (Tabby, alias, Artsy:
+// "No results" + Clear all; Thrive Market and Instacart repeat the search words)
+const PILOT = 'Embr is invite-only during the pilot, so the board is still filling up.';
+function noResults() {
+  const n = activeCount(f);
+  const q = (f.q || '').trim();
+  const clearF = { label: 'Clear filters', a: 'board-reset', primary: !q };
+  const allRoles = { label: 'Show every role', a: 'board-allroles', link: true };
+  if (q) return emptyState({ icon: RICON.nosearch, title: `No one matches “${q}”`, body: 'Check the spelling, or search a look or skill (for example “streetwear”) instead of a name.',
+    actions: [{ label: 'Clear search', a: 'board-clearq', primary: true }, ...(n ? [{ ...clearF, primary: false }] : []), ...(f.category ? [allRoles] : [])] });
+  if (n) return emptyState({ icon: RICON.filter, title: `No ${f.category ? rolePlural(f.category) : 'one'} ${f.category ? 'match' : 'matches'} these filters`,
+    body: `Try another date, a higher day rate or Anywhere. ${PILOT}`, actions: [clearF, ...(f.category ? [allRoles] : [])] });
+  if (f.category) return emptyState({ icon: RICON[f.category] || RICON.people, title: `No ${rolePlural(f.category)} on the board yet`, body: PILOT, actions: [{ ...allRoles, link: false, primary: true }] });
+  return emptyState({ icon: RICON.people, title: 'The board is still filling up', body: `${PILOT} Post a brief and Embr ranks everyone who fits it as they join.`, actions: [{ label: 'Post a brief', a: 'postjob', primary: true }] });
 }
 function results(list) {
-  if (!list.length) return '<div class="empty">No one matches yet. Try another date, city or rate. Embr is invite-only during the pilot, so the board is still filling up.</div>';
+  if (!list.length) return noResults();
   const here = list.filter((t) => !t.away), away = list.filter((t) => t.away);
-  return (here.length ? `<div class="comps">${here.map((t) => comp(t)).join('')}</div>` : '') +
-    (away.length ? `<h2 class="sec mt48">Will travel to ${esc(f.city)}</h2><p class="s g mb24">Based elsewhere, travel paid by you.</p><div class="comps">${away.map((t) => comp(t)).join('')}</div>` : '');
+  return (here.length ? `<div class="feed">${here.map(feedCard).join('')}</div>` : '') +
+    (away.length ? `<h2 class="sec mt48">Will travel to ${esc(f.city)}</h2><p class="s g mb24">Based elsewhere. Check each profile for how travel costs work.</p><div class="feed">${away.map(feedCard).join('')}</div>` : '');
 }
+// from the Shoot Roster's "Need a make-up artist?": the board on that role, free on the shoot date
+A['board-find'] = async ({ role = '', date = '' }) => {
+  Object.assign(f, { category: role, date: date && date >= today() ? date : '', specs: {} });
+  if (S.tab !== 'board' || !$('#results')) return go('/board');
+  document.querySelectorAll('[data-a=board-cat]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.cat === role));
+  document.querySelector(`[data-a=board-cat][data-cat="${role}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  window.scrollTo({ top: 0 });
+  await runSearch();
+  renderRosterBar();
+};
+A['board-reset'] = async () => { Object.assign(f, { date: '', city: '', max_rate: '', specs: {} }); await runSearch(); };
+A['board-clearq'] = async () => { const i = $('.band [name=q]'); if (i) i.value = ''; f.q = ''; await runSearch(); };
+A['board-allroles'] = async () => {
+  f.category = ''; f.specs = {};
+  document.querySelectorAll('[data-a=board-cat]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.cat === ''));
+  await runSearch();
+};
+// while a search runs, the grid shows card-shaped skeletons; the search box and pills stay live (Faire, TikTok Shop).
+// Only after 150ms, so a quick answer never flashes grey.
+let sSeq = 0;
 async function runSearch() {
-  const form = $('#f-search');
-  if (!form) return;
-  const d = formData(form);
-  const catChanged = d.category !== f.category;
-  Object.assign(f, { category: d.category, city: d.city, date: d.date, max_rate: d.max_rate });
-  const sizing = catChanged ? '' : d.m_sizing || '';
-  const sizeV = !catChanged && sizing === (f.specs?.sizing || '') ? d.m_size || '' : '';
-  f.specs = f.category === 'Model' && !catChanged ? { sizing, height_min: d.m_hmin ? +d.m_hmin : '', height_max: d.m_hmax ? +d.m_hmax : '',
-    dress: sizing === 'womenswear' && sizeV ? [+sizeV] : [], suit: sizing === 'menswear' && sizeV ? [sizeV] : [] } : {};
-  const mf = $('#mfilter');
-  if (mf) mf.innerHTML = modelFilter();
-  f.q = $('[name=q]')?.value || '';
-  const list = await rpc('search_talent', { f });
+  if (!$('#results')) return;
+  f.q = $('.band [name=q]')?.value || '';
+  const seq = ++sSeq;
+  const t = setTimeout(() => { if (seq === sSeq && $('#results')) { $('#results').innerHTML = skelCards(4); $('#results').setAttribute('aria-busy', 'true'); } }, 150);
+  const list = await rpc('search_talent', { f: query(f) }).finally(() => clearTimeout(t));
+  if (seq !== sSeq || !$('#results')) return;
+  $('#results').removeAttribute('aria-busy');
   $('#results').innerHTML = results(list);
-  $('#count').textContent = plural(list.length, 'person');
+  $('#count').textContent = people(list.length);
+  $('#frow').innerHTML = filterRow();
 }
 C.search = runSearch;
 let qT;
 C.searchq = () => { clearTimeout(qT); qT = setTimeout(runSearch, 250); };
-F['f-search'] = runSearch;
 
 A.save = async (el) => {
   const on = await rpc('toggle_shortlist', { p_talent: el.dataset.id });
@@ -76,31 +207,90 @@ A.save = async (el) => {
   toast(on ? 'Saved to your shortlist' : 'Removed from your shortlist');
 };
 
-// ---------------------------------------------------------------- talent profile sheet
+// ---------------------------------------------------------------- creative detail (brand-facing)
+// A pushed full screen with the tab bar hidden and one sticky bar, because it leads to a booking
+// (DESIGN_RULES 1.6, 3.3). Evidence for each part is in docs/dev/rates-and-detail.md.
+//   hero      swipeable photos edge to edge, then the showreel tile, with a "1 / 6" counter and a
+//             round heart (Booksy and Fiverr profile headers, DESIGN_RULES 2.4)
+//   packages  Full day and Half day as tappable rows with price and hours (Booksy service options,
+//             Fiverr package tabs); the picked one sets the price in the bar
+//   dates     the next six weeks, unavailable days struck through (Airbnb "When?")
+//   bar       price of the picked package beside "Add to shoot" (Peerspace and Airbnb listing bars)
+// Brand-only actions: talent never see this screen's bar, and nothing here lets talent apply.
+const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>';
+function detailHero(t) {
+  const ph = (t.photos || []).map((p) => photoUrl(p.path));
+  const slides = ph.map((u, i) => `<div class="cd-slide"><img src="${esc(u)}" alt="${esc(t.name)}, photo ${i + 1}" loading="${i ? 'lazy' : 'eager'}" decoding="async" draggable="false"></div>`);
+  if (t.reel?.url) slides.push(`<a class="cd-slide cd-video" href="${esc(t.reel.url)}" target="_blank" rel="noopener"><span class="cc-play">${PLAY}</span><span class="cc-vt">${esc(t.reel.title || 'Video')}</span><span class="cc-vh">${esc(videoHost(t.reel.url))}</span></a>`);
+  if (!slides.length) slides.push(`<div class="cd-slide cd-empty"><span class="pname">${esc(t.name).replace(' ', '<br>')}</span></div>`);
+  const isB = S.me?.role === 'brand';
+  return `<div class="cd-hero"><div class="cd-media" tabindex="0" aria-label="Photos of ${esc(t.name)}">${slides.join('')}</div>
+    ${slides.length > 1 ? `<span class="cd-count" aria-hidden="true"><span class="cd-i">1</span> / ${slides.length}</span>` : ''}
+    ${isB ? `<button class="save cd-save" data-a="save" data-id="${t.id}" aria-pressed="${!!t.saved}" aria-label="${t.saved ? 'Remove from shortlist' : 'Save to shortlist'}">${ICON.heart}</button>` : ''}</div>`;
+}
+function pkgRows(t, picked) {
+  const pk = packagesOf(t);
+  if (!pk.length) return '';
+  return `<section class="cd-sec" aria-labelledby="cd-pk"><h3 id="cd-pk">Packages</h3>
+    <div class="pkgs mt12" role="radiogroup" aria-label="Packages">${pk.map((p) => `<button type="button" class="pkg" role="radio" aria-checked="${p.key === picked}" data-a="pick-pkg" data-k="${p.key}" data-price="${p.price}" data-label="${p.label}">
+      <span class="pk-dot" aria-hidden="true"></span><span class="grow"><b>${p.label}</b><span class="s g">${hoursTxt(p.hours)}</span>${p.includes ? `<span class="xs pk-inc">${esc(p.includes)}</span>` : ''}</span><b class="money">${pounds(p.price)}</b></button>`).join('')}</div>
+    <p class="xs g mt8">You set the date and terms in your shoot. ${esc(first(t.name))} accepts or declines the offer.</p></section>`;
+}
 export async function talentSheet(id, extra = {}) {
   const [t, rules] = await Promise.all([rpc('talent_detail', { p_id: id }), roleRules().catch(() => ({}))]);
+  return detailLayer(t, rules, extra);
+}
+function detailLayer(t, rules, extra) {
   const isB = S.me?.role === 'brand';
   const st = S.me.settings;
   const rate = t.booked_before >= st.loyal_after ? st.fee_loyal : t.booked_before >= 1 ? st.fee_repeat : st.fee_first;
+  const pk = pkgOf(t, extra.pkg || 'full');
+  const trust = [t.verified ? 'ID checked, 18+' : 'ID check not done yet', t.rebooked_by ? `Rebooked by ${plural(t.rebooked_by, 'brand')}` : '', t.completed ? `${plural(t.completed, 'job')} on Embr` : ''].filter(Boolean);
   return {
-    kind: 'sheet', label: t.name,
-    head: `<div class="grow"><div class="s g">${esc(rolesTxt(t))}, ${esc(t.city)}</div></div>`,
-    body: `${gallery(t)}<div class="mt32"><h2 class="pname">${esc(t.name)}${t.verified ? ICON.tick : ''}</h2>
-      <div class="rolebadges mt12" aria-label="What they do">${rolesOf(t).map((r) => `<span>${esc(r)}</span>`).join('')}</div>
-      ${t.verified ? '<p class="s g mt8">ID checked: 18+</p>' : '<p class="s g mt8">ID check not done yet. They\'ll need to pass it before they can accept.</p>'}
-      <dl class="statline">${t.height ? `<div><dt>Height</dt><dd>${esc(t.height)}</dd></div>` : ''}<div><dt>Day rate</dt><dd>${t.day_rate ? pounds(t.day_rate) : '–'}</dd></div>${t.half_rate ? `<div><dt>Half day</dt><dd>${pounds(t.half_rate)}</dd></div>` : ''}<div><dt>Travel</dt><dd>${t.travels ? 'Anywhere in the UK' : 'Local work only'}</dd></div>${t.completed ? `<div><dt>Jobs on Embr</dt><dd>${t.completed}</dd></div>` : ''}</dl></div>
-      <div class="cs-grid"><div><p class="measure">${esc(t.bio) || '<span class="g">No bio yet.</span>'}</p>
+    kind: 'sheet', label: t.name, detail: { t, rules, extra },
+    head: `<div class="grow s g">${esc(rolesTxt(t))}, ${esc(t.city)}</div>`,
+    body: `${detailHero(t)}
+      <div class="cd-id"><h2 class="cd-name">${esc(t.name)}${t.verified ? ICON.tick : ''}</h2>
+        <div class="rolebadges mt12" aria-label="What they do">${rolesOf(t).map((r) => `<span>${esc(r)}</span>`).join('')}</div>
+        <p class="s g mt12">${trust.map(esc).join(' · ')}</p>
+        ${t.verified ? '' : '<p class="xs g mt4">They\'ll need to pass it before they can accept.</p>'}</div>
+      ${pkgRows(t, pk?.key)}
+      <section class="cd-sec"><h3>Details</h3><dl class="statline">${t.height ? `<div><dt>Height</dt><dd>${esc(t.height)}</dd></div>` : ''}${t.gender ? `<div><dt>Gender</dt><dd>${esc(genderTxt(t.gender))}</dd></div>` : ''}<div><dt>Based in</dt><dd>${esc(t.city)}</dd></div><div><dt>Travel</dt><dd>${esc(travelTxt(t))}</dd></div></dl></section>
+      <section class="cd-sec"><h3 class="mb12">Next six weeks</h3>${calendar(t)}</section>
+      <section class="cd-sec"><h3>About</h3><p class="measure mt8">${esc(t.bio) || '<span class="g">No bio yet.</span>'}</p>
         ${t.tags?.length ? `<div class="chips mt16">${t.tags.map((x) => `<span class="chip" style="cursor:default">${esc(x)}</span>`).join('')}</div>` : ''}
-        ${t.comfort ? `<h3 class="mt24 mb8">Comfortable with</h3><p class="s">${esc(t.comfort)}</p>` : ''}
-        ${t.instagram ? `<p class="s g mt16">Instagram / TikTok: ${esc(t.instagram)}</p>` : ''}
-        ${workByRole(t, rules)}
-      </div><div><h3 class="mb12">Next six weeks</h3>${calendar(t)}</div></div>`,
-    foot: isB ? `<div class="grow"><div><b class="money">${t.day_rate ? pounds(t.day_rate) : ''}</b> <span class="s g">/ day + ${pct(rate)} Embr fee</span></div><div class="xs g">50% deposit when they accept · free cancellation until ${st.free_cancel_days} days before</div></div>
-      <button class="btn" data-a="save" data-id="${t.id}" aria-pressed="${t.saved}">${t.saved ? 'Saved' : 'Save'}</button>
-      <button class="btn primary" data-a="offer" data-id="${t.id}" ${extra.brief ? `data-brief="${extra.brief}"` : ''}>Book ${esc(first(t.name))}</button>` : '',
+        ${t.comfort ? `<h4 class="s mt24 mb8">Comfortable with</h4><p class="s">${esc(t.comfort)}</p>` : ''}
+        ${t.instagram ? `<p class="s g mt16">Instagram / TikTok: ${esc(t.instagram)}</p>` : ''}</section>
+      <section class="cd-sec cd-work">${workByRole(t, rules)}</section>
+      ${isB ? `<p class="cd-single"><button type="button" class="link s" data-a="offer" data-id="${t.id}" ${extra.brief ? `data-brief="${extra.brief}"` : ''} data-pkg="${pk?.key || ''}">Send ${esc(first(t.name))} an offer on their own</button></p>` : ''}`,
+    foot: isB ? `<div class="grow pbar cd-bar"><div><b class="money" id="cd-price">${pk ? pounds(pk.price) : '–'}</b> <span class="s" id="cd-pkg">${pk ? pk.label.toLowerCase() : ''}</span></div><div class="xs g">+ ${pct(rate)} Embr fee · nothing to pay until they accept</div></div>
+      <button class="btn primary cd-add" data-a="add-shoot" data-id="${t.id}" data-name="${esc(t.name)}" data-pkg="${pk?.key || ''}">${ICON.plus}Add to shoot</button>` : '',
+    after: (root) => {
+      const m = root.querySelector('.sheet:last-of-type .cd-media');
+      if (m) m.addEventListener('scroll', () => { const i = root.querySelector('.sheet:last-of-type .cd-i'); if (i) i.textContent = Math.round(m.scrollLeft / m.clientWidth) + 1; }, { passive: true });
+    },
   };
 }
-A.talent = async (el) => openLayer(await talentSheet(el.dataset.id, { brief: el.dataset.brief }));
+// picking a package moves the price in the sticky bar and what "Add to shoot" and the single offer carry
+A['pick-pkg'] = (el) => {
+  const top = topLayer();
+  if (top?.detail) { const d = top.detail; const nl = detailLayer(d.t, d.rules, { ...d.extra, pkg: el.dataset.k }); top.body = nl.body; top.foot = nl.foot; top.detail = nl.detail; }
+  const sheet = el.closest('.sheet');
+  sheet.querySelectorAll('[data-a=pick-pkg]').forEach((b) => b.setAttribute('aria-checked', b === el));
+  sheet.querySelector('#cd-price').textContent = pounds(+el.dataset.price);
+  sheet.querySelector('#cd-pkg').textContent = el.dataset.label.toLowerCase();
+  sheet.querySelectorAll('[data-pkg]').forEach((b) => { b.dataset.pkg = el.dataset.k; });
+};
+const detailSkeleton = () => ({ kind: 'sheet', label: 'Loading profile', skel: true, head: '<div class="grow"><i class="sk-l w50" style="margin:0"></i></div>',
+  body: `<div class="cd-hero skel sk-b" aria-hidden="true"></div><div class="skel-id" aria-busy="true" aria-label="Loading profile"><i class="sk-l big"></i><i class="sk-l w50"></i><i class="sk-l w70"></i>
+    <i class="sk-l t w30" style="margin-top:32px"></i><div class="sk-b" style="height:64px;margin-top:12px;border-radius:var(--r)"></div><div class="sk-b" style="height:64px;margin-top:8px;border-radius:var(--r)"></div></div>` });
+export async function openTalent(id, extra = {}) {
+  const t = setTimeout(() => openLayer(detailSkeleton()), 120);
+  let layer;
+  try { layer = await talentSheet(id, extra); } catch (e) { if (topLayer()?.skel) closeLayer(); throw e; } finally { clearTimeout(t); }
+  if (topLayer()?.skel) replaceLayer(layer); else openLayer(layer);
+}
+A.talent = (el) => openTalent(el.dataset.id, { brief: el.dataset.brief });
 
 // ---------------------------------------------------------------- offer form
 A.offer = async (el) => {
@@ -108,31 +298,46 @@ A.offer = async (el) => {
   const t = await rpc('talent_detail', { p_id: el.dataset.id });
   let brief = null;
   if (el.dataset.brief) brief = (await rpc('brief_detail', { p_id: el.dataset.brief }));
-  const d = brief ? { title: brief.title, date: brief.shoot_date, days: brief.days, rate: brief.day_rate, usage: brief.usage, notes: brief.description }
-    : { title: '', date: addDays(14), days: 1, rate: t.day_rate || 200, usage: '' };
+  // from a brief role: its days, its usage fee, and the talent's own rate kept inside the role's range
+  const br = brief && ((brief.roles || []).find((r) => r.id === el.dataset.role) || (brief.roles || []).find((r) => rolesOf(t).includes(r.category)));
+  const inRange = (x) => (br ? Math.min(br.rate_max, Math.max(br.rate_min, x || br.rate_max)) : x);
+  const d = brief ? { title: brief.title, date: brief.shoot_date, days: br?.days || brief.days, rate: br ? inRange(t.day_rate) : brief.day_rate, usage: brief.usage_terms?.where ? brief.usage_terms : brief.usage, usage_fee: br ? br.usage_fee : brief.usage_fee || 0, notes: brief.description }
+    : { title: '', date: addDays(14), days: 1, rate: t.day_rate || 200, usage: '', usage_fee: 0 };
   const rs = rolesOf(t);
-  const asRole = rs.includes(brief?.category) ? brief.category : rs[0];
+  const want = br?.category || brief?.category;
+  const asRole = rs.includes(want) ? want : rs[0];
+  const optionId = el.dataset.option || '';
+  const hrs = S.me.settings.option_hours || 24;
+  // a package picked on their profile fills the day rate (and one day for a half day); brief rates win when starting from a brief
+  const pks = packagesOf(t);
+  const pk = !brief && el.dataset.pkg ? pkgOf(t, el.dataset.pkg) : null;
+  if (pk) { d.rate = pk.price; if (pk.days) d.days = pk.days; }
   const layer = {
     kind: 'sheet', label: 'Book ' + t.name,
     head: `<div class="grow s g">You set the terms. ${esc(first(t.name))} accepts or declines.</div>`,
     body: `<h2 class="display t-48">Book ${esc(t.name)}</h2>
-    <form id="f-offer" data-t="${t.id}" data-brief="${brief?.id || ''}" class="mt24" style="max-width:720px"><div class="fgrid">
-      <label class="field ${rs.length > 1 ? '' : 'span'}">What's the job?<input class="in" name="title" required value="${esc(d.title)}" placeholder="Summer drop lookbook"></label>
-      ${rs.length > 1 ? `<label class="field">Booking them as<select class="in" name="role">${opts(rs, asRole)}</select></label>` : `<input type="hidden" name="role" value="${esc(asRole || '')}">`}
+    <form id="f-offer" data-who="brand" data-t="${t.id}" data-brief="${brief?.id || ''}" data-option="${esc(optionId)}" data-pks="${esc(JSON.stringify(pks))}" class="mt24" style="max-width:720px">
+    ${pks.length > 1 ? `<fieldset class="pkgpick mb24"><legend class="s mb8">Package</legend><div class="chips">${pks.map((p) => `<button type="button" class="chip" data-a="offer-pkg" data-k="${p.key}" data-rate="${p.price}" data-days="${p.days || ''}" aria-pressed="${pk?.key === p.key}">${p.label} · ${pounds(p.price)}</button>`).join('')}</div>
+      <input type="hidden" name="pkg" value="${pk?.key || ''}"><p class="xs g mt8" id="pkg-note">${pk ? esc(pkgNote(pk)) + ' This is added to the offer.' : 'Optional. Picking one fills the rate.'}</p></fieldset>` : ''}
+    <div class="fgrid">
+      <label class="field span">What's the job?<input class="in" name="title" required value="${esc(d.title)}" placeholder="Summer drop lookbook"></label>
+      ${rs.length > 1 ? `<div class="span">${skillPicker(rs, [asRole])}</div>` : `<input type="hidden" name="role" value="${esc(asRole || '')}">`}
       <label class="field">Shoot date<input class="in" type="date" name="shoot_date" required min="${today()}" value="${d.date}" data-change="quote"></label>
-      <label class="field">Days<input class="in" type="number" name="days" min="1" max="14" value="${d.days}" data-input="quote"></label>
-      <label class="field">Day rate, £<input class="in" type="number" name="day_rate" min="5" step="5" required value="${d.rate}" data-input="quote">${t.day_rate ? `<span class="hint">${esc(first(t.name))}'s usual rate is ${pounds(t.day_rate)}</span>` : ''}</label>
+      <label class="field">Days<input class="in" type="number" name="days" min="1" max="14" value="${d.days}" data-input="quote"><span class="hint" id="offer-dates">${dRange(d.date, d.days)}</span></label>
+      <label class="field">Day rate, £<input class="in" type="number" name="day_rate" min="5" step="5" required value="${d.rate}" data-input="quote"><span class="hint">For their time (the basic studio fee).${t.day_rate ? ` ${esc(first(t.name))}'s usual rate is ${pounds(t.day_rate)}.` : ''}${br ? ` Your range for this role: ${pounds(br.rate_min)}–${pounds(br.rate_max)}.` : ''}</span></label>
       <label class="field">Where<input class="in" name="location" placeholder="Studio or address"></label>
       <label class="field">Call time<input class="in" name="call_time" placeholder="9am"></label>
     </div>
-    <h3 class="mt32">Where you'll use the images</h3>
-    <div class="fgrid mt12"><label class="field">Where<select class="in" name="usage_where">${opts(USAGE, (d.usage || '').split(',')[0] || 'Instagram and TikTok')}</select></label>
-      <label class="field">For how long<select class="in" name="usage_term">${opts(TERMS, '12 months')}</select></label>
-      <label class="field">Usage fee, £ <span class="hint">£0 if it's included in the day rate</span><input class="in" type="number" name="usage_fee" min="0" step="5" value="0" data-input="quote"></label></div>
+    <h3 class="mt32">Where you'll use the photos</h3>
+    <p class="s g mt4">${esc(first(t.name))} sees this in plain English before they sign.</p>
+    <div class="mt12">${usagePicker(d.usage, { who: 'brand' })}</div>
+    <label class="field mt16">Usage fee, £ <span class="hint">Separate from the day rate: what you pay ${esc(first(t.name))} to use the photos as above. Paid upfront with the booking. £0 if there's no usage fee.</span><input class="in" type="number" name="usage_fee" min="0" step="5" value="${esc(d.usage_fee)}" data-input="quote"></label>
     <label class="field mt16">What you'll ask them to do <span class="hint">For example: streetwear, no swimwear or lingerie. Nothing outside this can be asked on the day.</span><textarea class="in" name="content_agreed" rows="2"></textarea></label>
     <label class="field mt16">Anything else <span class="hint">Brief, what to bring, hair and make-up</span><textarea class="in" name="notes" rows="3">${esc(d.notes || '')}</textarea></label>
+    ${optionId ? `<fieldset class="mt24"><legend class="s">Time to answer</legend><div class="chips mt8">${[12, 24, 48].map((h) => `<label class="chip"><input type="radio" class="sr" name="respond_hours" value="${h}" ${h === hrs ? 'checked' : ''}>${h} hours</label>`).join('')}</div>
+      <p class="xs g mt8">If ${esc(first(t.name))} hasn't accepted by then, or you can't agree terms, Embr asks whether you want to move to your next option. ${esc(first(t.name))} isn't told they're an option number, only that they're optioned.</p></fieldset>` : ''}
     <div class="panel tint mt24" id="quote">${loading()}</div>
-    <label class="check mt24"><input type="checkbox" name="agree" required> <span>I accept the <button class="link" type="button" data-a="agreement-preview">Embr booking agreement</button>, including the 50% deposit when ${esc(first(t.name))} accepts and free cancellation until ${S.me.settings.free_cancel_days} days before the shoot.</span></label>
+    <label class="check mt24"><input type="checkbox" name="agree" required> <span>I accept the <button class="link" type="button" data-a="agreement-preview">Embr booking agreement</button>, including the 50% deposit when ${esc(first(t.name))} accepts and free cancellation until ${cancelWindow(S.me.settings)}.</span></label>
     </form>`,
     foot: `<span class="grow s g">${esc(first(t.name))} has to accept before you pay anything.</span><button class="btn primary" type="submit" form="f-offer">Send offer</button>`,
     after: () => quote(),
@@ -145,11 +350,12 @@ async function quote() {
   if (!form) return;
   const d = formData(form);
   const seq = ++qSeq;
+  if ($('#offer-dates') && d.shoot_date) $('#offer-dates').textContent = dRange(d.shoot_date, Math.max(1, +d.days || 1));
   const q = await rpc('quote', { p_talent: form.dataset.t, p_day_rate: +d.day_rate || 0, p_days: +d.days || 1, p_usage_fee: +d.usage_fee || 0 }).catch(() => null);
   if (!q || seq !== qSeq || !$('#quote')) return;
   $('#quote').innerHTML = `<div class="ledger">
-    <div class="r"><span>Session, ${+d.days || 1} day${(+d.days || 1) > 1 ? 's' : ''}</span><span>${gbp(q.session_p)}</span></div>
-    ${q.talent_fee_p > q.session_p ? `<div class="r"><span>Usage</span><span>${gbp(q.talent_fee_p - q.session_p)}</span></div>` : ''}
+    <div class="r"><span>Day rate, ${+d.days || 1} day${(+d.days || 1) > 1 ? 's' : ''}<span class="when">For their time</span></span><span>${gbp(q.session_p)}</span></div>
+    ${q.talent_fee_p > q.session_p ? `<div class="r"><span>Usage fee<span class="when">For using the photos</span></span><span>${gbp(q.talent_fee_p - q.session_p)}</span></div>` : ''}
     <div class="r"><span>Embr fee, ${pct(q.fee_rate)} <span class="when">${esc(q.fee_label)}${q.fee_rate > S.me.settings.fee_loyal ? `. Drops to ${pct(q.fee_rate === S.me.settings.fee_first ? S.me.settings.fee_repeat : S.me.settings.fee_loyal)} next time you book them.` : ''}</span></span><span>${gbp(q.embr_fee_p)}</span></div>
     <div class="r t"><span>Total</span><span>${gbp(q.total_p)}</span></div>
     <div class="r sub"><span>Deposit when they accept</span><span>${gbp(q.deposit_p)}</span></div>
@@ -159,85 +365,74 @@ async function quote() {
 C.quote = () => quote();
 A['agreement-preview'] = () => openLayer({ kind: 'dialog', lg: true, head: '<h2 class="t-24">Embr booking agreement</h2>',
   body: `<p class="s g mb16">The full agreement, with your names, dates and amounts filled in, is attached to the offer and shown to both of you. It covers:</p>
-  <ul class="s" style="padding-left:18px;line-height:1.9"><li>Embr provides the booking software and takes payment through Stripe. Embr is not an agency.</li><li>The talent is 18+ and ID-checked, and receives the talent fee in full.</li><li>The brand pays the Embr fee, a 50% deposit when the talent accepts, and the balance at sign-off.</li><li>Sign-off happens automatically ${S.me.settings.auto_signoff_hours} hours after the talent marks the job wrapped, unless a problem is reported.</li><li>Cancellation: full refund up to ${S.me.settings.free_cancel_days} days before. After that, the talent is paid ${pct(S.me.settings.late_cancel_share)} of the session fee.</li><li>Usage is limited to what's written in the booking. Nothing outside the agreed content can be asked on the day.</li><li>For 12 months, the brand books this talent through Embr.</li></ul>
+  <ul class="s" style="padding-left:18px;line-height:1.9"><li>Embr provides the booking software and takes payment through Stripe. Embr is not an agency.</li><li>The talent is 18+ and ID-checked, and receives the talent fee in full.</li><li>The brand pays the Embr fee, a 50% deposit when the talent accepts, and the balance at sign-off.</li><li>Sign-off happens automatically ${S.me.settings.auto_signoff_hours} hours after the talent marks the job wrapped, unless a problem is reported.</li><li>Cancellation: full refund until ${cancelWindow(S.me.settings)} begins (by 11:59pm UK time). After that, the talent is paid ${pct(S.me.settings.late_cancel_share)} of the session fee.</li><li>Usage is written out in plain English: where, how long from the day it first goes live, and which countries. Anything else needs a new booking.</li><li>Nothing outside the agreed content can be asked on the day.</li><li>The talent signs by typing their name. Either of you can save a copy from the booking.</li><li>For 12 months, the brand books this talent through Embr.</li></ul>
   <p class="xs g mt16">Pilot draft, to be reviewed by a solicitor.</p>` });
 
+A['offer-pkg'] = (el) => {
+  const form = el.closest('form');
+  const p = JSON.parse(form.dataset.pks).find((x) => x.key === el.dataset.k);
+  form.querySelectorAll('[data-a=offer-pkg]').forEach((b) => b.setAttribute('aria-pressed', b === el));
+  form.pkg.value = p.key;
+  form.day_rate.value = p.price;
+  if (p.days) form.days.value = p.days;
+  $('#pkg-note').textContent = pkgNote(p) + ' This is added to the offer.';
+  quote();
+};
 F['f-offer'] = async (form) => {
   const d = formData(form);
-  const usage = d.usage_where ? `${d.usage_where}, ${d.usage_term}` : '';
-  const id = await rpc('create_offer', { p: {
+  if (d.pkg) {
+    const p = JSON.parse(form.dataset.pks || '[]').find((x) => x.key === d.pkg);
+    // only when the rate still matches the package, so a brand who changed the rate isn't told otherwise
+    if (p && +d.day_rate === p.price) d.notes = [pkgNote(p), d.notes].filter(Boolean).join('\n');
+  }
+  const usage_terms = readUsage(form);
+  if (!usage_terms.where.length) throw new Error('Pick where you\'ll use the photos');
+  if (!usageOk(usage_terms)) throw new Error('Type how many months the photos can be used for, from 1 to 120');
+  const p = {
     talent_id: form.dataset.t, brief_id: form.dataset.brief || null, title: d.title, shoot_date: d.shoot_date, days: +d.days, day_rate: +d.day_rate,
-    usage, usage_fee: +d.usage_fee || 0, location: d.location, call_time: d.call_time, content_agreed: d.content_agreed, notes: d.notes, agree: !!d.agree, role: d.role || null,
-  } });
+    usage_terms, day_hours: d.day_hours ? +d.day_hours : null, usage_fee: +d.usage_fee || 0, location: d.location, call_time: d.call_time, content_agreed: d.content_agreed, notes: d.notes, agree: !!d.agree,
+    role: d.role || null, roles: form.querySelector('.skillpick') ? readSkills(form) : (d.role ? [d.role] : []),
+  };
+  const id = form.dataset.option ? await rpc('option_offer', { p_option: form.dataset.option, p, p_hours: +d.respond_hours || null }) : await rpc('create_offer', { p });
   closeLayer();
   toast('Offer sent. You\'ll be told when they answer.');
   go('/booking/' + id);
 };
 
-// ---------------------------------------------------------------- jobs (briefs)
-V.jobs = async () => {
-  const list = await rpc('my_briefs');
-  return `<div class="row between top-al wrap mb24"><h1 class="display t-48">Jobs</h1><button class="btn primary" data-a="postjob">${ICON.plus}Post a brief</button></div>
-  <p class="g measure mb24">Post a brief and Embr ranks the talent who fit it best. You choose who gets an offer. Talent can't apply, so you only deal with people you pick.</p>
-  ${list.length ? `<div class="list" style="border:0">${list.map((j) => `<button class="job" data-a="job" data-id="${j.id}"><div class="ttl">${esc(j.title)}${j.status === 'closed' ? '<span class="tag-f" style="color:var(--mist)">Closed</span>' : ''}</div><div class="rate">${pounds(j.day_rate)}</div>
-    <div class="facts"><span><b>${esc(j.category)}</b>${j.spots > 1 ? ' × ' + j.spots : ''}</span><span>${dMed(j.shoot_date)}${j.days > 1 ? ', ' + j.days + ' days' : ''}</span><span>${esc(j.city)}</span><span>${plural(j.offers, 'offer')} sent${j.booked ? ', ' + j.booked + ' booked' : ''}</span></div></button>`).join('')}</div>`
-    : '<div class="empty">No briefs yet. Posting one takes about two minutes.</div>'}`;
-};
-A.postjob = async () => { const mo = await modelOptions(); openLayer({
-  kind: 'sheet', label: 'Post a brief', head: '<div class="grow s g">Only you and Embr see your brief. Talent never see it.</div>',
-  body: `<h2 class="display t-48">Post a brief</h2><form id="f-job" class="mt24" style="max-width:720px"><div class="fgrid">
-    <label class="field span">Title<input class="in" name="title" required placeholder="Summer drop lookbook, one model"></label>
-    <label class="field">Looking for<select class="in" name="category" data-change="job-cat">${opts(CATS)}</select></label>
-    <label class="field">City<select class="in" name="city">${opts(CITIES, S.me.brand?.city)}</select></label>
-    <label class="field">Shoot date<input class="in" type="date" name="shoot_date" required min="${today()}" value="${addDays(14)}"></label>
-    <label class="field">Days<input class="in" type="number" name="days" min="1" max="14" value="1"></label>
-    <label class="field">Day rate, £<input class="in" type="number" name="day_rate" min="5" step="5" required value="250"></label>
-    <label class="field">How many people<input class="in" type="number" name="spots" min="1" max="20" value="1"></label>
-    <label class="field span">Travel<select class="in" name="travel"><option value="local">Local talent only</option><option value="covered">I'll pay travel for the right person</option></select></label>
-    <label class="field span">Usage<select class="in" name="usage">${USAGE.map((u) => `<option>${u}, 12 months</option>`).join('')}</select></label>
-    <label class="field span">Brief<textarea class="in" name="description" placeholder="What you're shooting, the look, what's provided"></textarea></label>
-    <div class="span" id="job-specs">${CATS[0] === 'Model' ? specsFields(mo) : ''}</div></div></form>`,
-  foot: '<span class="grow"></span><button class="btn primary" type="submit" form="f-job">Post and see who fits</button>',
-}); };
-C['job-cat'] = async (sel) => { $('#job-specs').innerHTML = sel.value === 'Model' ? specsFields(await modelOptions()) : ''; };
+// ---------------------------------------------------------------- jobs (briefs): see jobs.js
+// model details inside a brief role or the board filters: changing the sizing redraws that block only
 C['spec-sizing'] = async (sel) => {
-  const form = sel.closest('form');
-  const sp = { ...readSpecs(form), sizing: sel.value };
-  sel.closest('[data-specs]').outerHTML = specsFields(await modelOptions(), sp);
+  const box = sel.closest('[data-specs]');
+  const sp = { ...readSpecs(box.parentElement), sizing: sel.value };
+  box.outerHTML = specsFields(await modelOptions(), sp);
 };
-F['f-job'] = async (form) => {
-  const d = formData(form);
-  const id = await rpc('create_brief', { p: { title: d.title, category: d.category, city: d.city, shoot_date: d.shoot_date, days: d.days, day_rate: d.day_rate,
-    spots: d.spots, travel: d.travel, usage: d.usage, description: d.description, specs: d.category === 'Model' ? readSpecs(form) : {} } });
-  closeLayer();
-  rerender();
-  A.job({ dataset: { id } });
-};
-A.job = async (el) => {
-  const j = await rpc('brief_detail', { p_id: el.dataset.id });
-  openLayer({
-    kind: 'sheet', label: j.title, head: `<div class="grow s g">Posted ${dMed(j.created_at)}</div>`,
-    body: `<h2 class="display t-48">${esc(j.title)}</h2>
-    <dl class="statline"><div><dt>Rate</dt><dd>${pounds(j.day_rate)} a day</dd></div><div><dt>Date</dt><dd>${dMed(j.shoot_date)}${j.days > 1 ? ', ' + j.days + ' days' : ''}</dd></div><div><dt>Where</dt><dd>${esc(j.city)}</dd></div><div><dt>Looking for</dt><dd>${esc(j.category)}${j.spots > 1 ? ', ' + j.spots : ''}</dd></div><div><dt>Travel</dt><dd>${j.travel === 'local' ? 'Local talent only' : 'Paid for the right person'}</dd></div></dl>
-    ${specsTxt(j.specs) ? `<p class="mt16"><b>Model details:</b> ${esc(specsTxt(j.specs))}</p>` : ''}
-    ${j.description ? `<p class="measure mt24">${esc(j.description)}</p>` : ''}${j.usage ? `<p class="s g mt8">Usage: ${esc(j.usage)}</p>` : ''}
-    <h3 class="mt32 mb8">Best fit for this brief</h3><p class="s g mb16">${specsTxt(j.specs) ? 'Only models who match your details. ' : ''}Ranked by who's free on ${dMed(j.shoot_date)}, where they're based and how close their day rate is to yours. You choose who gets an offer.</p>
-    ${j.ranked.length ? `<div class="comps" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:24px 16px">${j.ranked.map((t) => `<div>${comp(t, { save: false }).replace('data-a="talent"', `data-a="talent" data-brief="${j.id}"`)}${t.offered ? '<p class="xs g mt4">Offer sent</p>' : `<button class="btn sm full mt8" data-a="offer" data-id="${t.id}" data-brief="${j.id}">Send offer</button>`}</div>`).join('')}</div>`
-      : '<div class="empty">No one free fits this brief yet. Try another date, or search the board.</div>'}
-    ${j.bookings.length ? `<h3 class="mt32 mb8">Offers</h3><div class="list">${j.bookings.map(bookingItem).join('')}</div>` : ''}`,
-    foot: j.status === 'open' ? `<button class="btn quiet" data-a="closejob" data-id="${j.id}">Close brief</button><span class="grow"></span><button class="btn" data-tab="board">Search the board instead</button>` : '<span class="s g">This brief is closed.</span>',
-  });
-};
-A.closejob = async (el) => { await rpc('close_brief', { p_id: el.dataset.id }); closeLayer(); toast('Brief closed'); rerender(); };
 
 // ---------------------------------------------------------------- bookings and messages
 export async function bookingsView() {
   const list = await rpc('my_bookings');
   const g = groupBookings(list);
   const sec = (t, l, empty) => `<h2 class="sec mt32">${t}</h2>${l.length ? `<div class="list">${l.map(bookingItem).join('')}</div>` : `<div class="empty" style="padding:16px 0">${empty}</div>`}`;
-  return `<h1 class="display t-48 mb24">Bookings</h1>${g.needs.length ? sec('Needs you', g.needs, '') : ''}${sec('Coming up', g.upcoming, S.me.role === 'talent' ? 'Nothing booked yet. Let work find you: brands book you straight from your profile.' : 'Nothing coming up. Find someone on the board.')}${g.past.length ? sec('Past', g.past, '') : ''}`;
+  const shoots = S.me.role === 'brand' ? await shootsSection() : '';
+  const held = S.me.role === 'talent' ? await rpc('my_options').catch(() => []) : [];
+  return `<h1 class="display t-48 mb24">Bookings</h1>${shoots}${optionedSection(held)}${g.needs.length ? sec('Needs you', g.needs, '') : ''}${sec('Coming up', g.upcoming, S.me.role === 'talent' ? 'Nothing booked yet. Let work find you: brands book you straight from your profile.' : 'Nothing coming up. Find someone on the board.')}${g.past.length ? sec('Past', g.past, '') : ''}`;
 }
 V.bookings = bookingsView;
+// Talent: holds a brand has put on them (snag list 2). Only "Optioned", the brand, the role and the dates:
+// never their option number, other names, the brief or the rate. Nothing to apply for; they can only say
+// the dates no longer work.
+function optionedSection(list) {
+  if (!list.length) return '';
+  return `<h2 class="sec mt32">Optioned</h2><p class="s g mb12">A brand is holding you for these dates. They'll send you an offer or release you. Nothing to do yet.</p>
+  <div class="list">${list.map((o) => `<div class="item"><div class="grow"><div class="ttl">${esc(o.brand)}</div><div class="meta"><span>${esc(o.role)}</span><span>${dRange(o.shoot_date, o.days)}</span><span>${esc(o.city)}</span></div></div>
+    <span class="st off">Optioned</span><button class="btn sm quiet" data-a="option-unavailable" data-id="${o.id}">Can't do it</button></div>`).join('')}</div>`;
+}
+A['option-unavailable'] = async (el) => {
+  const ok = await confirmDialog({ title: 'Can\'t do these dates?', body: 'The brand is told you\'re no longer available and the hold comes off.', yes: 'I can\'t do it' });
+  if (!ok) return;
+  await rpc('option_unavailable', { p_option: el.dataset.id });
+  toast('Done. The brand has been told.');
+  rerender();
+};
 export async function inboxView() {
   const list = (await rpc('my_bookings')).filter((b) => b.last_message_at).sort((a, b) => b.last_message_at.localeCompare(a.last_message_at));
   const r = S.me.role;
@@ -245,6 +440,24 @@ export async function inboxView() {
   ${list.length ? `<div class="list">${list.map((b) => { const o = r === 'talent' ? b.brand : b.talent; return `<button class="item" data-a="booking" data-id="${b.id}" data-tabto="messages">${thumb(o, r === 'talent')}<div class="grow"><div class="row between"><span class="ttl">${esc(o.name)}</span><span class="xs g">${dMed(b.last_message_at)}</span></div><div class="s ${b.unread ? '' : 'g'}" style="${b.unread ? 'font-weight:600' : ''}">${esc(b.title)}${b.unread ? ' · New message' : ''}</div></div></button>`; }).join('')}</div>` : '<div class="empty">No messages yet.</div>'}`;
 }
 V.inbox = inboxView;
+
+// ---------------------------------------------------------------- shoots (snag list 2)
+// Every Shoot Roster in one place, so a brand running two or three shoots at once can reach each one
+// (the black bar on the board only shows the latest). Drafts first, then shoots whose offers have gone.
+// Same list pattern as Bookings: one row per shoot with faces, dates and head count.
+V.shoots = async () => {
+  const drafts = rosterList();
+  const sent = await shootsSection('Sent');
+  const facesOf = (s) => `<span class="pc-stack sh-faces" aria-hidden="true">${s.crew.slice(0, 3).map((c) => thumb({ name: c.name, photo: c.photo })).join('')}</span>`;
+  return `<div class="row between top-al wrap mb24"><h1 class="display t-48">Shoots</h1><button class="btn primary" data-a="roster-new">${ICON.plus}New shoot roster</button></div>
+  <p class="g measure mb24">Group everyone for a shoot, then send their offers together. Each job also has its own roster.</p>
+  <h2 class="sec">Rosters in progress</h2>
+  ${drafts.length ? `<div class="list">${drafts.map((s) => `<button class="item" data-a="roster" data-shoot="${s.id}">${s.crew.length ? facesOf(s) : ''}<div class="grow"><div class="ttl">${esc(s.title || 'Untitled shoot')}</div>
+      <div class="meta"><span>${s.date ? dRange(s.date, s.days) : 'No date yet'}</span><span>${s.crew.length === 1 ? '1 person' : s.crew.length + ' people'}</span>${s.brief_id ? '<span>From a brief</span>' : ''}</div></div><span aria-hidden="true">›</span></button>`).join('')}</div>`
+    : '<div class="empty" style="padding:16px 0">No rosters in progress. Start one here, from a job, or with "Add to shoot" on the board.</div>'}
+  ${sent || '<h2 class="sec mt32">Sent</h2><div class="empty" style="padding:16px 0">Shoots you\'ve sent offers for appear here.</div>'}`;
+};
+A['roster-new'] = () => newRoster();
 
 // ---------------------------------------------------------------- shortlist
 V.shortlist = async () => {
@@ -254,7 +467,7 @@ V.shortlist = async () => {
   const roster = Object.values(done).sort((a, b) => b.n - a.n);
   return `<h1 class="display t-48 mb24">Shortlist</h1>
   ${roster.length ? `<h2 class="sec">Booked before</h2><p class="s g mb12">Your fee drops to ${pct(S.me.settings.fee_repeat)} from the second booking with the same person and ${pct(S.me.settings.fee_loyal)} from the fifth.</p><div class="list mb48">${roster.map(({ t, n }) => `<div class="item">${thumb(t)}<div class="grow"><div class="ttl">${esc(t.name)}</div><div class="meta"><span>${plural(n, 'booking')}</span><span>Next booking: ${pct(n >= S.me.settings.loyal_after ? S.me.settings.fee_loyal : S.me.settings.fee_repeat)} fee</span></div></div><button class="btn sm" data-a="offer" data-id="${t.id}">Book again</button></div>`).join('')}</div>` : ''}
-  <h2 class="sec">Saved</h2>${saved.length ? `<div class="comps">${saved.map((t) => comp(t)).join('')}</div>` : '<div class="empty">Tap the heart on anyone\'s photo to save them here.</div>'}`;
+  <h2 class="sec">Saved</h2>${saved.length ? `<div class="comps photo">${saved.map((t) => comp(t, { photo: true })).join('')}</div>` : '<div class="empty">Tap the heart on anyone\'s photo to save them here.</div>'}`;
 };
 
 // ---------------------------------------------------------------- account
@@ -268,7 +481,7 @@ V.account = async () => {
     <label class="field">Website<input class="in" name="website" value="${esc(b.website)}" placeholder="https://"></label>
     <label class="field">Instagram<input class="in" name="instagram" value="${esc(b.instagram)}" placeholder="@brand"></label></div>
     <button class="btn ink mt24" type="submit">Save</button></form>
-    <aside class="stack"><div class="panel"><h3>What you pay</h3><p class="s g mt8">Posting briefs and searching is free. When you book, you pay the talent's fee plus an Embr fee: ${pct(st.fee_first)} the first time you book someone, ${pct(st.fee_repeat)} from the second booking with the same person, ${pct(st.fee_loyal)} from the fifth. Bookings that come through a talent's booking link are ${pct(st.fee_link)}.</p></div>
+    <aside class="stack"><div class="panel"><h3>What you pay</h3><p class="s g mt8">Posting briefs and searching is free. When you book, you pay the talent's fee plus an Embr fee: ${pct(st.fee_first)} the first time you book someone, ${pct(st.fee_repeat)} from the second booking with the same person, ${pct(st.fee_loyal)} from the fifth.</p></div>
     <div class="panel"><h3>Payments</h3><p class="s g mt8">You pay a 50% deposit by card when the talent accepts. Stripe saves the card so the balance can be charged at sign-off. ${b.has_card ? 'You have a card saved with Stripe.' : ''}</p></div>
     <div class="panel"><h3>Signed in as</h3><p class="s g mt8">${esc(S.me.email)}</p></div></aside></div>`;
 };

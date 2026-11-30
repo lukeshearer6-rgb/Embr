@@ -28,7 +28,7 @@ Keep a note open as you go. You'll collect these values:
    <p>Enter this code in Embr: <b style="font-size:22px;letter-spacing:4px">{{ .Token }}</b></p>
    <p>It works for one hour. If you didn't ask for it, ignore this email.</p>
    ```
-   Do the same for **Confirm signup**. (Embr signs people in with a 6-digit code, which works better than links on a home-screen app.)
+   Do the same for **Confirm signup**. (Embr signs people in with a 6-digit code, which works better than links on a home-screen app. New projects send 8 digits: under **Sign In / Providers → Email**, set **Email OTP Length** to 6. The app accepts either.)
 5. **Authentication → URL Configuration**: set Site URL to your app address once you have it (step 6), for example `https://embr-pilot.pages.dev`.
 
 Note: free Supabase projects pause after a week with no activity. During the pilot, any sign-in keeps it awake.
@@ -73,14 +73,16 @@ npx supabase functions deploy cron --no-verify-jwt
 npx supabase functions deploy send-email --no-verify-jwt
 ```
 
+**ID check date of birth (Stripe restricted key).** Stripe only shares the date of birth from an ID check with a restricted key. In Stripe (test mode): Developers → API keys → Create restricted key, name it "Embr Identity", choose Custom permissions and set **Identity Verification Results: Read** and **Recent Detailed Verification Results: Read** (Stripe guide: docs.stripe.com/identity/access-verification-results; these were not offered in the test sandbox on 2026-11-25), create it, then save it with `npx supabase secrets set STRIPE_IDENTITY_KEY=rk_test_...` (paste it into a hidden prompt, never into chat or a file). Without it, passed ID checks wait for staff to confirm on the admin People page.
+
 Then open **SQL Editor** in Supabase, paste `supabase/setup/after-deploy.sql`, replace the three values in angle brackets, and run it. The last line gives you your **staff invite code**. Keep it.
 
 ## 5. Stripe webhooks (how Stripe tells Embr a payment went through)
 
 In Stripe, **Developers → Webhooks → Add endpoint**, twice:
 
-1. **Your account** events. URL: `https://<PROJECT-REF>.supabase.co/functions/v1/stripe-webhook`. Events: `checkout.session.completed`, `identity.verification_session.verified`, `identity.verification_session.requires_input`, `identity.verification_session.canceled`.
-2. **Connected accounts** events. Same URL. Event: `account.updated`.
+1. **Your account** events. URL: `https://<PROJECT-REF>.supabase.co/functions/v1/stripe-webhook`. Events: `checkout.session.completed`, `checkout.session.expired`, `charge.dispute.created`, `charge.dispute.closed`, `identity.verification_session.verified`, `identity.verification_session.requires_input`, `identity.verification_session.canceled`.
+2. **Connected accounts** events. Same URL. Events: `account.updated`, `account.application.deauthorized`, `payout.failed`.
 
 Copy each endpoint's **Signing secret**, then:
 

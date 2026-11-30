@@ -4,7 +4,7 @@ This file is the single source of truth for what's happening. Every session read
 
 Statuses: `todo`, `doing`, `blocked`, `needs-approval`, `done`. Agents: `researcher`, `developer`, `app-builder`, `marketer`, `luke`, `orchestrator`.
 
-Last updated: 2026-11-23
+Last updated: 2026-11-30
 
 ## Current focus
 
@@ -14,17 +14,26 @@ Get the pilot online in Stripe test mode, run five full test bookings, then open
 
 | Agent | Working on | Status |
 |---|---|---|
-| researcher | R1 Cloudflare Pages free-plan terms | todo |
-| developer | D1 Check CI passes on the first push | blocked |
-| app-builder | B1 Push the workspace to GitHub | needs-approval |
-| marketer | M1 Positioning pack | needs-approval |
+| researcher | No unblocked research task | idle |
+| developer | No unblocked task (D2, D3, D5 waiting) | blocked |
+| app-builder | B5 Release checklist (tick as work lands) | doing |
+| marketer | M3 Landing and waitlist copy | todo |
 
 ## Waiting on Luke
 
 | ID | What Luke needs to do | Why |
 |---|---|---|
-| B1 | Create an empty private GitHub repo and send me its name, then approve the first push | The code needs a home before CI and deploys can work |
-| B2 | Create Supabase, Stripe (test mode), Resend and Cloudflare accounts (docs/builds/SETUP.md) | Only Luke can sign up and hold the passwords |
+| B9 | Answer the open items in the legal drafts (docs/legal/): data retention periods, the support contact address and reply time, whether the photo bucket stays public, how accounts get deleted, what brands may do with a talent's phone number, and whether the ICO fee is deferred with incorporation | Legal and privacy choices are Luke's, then BPP reviews |
+| B2 | Create Supabase, Stripe (test mode), Resend and Cloudflare accounts (docs/builds/SETUP.md). Supabase signed up 2026-11-24; Stripe CLI installed on Luke's Mac (~/Documents/EMBR/tools/stripe-cli), login pending | Only Luke can sign up and hold the passwords |
+| D7 | Approve the brand-facing line "Talent can see how many brands viewed or saved their profile, never which brand" (talent Today screen, docs/dev/talent-engagement.md) before real brands join; it also belongs in the privacy notice | Public copy and a UK GDPR privacy-notice item |
+| D6 | Add the talent agency-status declaration to the BPP review (docs/dev/agency-declaration.md, draft wording live in the test app only) | Legal wording needs the solicitor before real talent sign up |
+| D8 | Shoot Thread (PR held for the final UI round): decide whether creatives may send their own priced "Custom Offers" (built as "Ask for a change" instead), whether to build a true single shoot payment, and approve the draft cancellation and protection wording on the shoot checkout (docs/dev/shoot-thread.md) | Agency position, live-money design and legal wording are Luke's calls |
+| D16 | Add booking agreement v2 (plain-English usage, typed-name signing; docs/dev/booking-agreement.md, 13 questions) to the BPP review, and call the next final round when ready (PR held) | Legal wording and shipping are Luke's calls |
+| D18 | Add booking agreement v3 question 14 (48-hour cancellation, docs/dev/booking-agreement.md) to the BPP review | Legal wording is Luke's call |
+| R7 | Book now, pay later: Luke chose to approach Billie (2026-11-29). Review docs/research/r7b-billie.md, approve or edit the Billie enquiry draft (in the project thread) and send it yourself via Billie's "Book a demo" form. Fee payer decided 2026-11-30: brands pay a pay-later charge (r7b option B). Hokodo has closed, so it is off the shortlist | Contacting Billie and fee choices are Luke's calls |
+| M5 | Confirm the zero-cash experiments (marketing/experiments/zero-cash-experiments.md): "free" stays out of public copy, and talent sharing their own booking page is fine | Public copy and talent-facing promotion are Luke's calls |
+| M2 | Review the invite drafts (marketing/posts/invites-draft.md) against positioning pack v3 (brand hook, 10% flat fee, founding-brand first booking with no Embr fee), then send them yourself | Sending is Luke's to do |
+| D4 | Send the enquiry to BPP's free online business clinic (draft: docs/dev/bpp-enquiry-draft.md; form linked in docs/research/r3-agreement-review-shortlist.md) | Contacting BPP is Luke's to do |
 
 ## Backlog
 
@@ -32,52 +41,101 @@ Get the pilot online in Stripe test mode, run five full test bookings, then open
 
 | ID | Task | Agent | Status | Verify by | Next action |
 |---|---|---|---|---|---|
-| R1 | Check Cloudflare Pages free-plan terms allow a commercial app | researcher | todo | Quote and link the current terms | Write docs/research brief |
-| R2 | Incorporation and domain: steps, official fees, cheapest compliant option | researcher | todo | Companies House and registrar pages cited | Write brief for Luke to approve spend |
-| R3 | Routes to a specialist agency-law opinion at zero or low cost (law clinics, pro bono, founder schemes) | researcher | todo | Each route linked with eligibility | Write brief; Luke chooses who to contact |
-| R4 | Competitor brief: UK platforms where brands book unsigned models and creatives | researcher | todo | Every claim linked to the platform's own pages | Write brief; hand to marketer |
-| R5 | Brand interview kit: Manchester independent brand target list and interview script | researcher | todo | Public sources for each brand | Draft only; Luke makes contact |
-| R7 | B2B pay-later providers for "book now, pay later": who funds invoice terms, eligibility for a new company, costs, Stripe fit | researcher | todo | Each provider's own pages cited | Write brief; Luke picks a route |
-| R6 | CAP Code checklist for launch claims ("0% of your earnings", fee claims) | researcher | todo | CAP Code sections cited | Hand to marketer |
+| R1 | Check Cloudflare Pages free-plan terms allow a commercial app | researcher | done | Every quote re-read on the live pages 2026-11-24; brief docs/research/r1-cloudflare-pages-free-plan.md | Unclear, leaning allowed; keep talent photos in Supabase Storage |
+| R2 | Incorporation and domain: steps, official fees, cheapest compliant option | researcher | done | Figures re-read on gov.uk, ICO and Porkbun 2026-11-25; docs/research/r2-incorporation-and-domain.md | Deferred: Luke pays when ready; run as a pilot until then (Decision (Luke, 2026-11-26)). ICO tier 1 price conflicts (£52 vs £40) |
+| R3 | Routes to a specialist agency-law opinion at zero or low cost (law clinics, pro bono, founder schemes) | researcher | done | Quotes re-read on live pages 2026-11-24; docs/research/r3-agreement-review-shortlist.md | Luke chooses who to contact |
+| R4 | Competitor brief: UK platforms where brands book unsigned models and creatives | researcher | done | Claims re-read on each platform's live pages 2026-11-26; docs/research/r4-competitor-brief.md | Marketer reads it; no comparative claims in public copy without Luke |
+| R5 | Brand interview kit: Manchester independent brand target list and interview script | researcher | done | 14 brands, Tier A Manchester links re-read on their own sites 2026-11-27; docs/research/r5-brand-interview-kit.md | Draft only; Luke chooses who to contact |
+| R7 | Book now, pay later: how talent get paid at sign-off before the brand pays. Cover credit risk and who carries it, Embr's cash position (zero), UK B2B pay-later and invoice-finance partners (e.g. Kriya, Two) and their terms, fit with Stripe Connect, whether it's FCA-regulated, and partner fees and who absorbs them | researcher | done | Every quote re-read on Stripe, provider, FCA and legislation.gov.uk pages 2026-11-28; docs/research/r7-book-now-pay-later.md | Luke picks a partner to approach (Waiting on Luke) |
+| R10 | What to call the people on Embr: the word each of the ten roles uses for itself (incl. hair stylists, nail technicians, stylists), how UK platforms for these freelancers address them, and what brands call who they book | researcher | todo | Each source linked with date checked | Write brief; Luke chooses the word, then the sign-up button follows |
+| R6 | CAP Code checklist for launch claims ("0% of your earnings", fee claims) | researcher | done | Rule numbers and quotes re-read on asa.org.uk 2026-11-25; docs/research/r6-cap-code-checklist.md | Marketer uses the checklist for M1-M5 |
 
 ### Development
 
 | ID | Task | Agent | Status | Verify by | Next action |
 |---|---|---|---|---|---|
 | D0 | Restructure pilot into the workspace layout, add CI, dashboard and agent docs | orchestrator | done | db and e2e tests passed locally on 2026-11-23 | None |
-| D1 | Check CI passes on the first GitHub push | developer | blocked | GitHub Actions run is green | Waits on B1 |
+| D1 | Check CI passes on the first GitHub push | developer | done | Run 45287047084 green on 2026-11-23 | None |
 | D2 | Test server functions against real Supabase and Stripe test mode | developer | blocked | Test-mode payments, payouts and ID check work | Waits on B3 |
 | D3 | Fix anything found in the five test bookings | developer | blocked | Tests added for each fix | Waits on B4 |
-| D5 | Book now, pay later: brands pay on invoice terms, talent paid on completion | developer | blocked | Tests cover the money flow in payments.ts | Waits on R7 and Luke's choice |
-| D4 | Export the booking agreement text for solicitor review | developer | todo | Text matches the `_agreement` function | Write docs/dev/booking-agreement.md |
+| D5 | Build book now, pay later at the balance step with the chosen partner | developer | blocked | Tests cover on-terms balance and instant talent payout | Waits on R7 and Luke's partner choice |
+| D4 | Export the booking agreement text for solicitor review | developer | done | npm run test:agreement 9/9 passed 2026-11-24 (exact match to `_agreement`); docs/dev/booking-agreement.md | Luke picks a solicitor (Waiting on Luke) |
+| D8 | Rebuild the brand board as a native phone screen (role pills, filter sheet, photo-first cards) from Mobbin research | developer | needs-approval | e2e 39 and db 77 passed 2026-11-25; docs/dev/board-mobile.md has Mobbin refs and before/after | Held for Luke's final UI round: merge the PR when he folds it in |
+| D9 | Reusable mobile CreativeCard (swipeable photos, video tile, rating when real, Add to shoot) from Mobbin research, built on D8 | developer | needs-approval | e2e 40 and db 77 passed 2026-11-25; docs/dev/creative-card.md has Mobbin refs and before/after | Held for Luke's final UI round: merge after D8; needs `supabase db push` for the card media migration |
+| D10 | Shoot Roster: group creatives under one shoot date and place, combined cost, missing-role prompts, send every offer at once (one offer per creative, payments unchanged), built on D9 | developer | needs-approval | e2e 41 and db 77 passed 2026-11-25; docs/dev/shoot-roster.md has Mobbin refs and before/after | Held for Luke's final UI round: merge after D9. A single combined payment would need new payment work (not built) |
+| D11 | Rates and availability editor (full/half-day packages, blocked date ranges) and brand-facing creative detail screen with sticky "Add to shoot" bar, built on D10 | developer | needs-approval | db 82 and e2e 43 passed 2026-11-25; docs/dev/rates-and-detail.md has Mobbin refs and before/after | Held for Luke's final UI round: merge after D10, then `supabase db push` for 20261125000007_rate_packages.sql. Optional later: bookings.package column so half days are labelled on the booking screen |
+| D13 | Shoot Day Hub: confirmed roster, call times, map directions, group chat, post-shoot tracker over the existing wrap and sign-off, built on the Shoot Thread PR | developer | needs-approval | e2e 45 and db 94 passed 2026-11-25; docs/dev/shoot-day-hub.md has Mobbin refs and before/after | Held for Luke's final UI round: merge after the Shoot Thread PR. No migration. Deliverables and reviews need new tables (listed in the doc) |
+| D14 | Phone polish: one type scale, card padding, safe areas and 48px targets across PRs 27-33; skeleton loaders for the board and creative profile; empty states for no results, an empty Shoot Roster and a new creator profile | developer | needs-approval | e2e 46, db 94, payments 11 passed 2026-11-25; docs/dev/mobile-polish.md has Mobbin refs and before/after | Held for Luke's final UI round: merge after the Shoot Day Hub PR. No migration. Tab bar restructure and the phone dialog grabber left for Luke's call |
+| D16 | Booking contract v2: plain-English usage chips (brand offer, roster, booking links), hours a day, talent Review and sign with typed name, signed record and saved copy | developer | needs-approval | db 101, e2e 49, agreement 9/9 passed 2026-11-26 | Luke adds it to the BPP review; ships with the next final round |
+| D17 | Brand snag list: several usages with custom months, separate usage fee on briefs and shoots, per-day booking on multi-day shoots, several skills per booking, date ranges, talent phone shown to brands after confirmation (built on D16) | developer | done | db 108, e2e 57, agreement 9, payments 11 passed 2026-11-26; merged in PR 41; migrations 000001 and 000002 pushed and embr-pilot.pages.dev serving the new build (200) 2026-11-26 12:40 UK, Luke's go; docs/dev/brand-snags.md | Run the test ID checks on the live build when that thread finishes |
+| D18 | Brand snag list 2: options (3 per spot, brand chooses the next), several roles per brief, day-rate ranges with in-range box, editable briefs, casting/gender, 48-hour cancellation (agreement v3), link-fee rule, Shoots tab and job roster button | developer | done | db 125, e2e 64, payments 12, agreement 9, office 13 passed 2026-11-26; merged in PR 43; migration 20261126000003 pushed and embr-pilot.pages.dev serving the new build (200, new brand script checked) 2026-11-26 16:30 UK, Luke's go; docs/dev/brand-snags-2.md | Luke adds agreement v3 question 14 to the BPP review |
+| D20 | Brand fee 10% flat on every booking (incl. booking links) and no Embr fee on a founding pilot brand's first booking: payments.ts, quote function (new migration), UI text, tests, CHANGELOG | developer | todo | Payments and db tests cover both rules | Separate developer thread requested 2026-11-30 |
 
 ### App build
 
 | ID | Task | Agent | Status | Verify by | Next action |
 |---|---|---|---|---|---|
-| B1 | Push the workspace to a private GitHub repo | app-builder | needs-approval | Repo shows all commits | Luke creates repo and approves push |
+| B1 | Push the workspace to a private GitHub repo | app-builder | done | github.com/lukeshearer6-rgb/Embr main at 53aa598 | None |
 | B2 | Luke creates Supabase, Stripe test, Resend and Cloudflare accounts | luke | todo | Values collected per SETUP.md | Luke follows docs/builds/SETUP.md steps 1–3 |
 | B3 | Deploy database, functions and app in test mode | app-builder | blocked | Build log saved, admin site loads | Waits on B2; needs approval |
 | B4 | Run five full test-mode bookings, including a cancellation and a refund | app-builder | blocked | Build log with each booking's result | Waits on B3 |
-| B5 | Release checklist for opening the invite-only pilot | app-builder | todo | Every item ticked with evidence | Write docs/builds/release-checklist.md |
+| B5 | Release checklist for opening the invite-only pilot | app-builder | doing | Every item ticked with evidence | docs/builds/release-checklist.md written 2026-11-26 (83 items, 12 evidenced, IDs and paths checked); tick items as B2, B3, B4 and B9 land |
+| B9 | Write the pilot terms and privacy notice the sign-in screen already links to (src/views/auth.js line 48), plus a support route and incident routine. Must cover the talent phone number (D17): shared with a brand from the deposit until 14 days after the shoot, consent tick, how to remove it | researcher | done | Drafts in docs/legal/ (terms, privacy notice, support and breach routine); code cites spot-checked and ICO 72-hour rule re-read 2026-11-27 | Luke answers the open items (Waiting on Luke), then send to BPP with the agreement |
 | B6 | Domain and Resend sender on the domain | app-builder | blocked | Test email arrives from the domain | Waits on R2 and spend approval |
+| B7 | Stripe restricted key for ID-check date of birth (STRIPE_IDENTITY_KEY: "Identity Verification Results" + "Recent Detailed Verification Results", Read). Not offered in the test sandbox on 2026-11-25; until then passed checks go to admin People, "ID checks to confirm" | luke | blocked | A passed test ID check shows Verified 18+ without staff | Retry when Identity is activated for the account, before launch |
+| B8 | Move payout account creation to Stripe Accounts v2 (POST /v2/core/accounts, recipient config, express dashboard). New Stripe platforms block v1 account creation unless "Accounts v1 support" is switched on (test sandbox: switched on 2026-11-25 as a stopgap). Check v1 account links, transfers, accounts.retrieve and account.updated still work for v2 accounts; every money change needs a test | developer | doing | payments tests pass with a v2-created account; live sandbox payout onboarding works with v1 support switched off | Code switched to v2 2026-11-25 (payments 11/11). Recipient accounts need losses_collector 'application', which Stripe only allows once the Connect platform profile is finished (Luke asked 2026-11-25 18:30); confirm transfers and account.updated on the first live-sandbox booking |
 
 ### Marketing
 
 | ID | Task | Agent | Status | Verify by | Next action |
 |---|---|---|---|---|---|
-| M1 | Positioning pack: "Unsigned, not unseen" messaging for brands and talent | marketer | needs-approval | Revised 2026-11-24 in marketing/positioning/positioning-pack.md: Crew removed, talent/creatives decision (section 9), recommended picks per line (section 4), final wording for the 7 flagged claims (section 7); every claim sourced; banned-phrase grep run | Luke to review: the talent/creatives split, new brand hook (old one rejected 2026-11-24), recommended lines, and the 7 gated claims |
-| M2 | Founding talent invite DMs and brand invite emails | marketer | todo | Copy rules checked | Drafts only; Luke sends |
+| M1 | Positioning pack: "Unsigned, not unseen" messaging for brands and talent | marketer | done | v3 2026-11-30 folds in Luke's 9 answers and replaces both earlier drafts; claims traced to decisions, CHANGELOG, code, R6 and r7b; banned-word scan 2026-11-30; marketing/positioning/positioning-pack.md | Copy waits on its gates (pack section 5) |
+| M2 | Founding talent invite DMs and brand invite emails | marketer | done | Copy rules and sources checked 2026-11-29; marketing/posts/invites-draft.md | Drafts only; Luke OKs the marked lines and sends |
 | M3 | Landing and waitlist copy (not public until B5) | marketer | todo | Claims checked against R6 | Draft in marketing/landing/ |
 | M4 | Instagram launch posts for Luke's account | marketer | todo | Canva drafts, claims checked | Drafts only; Luke posts |
-| M5 | Zero-cash growth experiments with one metric each | marketer | todo | No predicted results | Draft in marketing/experiments/ |
+| M5 | Zero-cash growth experiments with one metric each | marketer | done | No predicted results; claims checked against decisions and R6 2026-11-28; marketing/experiments/zero-cash-experiments.md | Luke confirms the copy points (Waiting on Luke) |
 
 ## Session log
 
+- 2026-11-30 marketer: positioning pack v3 with Luke's 9 answers (hook, talent line, no promise line, 10% flat fee, founding-brand first booking, pay later with charge shown, founder on camera; people word on hold as R10); D20 and R10 added.
+- 2026-11-30 orchestrator: recorded Luke's choice that brands pay a pay-later charge for the Billie fee (r7b, decisions).
+- 2026-11-30 orchestrator: R7b Billie brief (UK terms, Stripe fee, fee options, FCA points, Mondu and Two comparison, Hokodo closed) and enquiry draft for Luke; nothing sent.
+- 2026-11-29 daily run: M1 positioning pack and M2 invite drafts done and checked; "Founded by a model" recorded in decisions; copy approvals added to Waiting on Luke.
+- 2026-11-28 daily run: R7 book now, pay later brief (Billie, Kriya, Mondu, direct partners, FCA perimeter) and M5 zero-cash experiments done and checked; decisions added to Waiting on Luke.
+- 2026-11-27 daily run: B9 legal drafts (pilot terms, privacy notice, breach routine) and R5 brand interview kit (14 Manchester brands) done and checked; open legal choices added to Waiting on Luke.
+- 2026-11-26 developer: D18 deployed with Luke's go: 20261126000003 db push run from his Mac after his "yes, push the migration" (CLI needs --yes for agent runs), Pages deployed (two Cloudflare auth/504 retries), live site checked.
+
+- 2026-11-26 developer: D18 brand snag list 2 built (options, multi-role briefs, ranges, edit brief, casting, 48h cancellation, link rule, Shoots tab); all suites pass; PR opened, live deploy waits for Luke.
+
+- 2026-11-26 developer: D17 deployed with Luke's go (without waiting for ID checks): migrations 000001 and 000002 pushed to Supabase test, Pages deployed, live site checked.
+
+- 2026-11-26 developer: D17 brand snag list (usage, usage fee, per-day booking, skills, date ranges, phone) on a branch built on D16; db 108, e2e 56; not merged, migrations not pushed.
+- 2026-11-26 orchestrator: removed the welcome-screen fee line on Luke's word (e2e 47 passed); incorporation and domain spend deferred until Luke is ready.
+- 2026-11-26 daily run: R4 competitor brief (claims re-read live) and B5 release checklist (83 items, 12 evidenced) done; new task B9 for the missing pilot terms and privacy notice; sign-in fee line flagged for Luke.
+- 2026-11-26 orchestrator: final UI round shipped on Luke's go. PRs 27, 28, 29, 31, 32, 33, 34 merged with 35 (phone tab bar: Profile/Account in the bar, Today, Links, Jobs and Shortlist under More). Migrations 000006 to 000008 pushed to the pilot; Pages deployed from Luke's Mac (build 3915c7e, site returns 200 with the new assets). Tests: db 94, e2e 46, payments 11, agreement 9; CI green on every PR.
+- 2026-11-26 developer: D16 booking contract v2 (plain-English usage, typed-name signing, saved copy) on a PR stacked on PR 34; research page published; db 101, e2e 49; not merged or deployed.
+- 2026-11-25 developer: D14 phone polish (type, padding, safe areas, skeletons, empty states) on a PR stacked on the Shoot Day Hub PR (not merged); e2e 46.
+- 2026-11-25 developer: D13 Shoot Day Hub on a PR stacked on the Shoot Thread PR (not merged); e2e 45, db 94; no database changes.
+- 2026-11-25 developer: Shoot Thread built on a branch stacked on PR 31 (shoot brief, offer and change cards, message everyone, one shoot checkout over the existing per-booking deposits); db 94 and e2e 44 pass; three questions added to Waiting on Luke (D8); not merged or deployed.
+
 Newest first. One line per session: date, agent, what happened.
 
-- 2026-11-24 marketer: replaced the brand hook Luke rejected ("faces that look like your customers") with "Distinctive faces. Independent talent. Booked directly." and swept the pack so unsigned reads as a status, not a level; waiting on Luke's review.
-- 2026-11-24 marketer: revised M1 positioning pack at Luke's request: removed "Crew", decided talent (system word) plus creatives (public warm word), added recommended picks for each headline line and final wording for the 7 flagged claims; waiting on Luke's review.
-- 2026-11-23 marketer: made "book now, pay later" the lead brand pillar at Luke's request; logged it in decisions.md and added R7 and D5.
-- 2026-11-23 marketer: drafted M1 positioning pack (marketing/positioning/positioning-pack.md) with messaging house, gated proof points and a "Crew" comparison; waiting on Luke's review.
+- 2026-11-25 developer: D11 rates editor and creative detail screen on a PR stacked on D10 (not merged); db 82, e2e 43.
+- 2026-11-25 developer: D10 Shoot Roster on a PR stacked on D9 (not merged); e2e 41, db 77.
+- 2026-11-25 developer: D9 CreativeCard on a PR stacked on D8 (not merged); e2e 40, db 77.
+- 2026-11-25 developer: D8 brand board rebuilt as a native phone screen on a PR (not merged; Luke wants all UI fixes in one final round); e2e 39, db 77.
+- 2026-11-25 orchestrator: wrote DESIGN_RULES.md from Mobbin (Airbnb, Fiverr, Peerspace, Behance, Spotify; iOS) plus Apple and Android touch-target guidance; linked from CLAUDE.md and the developer, app-builder and marketer agents. Gaps in the current app listed in the file, app code unchanged.
+- 2026-11-25 orchestrator: interface round 2 (black header and money blocks, photo-led board, orange needs-you block, motion) after Luke chose a mix of three Mobbin-backed directions; e2e 38 and db 77 passed.
+- 2026-11-25 orchestrator: interface round 1 from Mobbin references (brief fit reasons, talent offer pay beside Accept, Today next step first); docs/dev/interface-redesign.md; e2e 38 and db 77 passed.
+- 2026-11-25 daily run: R2 incorporation and domain brief and R6 CAP Code checklist done, every figure and rule re-read on the live pages; spend approval added to Waiting on Luke.
+- 2026-11-25 marketer: talent engagement design written (docs/dev/talent-engagement.md; Mobbin studied, 6 features ranked, build spec for developer); no app code changed; Luke to review and hand to developer.
+- 2026-11-24 orchestrator: pushed the daily run (PR #3, Luke approved); R3 shortlist done (MMU Business Law Cafe, BPP Enterprise Clinic, Law Society Find a Solicitor), quotes verified; PR #3 merged by Luke; R3 pushed.
+- 2026-11-24 orchestrator: Luke loosened the approval gates (agents push and merge their own PRs, change test setup); CLAUDE.md and decisions updated; .claude/settings.json left for Luke.
+- 2026-11-24 orchestrator: Luke chose BPP's free online business clinic for the agreement review; application route verified on BPP's pages, enquiry drafted; recorded in decisions.
+- 2026-11-24 daily run: R1 Cloudflare terms brief (quotes verified) and D4 agreement export (test 9/9, added to CI) done; payment-safety PR #2 merged; push waiting on Luke (DR1).
+- 2026-11-24 orchestrator: reviewed the Stripe integration; fixed lost webhooks, double balance charge/transfer after partial failure, staff sign-off double payment, over-broad Checkout fallback; added dispute/payout/deauthorized webhooks; tests/payments.test.mjs 6 checks pass, db 64 and e2e 32 pass. Branch claude/payment-safety committed locally, push waiting on Luke (B3).
+
+- 2026-11-23 orchestrator: added the animated office view (docs/office.html, npm run office) driven by this file; 13 office checks pass; Luke approved push and pull request (2026-11-23).
+- 2026-11-23 orchestrator: added book now, pay later to README and decisions (planned, not built); new tasks R7 and D5.
+- 2026-11-23 orchestrator: pushed to github.com/lukeshearer6-rgb/Embr (Luke approved); CI tests green on first run.
 - 2026-11-23 orchestrator: created the workspace (CLAUDE.md, four agents, decisions, backlog, CI, dashboard); pilot app moved to the repo root; local tests passed.

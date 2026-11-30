@@ -25,15 +25,33 @@ export function createFakeStripe(baseUrl) {
   const stripe = {
     _state: st,
     accounts: {
-      create: async (p, o) => once(opt(o), () => { const a = { id: id('acct'), ...p, payouts_enabled: false, details_submitted: false, capabilities: { transfers: 'inactive' } }; st.accounts[a.id] = a; return a; }),
+      create: async (p, o) => { if (st.v1Blocked) throw new Error('Stripe no longer recommends Accounts v1 for new Connect integrations.'); return once(opt(o), () => { const a = { id: id('acct'), ...p, payouts_enabled: false, details_submitted: false, capabilities: { transfers: 'inactive' } }; st.accounts[a.id] = a; return a; }); },
       retrieve: async (aid) => { const a = st.accounts[aid]; if (!a) throw Object.assign(new Error('No such account'), { code: 'resource_missing' }); return a; },
       createLoginLink: async (aid) => ({ url: `${baseUrl}/__fake_stripe/express?account=${aid}` }),
     },
-    accountLinks: { create: async (p) => ({ url: `${baseUrl}/__fake_stripe/onboard?account=${p.account}&return=${encodeURIComponent(p.return_url)}` }) },
+    // Accounts v2 (JSON) stand-in: recipient accounts behave like v1 Express ones afterwards.
+    // st.noV2 makes v2 fail (older platform); st.profileUnfinished = platform profile not done; st.v1Blocked makes v1 account creation fail (new platform)
+    v2: async (path, body, key) => {
+      if (st.noV2) throw new Error('Accounts v2 is not enabled for this platform');
+      if (path === '/v2/core/accounts' && st.profileUnfinished) throw new Error('You tried to create a connected account with your platform as the losses collector. / account_creation_losses_collector_unavailable / HTTP 400');
+      if (path === '/v2/core/accounts' && body.defaults?.responsibilities?.losses_collector !== 'application') throw new Error('Losses collector can only be "application" for the set of configurations this account has. / invalid_fields / HTTP 400');
+      if (path === '/v2/core/accounts') return once(key, () => { st.v2Created = (st.v2Created || 0) + 1; const a = { id: id('acct'), email: body.contact_email, metadata: body.metadata, payouts_enabled: false, details_submitted: false, capabilities: { transfers: 'inactive' } }; st.accounts[a.id] = a; return a; });
+      if (path === '/v2/core/account_links') return { url: `${baseUrl}/__fake_stripe/onboard?account=${body.account}&return=${encodeURIComponent(body.use_case.account_onboarding.return_url)}` };
+      throw new Error('unknown v2 path ' + path);
+    },
+    accountLinks: { create: async (p) => (st.v1LinksBlocked ? Promise.reject(new Error('Use v2 account links for this account')) : { url: `${baseUrl}/__fake_stripe/onboard?account=${p.account}&return=${encodeURIComponent(p.return_url)}` }) },
     identity: {
       verificationSessions: {
         create: async (p) => { const s = { id: id('vs'), status: 'requires_input', metadata: p.metadata, return_url: p.return_url, verified_outputs: null }; s.url = `${baseUrl}/__fake_stripe/identity?session=${s.id}`; st.identity[s.id] = s; return s; },
-        retrieve: async (sid) => st.identity[sid],
+        // like real Stripe: the date of birth is only included when expanded by name
+        retrieve: async (sid, o = {}) => {
+          const s = st.identity[sid];
+          // like a standard secret key: reading the date of birth is refused (set by tests)
+          if (st.refuseSensitive && (o.expand || []).includes('verified_outputs.dob')) throw Object.assign(new Error('This API key cannot access sensitive verification results'), { type: 'StripePermissionError' });
+          if (!s?.verified_outputs || (o.expand || []).includes('verified_outputs.dob')) return s;
+          const { dob, ...rest } = s.verified_outputs;
+          return { ...s, verified_outputs: rest };
+        },
       },
     },
     customers: { create: async (p, o) => once(opt(o), () => { const c = { id: id('cus'), ...p }; st.customers[c.id] = c; return c; }) },
@@ -45,6 +63,8 @@ export function createFakeStripe(baseUrl) {
           st.sessions[s.id] = s;
           return s;
         },
+        retrieve: async (sid) => st.sessions[sid],
+        expire: async (sid) => { const s = st.sessions[sid]; if (s.status !== 'open') throw new Error('Session is not open'); s.status = 'expired'; return s; },
       },
     },
     paymentIntents: {
@@ -55,6 +75,7 @@ export function createFakeStripe(baseUrl) {
         if (p.confirm) chargeFor(pi);
         return pi;
       }),
+      cancel: async (pid) => { const pi = st.intents[pid]; if (pi) pi.status = 'canceled'; return pi; },
       retrieve: async (pid, o) => { const pi = st.intents[pid]; return o?.expand?.includes('latest_charge') ? { ...pi, latest_charge: st.charges[pi.latest_charge] } : pi; },
     },
     transfers: {

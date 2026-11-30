@@ -2,6 +2,218 @@
 
 Newest first. One entry per change: date, what changed for users, files, and tests.
 
+## 2026-11-26: Brand snag list 2: several roles per brief with day-rate ranges, editing briefs, options 1-2-3, optional gender, 48-hour cancellation, a Shoots section
+- Brands: a brief holds several roles, each with its own head count, days, day-rate range (From/To), usage fee, travel ("Local talent only" or "Travel paid for non-local talent") and optional casting gender. One switch: "Only show talent within each day-rate range". Left off, people outside the range still show, marked over or under it.
+- Brands: "Edit brief" on every open job. Roles can be changed, added or removed; offers already sent keep their own terms.
+- Brands: option up to 3 people per place in a role, in order (1st, 2nd, 3rd), reorder or release them, and send the offer to the 1st with a time to answer (12, 24 or 48 hours, default 24). If it isn't accepted in time, or the talent can't do it, Embr asks the brand (in the app, by email and on the job) whether to move to the next option. Moving on withdraws the unanswered offer and opens the offer for the next person. Booking someone releases everyone else still held. Closing a brief releases everyone held.
+- Creatives: an "Optioned" list on Bookings with the brand, role, dates and city. Never their number, the brief or the rate. "Can't do it" takes them off the hold and tells the brand. They're told when they're released.
+- Creatives: an optional gender on Profile (Woman, Man, Non-binary, or Prefer not to say). Only used when a brief casts a gender; people who leave it blank still show, after matches.
+- Brands: Shoots under More lists every Shoot Roster in progress and every sent shoot, so several can run at once. Each job has a "Shoot roster" button that opens that brief's roster.
+- Everyone: free cancellation now ends 48 hours before the shoot day begins (was 7 days). Draft agreement v3, question 14 added for BPP.
+- Brands: the Account page no longer mentions the booking-link rate. The 5% link rate now only applies when the brand hadn't already found that talent on Embr (viewed, saved, optioned or booked them); otherwise the usual rate. The link page shows the rate the signed-in brand would pay.
+- Database (migration 20261126000003): `brief_roles`, `brief_options`, `briefs.only_in_range`, `talents.gender`, `settings.free_cancel_hours` and `option_hours`; `create_brief` takes roles, new `update_brief`, `_rank_role`, `option_add/remove/up/offer/pass/unavailable`, `my_options`, `svc_option_nudge` (pg_cron every 15 minutes where pg_cron exists), a bookings trigger that moves options along; `fee_for` and `public_link` apply the link rule. Payments code unchanged; the cancellation setting changed, with a test.
+- Notes, research and screens: docs/dev/brand-snags-2.md.
+- Files: `supabase/migrations/20261126000003_brand_snags_2.sql` (new), `src/views/jobs.js` (new), `src/views/brand.js`, `src/views/roster.js`, `src/views/talent.js`, `src/views/booking.js`, `src/views/shoot.js`, `src/views/contract.js`, `src/views/public.js`, `src/ui.js`, `src/state.js`, `src/style.css`, `docs/dev/booking-agreement.md`, `tests/db.test.mjs`, `tests/e2e.test.mjs`, `tests/payments.test.mjs`.
+- Tests: db 125, e2e 64, payments 12, agreement 9, office 13.
+
+## 2026-11-26: Brand snag list: several usages with any length, a separate usage fee, per-day booking, several skills, date ranges, phone after confirmation
+- Brands: briefs, offers and the Shoot Roster pick several uses at once and the length on its own: 3, 6, 12 or 24 months, or a custom number (1 to 120). The agreement names every use; "all of it" is gone.
+- Brands: briefs have a usage fee per person, separate from the day rate (the talent's time, the basic studio fee). Offers and rosters started from a brief carry it, each roster person has their own usage fee, and shoot offers no longer force it to £0.
+- Brands: on a multi-day shoot, each roster person has day chips, so one model can do day 1, another day 2, and a third both. Dates show as a range everywhere ("Thu 10 Dec – Fri 11 Dec").
+- Brands: one booking can cover several of a creative's skills (for example Model and UGC creator); the agreement says "booked as: Model and UGC creator".
+- Creatives: an optional phone number on Profile, with its own consent tick. Brands see it on the booking (Call button) and the Shoot Day Hub only once the deposit confirms the booking, until 14 days after the shoot.
+- Database (migration 20261126000002): `briefs.usage_terms`, `briefs.usage_fee`, `bookings.roles`, `talents.phone`, `talents.phone_consent_at`; `_usage_clean` takes 1 to 120 months; `shoot_offer` takes `start_day`, `days` and `usage_fee`; new `save_phone`, `my_phone`; agreement text updated (draft, for BPP review). Payments unchanged.
+- Notes, Mobbin references and screens: docs/dev/brand-snags.md. Solicitor export updated: docs/dev/booking-agreement.md.
+- Files: `supabase/migrations/20261126000002_brand_snags.sql` (new), `src/ui.js`, `src/icons.js`, `src/style.css`, `src/views/contract.js`, `src/views/brand.js`, `src/views/roster.js`, `src/views/booking.js`, `src/views/shoot.js`, `src/views/shootday.js`, `src/views/talent.js`, `src/views/common.js`, `tests/db.test.mjs`, `tests/e2e.test.mjs`.
+- Tests: db 108, e2e 56, agreement 9, payments 11, office 13.
+
+## 2026-11-26: Plain-English usage and in-app signing for every booking (held for the final round; draft wording for BPP review)
+- Brands: the offer form, the Shoot Roster and the brief-to-offer flow pick usage from chips (where, how long from first use, which countries) plus hours a day, with a live sentence showing what the talent will read.
+- Creatives: "Accept offer" opens Review and sign: pay, the day, what the brand can do with the photos and cancellation in plain words, the full agreement one tap away, then type your full name and tick. Booking links are signed the same way when created.
+- Both: the booking shows who signed and when; "Read or save a copy" downloads the agreement with the signature record (name, time, version, SHA-256 fingerprint).
+- Database (migration 20261126000001): agreement version pilot-2026-11-v2 with plain-English headings, hours, structured usage (section 5) and a signing clause (section 11); `usage_terms`, `day_hours`, `talent_signed_name`, `agreement_sha` on bookings, links and shoots; `respond_offer` refuses an accept without a typed name. The old `usage` text is still filled in as a summary. Payments unchanged.
+- Research: https://claude.ai/artifact/PNFUMcKEETLqD9a22oHoC8. Solicitor export: docs/dev/booking-agreement.md.
+- Files: `supabase/migrations/20261126000001_booking_contract.sql` (new), `src/views/contract.js` (new), `src/views/booking.js`, `src/views/brand.js`, `src/views/roster.js`, `src/views/talent.js`, `src/views/public.js`, `src/style.css`, `docs/dev/booking-agreement.md`, `tests/db.test.mjs`, `tests/e2e.test.mjs`.
+- Tests: db 101, e2e 49, agreement 9, payments 11, office 13.
+## 2026-11-26: Welcome screen drops the fee line
+- Everyone: the welcome screen no longer says "Talent keep everything they earn: Embr takes 0% of your fee". Luke asked for it to go, not be reworded (Decision (Luke, 2026-11-26)).
+- Files: `src/views/auth.js`, `tests/e2e.test.mjs`.
+- Tests: e2e adds a check that the welcome screen makes no fee claim.
+
+## 2026-11-26: Profile sits in the phone tab bar (Luke's snag list)
+- Creatives: the phone bar is now Bookings, Wallet, Messages, Profile, More. Today and Links are under More, and sign-in lands on Bookings. Luke will review what Today is for.
+- Brands: the phone bar is now Board, Bookings, Messages, Account, More, with Jobs and Shortlist under More (DESIGN_RULES 1.2 and 1.7: Account last).
+- Files: `src/state.js`, `tests/e2e.test.mjs`.
+- Tests: e2e 46, db 94, payments 11, agreement 9.
+
+## 2026-11-25: Phone polish: one type scale, even card padding, safe areas, 48px targets, skeletons and empty states (held for the final UI round)
+- Brands and creatives: the new phone screens share one type scale, one card padding and one screen-title style; sheets clear the status bar and home indicator when installed; close buttons, chips, the shortlist heart and the moodboard controls are 48px to tap.
+- Brands: the board and creative profiles show card-shaped skeletons while loading, photos fade in over grey; no-results, empty-role and empty-roster screens each say why and offer the next step.
+- Creatives: a new profile with no photos shows "Show brands your work" with Add photos and Set your rates; empty photo sections become one "Add your first…" tile.
+- Payments and database unchanged. Notes, Mobbin references and before/after: docs/dev/mobile-polish.md.
+- Files: `src/style.css`, `src/ui.js`, `src/main.js`, `src/views/brand.js`, `src/views/roster.js`, `src/views/talent.js`, `src/views/rates.js`, `src/icons.js`, `tests/e2e.test.mjs`.
+- Tests: e2e 46, db 94, payments 11.
+
+## 2026-11-25: Shoot Day Hub: roster, call times, directions, group chat and a post-shoot tracker (held for the final UI round)
+- Brands: once anyone is confirmed, a shoot opens on its day screen: when and where with one-tap Directions (Apple Maps on iPhone, Google Maps elsewhere, plain links), the confirmed roster with call times and status, the latest group messages with "message everyone", and a tracker (shoot day, wrapped, signed off and paid, then deliverables and review shown as not on Embr yet). Sign-off still happens on each booking.
+- Creatives: a Directions button on their booking once they've accepted.
+- Payments and database unchanged. Deliverables and reviews need new tables, listed in docs/dev/shoot-day-hub.md.
+- Files: `src/views/shootday.js` (new), `src/views/shoot.js`, `src/views/booking.js`, `src/icons.js`, `src/ui.js`, `src/style.css`, `tests/e2e.test.mjs`.
+- Tests: e2e 45, db 94.
+
+## 2026-11-25: Shoot Thread: one shoot brief, offer cards in the chat, change requests and one shoot checkout (held for the final UI round)
+- Brands: the roster gets a shoot brief (moodboard images, link, notes). Sending saves the shoot and sends one offer per person with the shoot's shared details, then opens the Shoot Thread: brief pinned on top, people chips, each person's offer as a card in their chat, "message everyone", and an orange "Pay N deposits" bar opening one checkout with deposits, balances, a cancellation timeline and protections (draft wording from the booking agreement, marked for solicitor review).
+- Creatives: their offer shows the shoot brief and "Ask [brand] for a change" (day rate and a note) before they answer. Only the brand can change the offer; accepting re-prices it with the same fee rules and rewrites its agreement.
+- Payments unchanged: each deposit is still its own Stripe Checkout, run one after another from the shoot checkout. `payments.ts` and Stripe untouched.
+- Database (final round): `20261125000008_shoot_thread.sql` adds `shoots`, `bookings.shoot_id`, `offer_changes` and the shoot functions.
+- Notes, open questions for Luke, Mobbin references and before/after: docs/dev/shoot-thread.md.
+- Files: `src/views/shoot.js` (new), `src/views/roster.js`, `src/views/booking.js`, `src/views/brand.js`, `src/api.js`, `src/ui.js`, `src/style.css`, `supabase/migrations/20261125000008_shoot_thread.sql`, `tests/db.test.mjs`, `tests/e2e.test.mjs`.
+- Tests: db 94, e2e 44.
+
+## 2026-11-25: Rates and availability editor, and a brand-facing creative detail screen with a sticky "Add to shoot" bar (held for the final UI round)
+- Talent: Profile shows a Rates and availability card. Its full-screen editor sets a Full day and an optional Half day package (price, hours, what's included), previews how brands see them, and blocks a range of dates in one go (single days still tap on the grid).
+- Brands: a creative's profile opens as a full screen with photos edge to edge, a photo counter and heart, the packages as tappable rows, and a sticky bar with the picked package's price and "Add to shoot" (the Shoot Roster from PR 29). A half day goes into the roster and the offer form as one day at the half-day price.
+- Payments unchanged: a package only fills the offer's day rate and days; the package is written at the top of the offer's notes.
+- Database (final round): `20261125000007_rate_packages.sql` adds `talents.packages`, `save_rates()` and `set_off_range()`.
+- Notes, Mobbin references and before/after: docs/dev/rates-and-detail.md.
+- Files: `src/views/rates.js` (new), `src/views/brand.js`, `src/views/roster.js`, `src/views/talent.js`, `src/ui.js`, `src/style.css`, `supabase/migrations/20261125000007_rate_packages.sql`, `tests/db.test.mjs`, `tests/e2e.test.mjs`.
+- Tests: db 82 (ranges, packages, refusals, half-day quote), e2e 43 (editor, blocking, 48px targets, detail screen, package into roster and offer form).
+
+## 2026-11-25: Shoot Roster: group creatives under one shoot and send their offers together (held for the final UI round)
+- "Add to shoot" now adds the creative to a shoot roster (from a brief or a new shoot) and keeps the brand on the board, with a black roster bar showing the shoot, head count and day rates.
+- The roster has one shared date, days, location and call time, a row per creative (role, day rate, remove), "Need a make-up artist?" prompts that open the board on that role and date, and the combined cost from the same per-person quotes.
+- "Send N offers" sends one offer per creative through create_offer. Payments, deposits and holds are unchanged; each person accepts and is paid through their own booking.
+- Notes, Mobbin references and before/after: docs/dev/shoot-roster.md.
+- Files: `src/views/roster.js` (new), `src/views/card.js`, `src/views/brand.js`, `src/main.js`, `src/style.css`, `tests/e2e.test.mjs`.
+- Tests: e2e 41 (roster from a brief, bar position, missing roles, board on the missing role, sending two offers with shared details), db 77.
+
+## 2026-11-25: CreativeCard: swipeable photos, video preview and "Add to shoot" on board cards (held for the final UI round)
+- Brands swipe through up to 5 photos on each board card, with dots below. A creative with a video link gets a black play tile as the last slide and a play badge on the card.
+- "Add to shoot" on each card (brands only) opens a short sheet with the brand's open briefs and "A new shoot"; picking one opens the offer form filled from the brief.
+- A star rating shows only when real reviews exist (none yet); otherwise "Rebooked by N brands" sits beside the name.
+- Notes, Mobbin references and before/after: docs/dev/creative-card.md.
+- Files: `src/views/card.js` (new), `src/views/brand.js`, `src/style.css`, `supabase/migrations/20261125000006_card_media.sql`, `tests/e2e.test.mjs`.
+- Tests: e2e 40, db 77.
+
+## 2026-11-25: Brand board rebuilt as a native phone screen (held for the final UI round)
+- Brands switch roles with a sideways row of pills (All, Model, UGC creator …, each with an icon) instead of a dropdown in a sentence.
+- Applied filters show as pills (Filters with a count, date, city, day rate); each opens one filter sheet with Availability, Location, Day rate and, for models, sizes and height. The sheet's button shows how many people match before applying; "Clear all" resets.
+- Board cards: photo first with the day rate on a small black pill, name, roles and city below; 48px save heart. Count reads "people", not "persons".
+- Notes, Mobbin references and before/after: docs/dev/board-mobile.md.
+- Files: `src/views/brand.js`, `src/icons.js`, `src/style.css`, `src/ui.js` (dialogs accept an extra class), `tests/e2e.test.mjs`.
+- Tests: e2e 39 (new phone check for the filter sheet, live count and 48px targets), db 77.
+
+## 2026-11-25: Interface round 2: black header and money, photo-led board, orange "needs you", motion
+- Every screen: black header bar. Brand board: search in a black band; talent photos edge to edge with name, role, city, height and day rate on the photo (also on the shortlist).
+- Talent Today: offers and setup in an orange block; earnings and seen/saved counts in one black block.
+- Booking sheet: title block in black; the talent's offer bar ("You get", Decline, Accept) in black.
+- Motion: cards rise in, meters and bars fill, figures fade up, buttons press. Off when the device asks for reduced motion.
+- Notes and Mobbin references: docs/dev/interface-redesign.md (Round 2). Before/after: docs/dev/redesign/before-after-round2.png.
+- Files: `src/style.css`, `src/views/common.js`, `src/views/brand.js`, `src/views/talent.js`, `tests/e2e.test.mjs`.
+- Tests: e2e 38 (new checks: photo cards carry name, role and rate; search in the band; money block), db 77.
+
+## 2026-11-25: Interface round 1: fit reasons, pay beside Accept, next step first
+- Brands: each person in "Best fit for this brief" now shows why they fit (free on the date, where they're based, day rate against the brief, model details). Cards are wider so names don't wrap.
+- Talent: a new offer shows "You get £X" in the footer beside Accept, so the pay is visible without scrolling.
+- Talent Today: offers to answer, and the setup panel while the profile is new, now come before the earnings figures.
+- Backed by Mobbin references: docs/dev/interface-redesign.md. Before/after: docs/dev/redesign/before-after-2026-11-25.png.
+- Files: `src/views/brand.js`, `src/views/booking.js`, `src/views/talent.js`, `src/style.css`, `tests/e2e.test.mjs`.
+- Tests: e2e 38 (new checks: fit reasons on the brief, pay in the offer footer, setup panel above earnings), db 77.
+
+## 2026-11-25: "Set up payouts" works on Stripe's newer platforms
+- New Stripe platforms refuse to create connected accounts the old way (Accounts v1), so "Set up payouts" failed with a Stripe message. Talent payout accounts are now created with Stripe Accounts v2 as recipients (they receive transfers; Embr pays Stripe's fees and carries losses; Express dashboard), using the request Stripe's own error message set out. If Stripe refuses a v1 onboarding link for such an account, Embr uses a v2 link. Platforms without v2 still get v1 Express accounts.
+- Not yet proven against real Stripe: v1 transfers, account status and `account.updated` webhooks for v2 accounts (Stripe's docs say v2 account IDs work with v1 endpoints and v2 accounts still send `account.updated`). Check on the first test booking.
+- Stripe refused Embr as the losses collector on a new platform (`account_creation_losses_collector_unavailable`), so Stripe is now the losses collector for talent accounts; Embr still pays the fees.
+- Stripe then said recipient-only payout accounts can only have Embr as losses collector, so that is back to Embr. The first refusal means Embr's Connect platform profile in the Stripe Dashboard isn't finished; "Set up payouts" now says so and how to fix it.
+- If both ways fail, the error now shows Stripe's Accounts v2 reason (with its code), not only the v1 refusal.
+- Files: `supabase/functions/_shared/payments.ts`, `supabase/functions/_shared/deps.ts`, `scripts/fake-stripe.mjs`, `tests/payments.test.mjs`.
+- Tests: payments 10 checks (new: v2 account created once when v1 is blocked, v2 onboarding link fallback, v1 fallback without v2), e2e 38 (payout setup now goes through the v2 path).
+
+## 2026-11-25: Clearer staff email when an ID check needs confirming
+- The staff alert now says what to do ("go to People, and tap Confirm 18+ under ID checks to confirm") and its button opens the admin People page.
+- Files: `supabase/migrations/20261125000005_id_alert_wording.sql`, `tests/db.test.mjs`.
+
+## 2026-11-25: "Around my region" means nearby cities, and saving the profile keeps typed model details
+- Travel range now decides which other cities a talent appears in for brand search and brief matching. "Around my region" covers nearby cities only (North: Manchester, Liverpool, Leeds; Midlands: Birmingham; South: London, Bristol; Scotland: Glasgow); "Anywhere in the UK" and "UK and abroad" cover every city. Before, any travelling talent showed up everywhere. The profile form says which cities "around my region" covers for your city.
+- Saving the profile form no longer redraws the model details below it, so measurements typed but not saved stay put.
+- An ID check left on "Checking your ID…" now offers "Check again" and "Start again", instead of saying it went through.
+- Talent who haven't confirmed their agency status are hidden from brands until they do.
+- Files: `supabase/migrations/20261125000004_travel_regions.sql`, `src/ui.js`, `src/views/talent.js`.
+- Tests: db 77 checks (new: region talent appear in nearby cities only), e2e 38 checks (region hint shown).
+
+## 2026-11-25: ID checks no longer get stuck after a pass
+- Stripe only shares the date of birth from an ID check with a restricted key allowed to read sensitive results. Embr asked for it with the standard key, Stripe refused, and a passed check stayed on "Checking your ID…". Embr now reads the date of birth with an optional restricted key (`STRIPE_IDENTITY_KEY`); if that's missing or refused, it reads the result without it and the check goes to "Confirming your age".
+- Staff see "ID checks to confirm" on the admin People page and can confirm 18+ after checking the session in Stripe (`ops_confirm_age`).
+- Files: `supabase/functions/_shared/payments.ts`, `supabase/functions/_shared/deps.ts`, `supabase/migrations/20261125000003_id_review.sql`, `src/views/ops.js`, `scripts/fake-stripe.mjs`, `docs/builds/SETUP.md`.
+- Tests: payments 8 checks (new: refused date of birth goes to review; with the restricted key the talent is verified), db 76 checks (new: staff confirm 18+ only for checks waiting on review).
+
+## 2026-11-25: Talent Today screen has something to see after setup
+- **Seen and saved:** three tiles under the earnings card: how many brands opened your profile this week, how many have saved you, and offers received. Counts only, never which brand ("Brands make the first move"). Before the profile is live the tiles say "Not live yet" and lead to the profile.
+- **Profile strength:** once you're ready to be booked, the checklist becomes a strength bar with one "Next" step (more photos, bio, tags, comfort note, Instagram, half-day rate, dates confirmed). No claim that it ranks you higher.
+- **This week on Embr:** anonymised whole-pilot totals (briefs posted, bookings confirmed, brands joined, briefs for your roles when 2 or more). No titles, names, dates or rates, and nothing to tap. Lifetime totals when the week is quiet.
+- **Your dates:** one tap to confirm your free dates are up to date. No streaks.
+- **Last 6 months** earnings bars and a **Your Embr so far** milestones row.
+- A brand saving your profile sends one quiet in-app note a day (no email, no brand name).
+- Design and reasoning (Mobbin research, what was rejected and why): `docs/dev/talent-engagement.md`.
+- Files: `supabase/migrations/20261125000002_talent_engagement.sql`, `src/views/talent.js`, `src/style.css`.
+- Tests: db 75 checks (new: a brand view counts once a day, staff and self views don't, no brand ids returned, one quiet save note a day, pilot totals have no titles or names, talent still can't read briefs or view logs, one-tap dates), e2e 38 checks (new: tiles, strength, this week panel with nothing to click, dates check-in, milestones, no brand names and no jobs-board wording on Today).
+
+## 2026-11-25: Talent demo fixes: photos keep your details, ID check, travel, new roles, agency status
+- **Photos no longer wipe the profile form.** Adding, removing or choosing a cover photo redrew the whole profile page, so anything typed but not saved was lost. Only the work sections are redrawn now, and typed model details are kept too.
+- **ID check no longer says "under 18" after a pass.** Stripe only returns the date of birth when asked for it by name; Embr wasn't asking, so a passed check had no date of birth and was treated as under 18. Embr now asks for it, and if a passed check ever arrives without one it goes to "Confirming your age" for staff to check, never "under 18". The test Stripe stand-in now behaves like real Stripe here.
+- **Travel is a preference, not yes/no.** Talent pick how far they'll travel (local, region, anywhere in the UK, UK and abroad) and how costs work (brand covers travel, nearby included, agree per booking). The form says they still decide offer by offer. Brands and the Book-me page show the new wording.
+- **Hair stylist and Nail technician** added to the things talent can do (3 photos each).
+- **Agency status declaration** at talent sign-up, and a prompt for existing talent; profiles stay hidden until it's confirmed. The wording is a DRAFT for solicitor review: `docs/dev/agency-declaration.md`.
+- Files: `supabase/migrations/20261125000001_talent_snags.sql`, `supabase/functions/_shared/payments.ts`, `scripts/fake-stripe.mjs`, `src/api.js`, `src/ui.js`, `src/views/auth.js`, `src/views/talent.js`, `src/views/brand.js`, `src/views/public.js`, `docs/dev/agency-declaration.md`.
+- Tests: db 69 checks (new: declaration required and stored, travel range and costs, new roles, passed check without date of birth goes to review), e2e 36 checks (new: sign-up tick box, travel saved, photo upload keeps unsaved fields, ID check needs the date of birth asked for by name).
+
+## 2026-11-25: "I already have a code" on the sign-in screen
+- If the sign-in email can't be sent, or someone already has a code from an earlier email, they can tap "I already have a code" and type it in. Until Embr has its own domain, Resend only emails the account owner, so in testing Embr staff make the codes for test accounts and pass them on.
+- Files: `src/views/auth.js`, `tests/e2e.test.mjs` (the café brand signs in this way).
+
+## 2026-11-24: "Copy invite link" works on the admin site
+- The copy button's code only loaded in the app, so on the admin site "Copy invite link" did nothing. It now lives in shared code used by both.
+- Files: `src/views/common.js`, `src/views/talent.js`, `tests/e2e.test.mjs` (clicks Copy invite link on the admin site and checks it copied).
+
+## 2026-11-24: Admin menu shows on narrow windows
+- On a browser window narrower than 820px, the admin website hid its top menu and had nothing in its place, so Invites couldn't be reached. The menu now stays visible and scrolls sideways if needed.
+- Files: `src/style.css`, `tests/e2e.test.mjs` (checks Invites is visible at 760px wide).
+
+## 2026-11-24: Sign-in accepts 8-digit codes
+- New Supabase projects email 8-digit sign-in codes, and the sign-in box only took 6, so every code looked wrong. The box now takes 6 to 8 digits and ignores spaces, and its label no longer says "6-digit".
+- Files: `src/views/auth.js`, `scripts/dev-server.mjs` (test stand-in also accepts an 8-digit code), `tests/e2e.test.mjs`.
+- Tests: e2e signs the brand in with an 8-digit code (33 checks).
+
+## 2026-11-24: Admin website loads on Cloudflare Pages
+- Fixes an endless redirect on /admin. Cloudflare Pages already serves admin.html at /admin and redirects /admin.html back to /admin, so the old `/admin -> /admin.html` rewrite looped. `/admin/*` now rewrites to `/admin`.
+- Files: `public/_redirects`.
+- Tests: checked on the live test site (embr-pilot.pages.dev/admin and /admin/people load); the local test server has its own routing, so e2e is unchanged (33 checks).
+
+## 2026-11-24: Security review and hardening before the test deploy
+- No visible change for users. Pages now tell browsers to run scripts only from Embr itself (Content-Security-Policy) and to always use HTTPS, as a second line of defence against unsafe text. Review findings are in `docs/dev/security-review-2026-11-24.md`.
+- Files: `public/_headers`, `scripts/dev-server.mjs` (sends the same headers locally), `tests/e2e.test.mjs`, `docs/dev/security-review-2026-11-24.md`.
+- Tests: e2e 33 checks (new: HTML typed into a bio shows as text and never runs; pages send the CSP and no-framing headers), db 64 checks.
+
+## 2026-11-24: Booking agreement exported for solicitor review
+- No change for users. New `docs/dev/booking-agreement.md` holds the booking agreement text exactly as the `_agreement` function writes it (migration `20261123000001_embr_pilot.sql`, line 373), with `{placeholders}` for the parts filled in per booking, a table of where each comes from, and questions for the solicitor limited to points in the text.
+- Files: `docs/dev/booking-agreement.md`, `tests/agreement-export.test.mjs`, `package.json` (new `test:agreement` script), `.github/workflows/ci.yml`.
+- Tests: new `npm run test:agreement` (9 checks, no database needed, also in CI) fails if the doc and the function's text drift apart.
+
+## 2026-11-24: Payment safety fixes
+- From a review of the Stripe integration. Brands can no longer be charged twice and talent can't be paid twice when a step fails halfway: the balance charge and each transfer are saved the moment they happen, and retries reuse them (even after Stripe's 24-hour idempotency window).
+- A webhook that fails is forgotten, so Stripe's retry is processed instead of skipped as a duplicate.
+- Staff sign-off closes the brand's open balance payment page first; a second balance payment that still arrives is refunded automatically and staff are told.
+- Only card problems (authentication, declines) send the brand to the Checkout fallback; other errors are errors, and the failed payment is cancelled.
+- New webhook events: chargebacks (staff alerted; transfer reversal stays a staff decision), expired balance pages, failed payouts, disconnected talent Stripe accounts. SETUP.md lists them.
+- The deposit Checkout says when the saved card will be charged for the balance.
+- Files: `supabase/functions/_shared/payments.ts`, migration `20261124000001_payment_safety.sql`, `scripts/fake-stripe.mjs`, `docs/builds/SETUP.md`.
+- Tests: new `tests/payments.test.mjs` (6 checks, also in CI); db 64 and e2e 32 checks still pass.
+
+## 2026-11-23: Animated office view
+- New `docs/office.html`: a top-down office where the researcher, developer, app builder, marketer and orchestrator walk between rooms carrying their work, and take things to Luke's desk when they need his OK. Every walk comes from `docs/workflow-state.md` (waits-on links, "hand to" next actions, approval needs, "Agents now").
+- Built by `npm run office`, and also by `npm run dashboard` and the edit hook. The dashboard links to it. Parsing moved to `scripts/workflow-state.mjs`, shared by both pages (dashboard output unchanged).
+- Tests: `npm run test:office`, 13 checks pass. CI runs it.
+
 ## 2026-11-23: Workspace set up
 - The pilot app is now the repo root, with docs, agents, CI and a dashboard around it. The app's behaviour is unchanged.
 - `SETUP.md` moved to `docs/builds/SETUP.md`. `scripts/db-reset.sh` now reads `PGHOST`/`PGPORT`, so CI can use it.

@@ -69,12 +69,17 @@ async function main() {
   ok('under-18 date of birth is refused at sign-up');
   await fails(call(amara, 'create_profile', 'talent', bInv, null, null, { name: 'A', dob: '1999-04-02' }), /for a brand account/);
   ok('a brand invite can\'t make a talent account');
-  let me = await call(amara, 'create_profile', 'talent', tInv, null, null, { name: 'Amara Okafor', dob: '1999-04-02', city: 'Manchester', roles: ['Model', 'UGC creator', 'Juggler'] });
+  await fails(call(amara, 'create_profile', 'talent', tInv, null, null, { name: 'Amara Okafor', dob: '1999-04-02', roles: ['Model'] }), /agency status/);
+  ok('talent must confirm their agency status to sign up');
+  let me = await call(amara, 'create_profile', 'talent', tInv, null, null, { name: 'Amara Okafor', dob: '1999-04-02', city: 'Manchester', roles: ['Model', 'UGC creator', 'Juggler'], agency: 'yes' });
+  assert.equal(me.talent.agency_declared, true);
+  const decl = (await db.query('select agency_declared_at, agency_declaration from talents where id = $1', [amara.id])).rows[0];
+  assert.ok(decl.agency_declared_at); assert.match(decl.agency_declaration, /^agency-v1/); ok('the agency declaration is recorded with its version and time');
   assert.equal(me.role, 'talent'); assert.deepEqual(me.talent.roles, ['Model', 'UGC creator']);
   ok('sign-up keeps every role picked, ignoring unknown ones');
-  await fails(call(jay, 'create_profile', 'talent', tInv, null, null, { name: 'J', dob: '1999-01-01', roles: ['Model'] }), /used/);
+  await fails(call(jay, 'create_profile', 'talent', tInv, null, null, { name: 'J', dob: '1999-01-01', roles: ['Model'], agency: 'yes' }), /used/);
   ok('an invite code works once');
-  await call(jay, 'create_profile', 'talent', tInv2, null, null, { name: 'Jay Patel', dob: '1997-01-01', city: 'London', category: 'Model' });
+  await call(jay, 'create_profile', 'talent', tInv2, null, null, { name: 'Jay Patel', dob: '1997-01-01', city: 'London', category: 'Model', agency: 'yes' });
   ok('older single-category sign-up still works');
   await call(rivet, 'create_profile', 'brand', bInv, null, null, { name: 'Rivet Studio', contact_name: 'Sam', city: 'Manchester' });
   ok('talent and brand accounts created with invites');
@@ -111,7 +116,14 @@ async function main() {
   assert.equal(me.talent.published, true);
   await fails(call(jay, 'save_talent', { handle: 'Amara' }), /taken/); ok('Book-me names are unique, ignoring case');
   await fails(call(jay, 'save_talent', { roles: [] }), /at least one/); ok('talent must keep at least one role');
-  await call(jay, 'save_talent', { handle: 'jay', day_rate: '200', travels: true });
+  await call(jay, 'save_talent', { handle: 'jay', day_rate: '200' });
+  await fails(call(jay, 'save_travel', { travel_range: 'moon' }), /travel/i);
+  me = await call(jay, 'save_travel', { travel_range: 'region', travel_costs: 'discuss' });
+  assert.equal(me.talent.travel_range, 'region'); assert.equal(me.talent.travel_costs, 'discuss'); assert.equal(me.talent.travels, true);
+  ok('travel is a range plus how costs are handled, not just yes or no');
+  me = await call(jay, 'save_talent', { roles: ['Model', 'Hair stylist', 'Nail technician'] });
+  assert.deepEqual([...me.talent.roles].sort(), ['Hair stylist', 'Model', 'Nail technician']);
+  await call(jay, 'save_talent', { roles: ['Model'] }); ok('hair stylists and nail technicians can join');
   me = await call(jay, 'save_model_stats', { sizing: 'menswear', height_cm: '185', chest_in: '40', waist_in: '32', shoe_uk: '10', hair: 'Brown', eyes: 'Blue' });
   assert.match(me.talent.gaps[0].missing.join(), /inside leg, suit size/); ok('menswear needs chest, waist, inside leg and suit size');
   await fails(call(jay, 'save_model_stats', { sizing: 'menswear', height_cm: '185', suit: '40' }), /40R/);
@@ -120,6 +132,11 @@ async function main() {
 
   // --- brand search and agency rules
   let res = await call(rivet, 'search_talent', { city: 'Manchester' });
+  assert.deepEqual(res.map((t) => t.name), ['Amara Okafor']);
+  res = await call(rivet, 'search_talent', { city: 'Bristol' });
+  assert.deepEqual(res.map((t) => t.name), ['Jay Patel']); ok('"around my region" shows talent in nearby cities only (London talent in Bristol, not Manchester)');
+  await call(jay, 'save_travel', { travel_range: 'uk' });
+  res = await call(rivet, 'search_talent', { city: 'Manchester' });
   assert.deepEqual(res.map((t) => t.name), ['Amara Okafor', 'Jay Patel']);
   assert.equal(res[1].away, true); ok('brand search: local talent first, travelling talent after');
   res = await call(rivet, 'search_talent', { category: 'UGC creator' });
@@ -168,22 +185,91 @@ async function main() {
   let bk = await call(amara, 'booking_detail', b1);
   assert.equal(bk.status, 'offer'); assert.match(bk.agreement_text, /Embr takes no commission from the Talent/);
   assert.match(bk.agreement_text, /£330/); ok('offer created with the booking agreement snapshot');
+  assert.match(bk.agreement_text, /Usage fee for using the photos and video: £50 for Instagram and TikTok, 12 months/); ok('an offer with old one-line usage still reads as before');
+  const uo = { talent_id: amara.id, title: 'Usage test', shoot_date: today(40), day_rate: 200, agree: true, day_hours: 10 };
+  await fails(call(rivet, 'create_offer', { ...uo, usage_terms: { where: ['billboards'], months: 12, area: 'uk' } }), /isn't available/);
+  await fails(call(rivet, 'create_offer', { ...uo, usage_terms: { where: [], months: 12 } }), /Pick where/);
+  await fails(call(rivet, 'create_offer', { ...uo, usage_terms: { where: ['social'], months: 121 } }), /1 to 120 months/);
+  await fails(call(rivet, 'create_offer', { ...uo, usage_terms: { where: ['social'], months: 0 } }), /1 to 120 months/);
+  await fails(call(rivet, 'create_offer', { ...uo, usage_terms: { where: ['social'], months: 'ever' } }), /how long/);
+  await fails(call(rivet, 'create_offer', { ...uo, usage_terms: { where: ['social'], months: 12, area: 'mars' } }), /which countries/);
+  await fails(call(rivet, 'create_offer', { ...uo, day_hours: 20, usage_terms: { where: ['social'], months: 12 } }), /between 1 and 16/);
+  ok('usage options and hours are checked by the database');
+  const ub = await call(rivet, 'create_offer', { ...uo, usage_terms: { where: ['paid_social', 'social', 'social'], months: 12, area: 'europe' } });
+  const ud = await call(rivet, 'booking_detail', ub);
+  assert.deepEqual(ud.usage_terms, { where: ['paid_social', 'social'], months: 12, area: 'europe' });
+  assert.equal(ud.usage, 'Paid social ads, Own social posts · 12 months · UK and Europe'); assert.equal(ud.day_hours, 10);
+  assert.match(ud.agreement_text, /- Posts on the Client's own social media, such as Instagram and TikTok\. Not paid ads\./);
+  assert.match(ud.agreement_text, /For how long: 12 months from the day the first one goes live\. If nothing has gone live 6 months after the shoot, the 12 months start then\./);
+  assert.match(ud.agreement_text, /Where: the UK and Europe\./); assert.match(ud.agreement_text, /Up to 10 hours a day, including breaks/);
+  assert.match(ud.agreement_text, /nothing used to train AI/); assert.match(ud.agreement_text, /law of England and Wales/);
+  ok('structured usage becomes plain sentences in the agreement, with a short summary for every screen');
+  await call(rivet, 'withdraw_offer', ub);
   assert.equal(bk.role, 'Model'); assert.match(bk.agreement_text, /booked as: Model/); ok('the role they are booked for is on the offer and the agreement');
   const bUgc = await call(rivet, 'create_offer', { talent_id: amara.id, title: 'UGC test', shoot_date: today(30), day_rate: 200, role: 'UGC creator', agree: true });
   assert.equal((await call(rivet, 'booking_detail', bUgc)).role, 'UGC creator');
   await call(rivet, 'withdraw_offer', bUgc); ok('a brand can book the same person for a different role');
+  const bBoth = await call(rivet, 'create_offer', { talent_id: amara.id, title: 'Model and UGC', shoot_date: today(31), day_rate: 300, roles: ['Model', 'UGC creator', 'Plumber', 'Model'], agree: true });
+  const dBoth = await call(rivet, 'booking_detail', bBoth);
+  assert.deepEqual(dBoth.roles, ['Model', 'UGC creator']); assert.equal(dBoth.role, 'Model');
+  assert.match(dBoth.agreement_text, /\(booked as: Model and UGC creator\)/);
+  await call(rivet, 'withdraw_offer', bBoth); ok('one booking can cover several of a creative\'s skills, and only skills on their profile');
+  const b2d = await call(rivet, 'create_offer', { talent_id: amara.id, title: 'Two days', shoot_date: today(33), days: 2, day_rate: 300, usage_fee: 150, agree: true,
+    usage_terms: { where: ['social', 'web', 'email', 'print', 'paid_social'], months: 18, area: 'uk' } });
+  const d2d = await call(rivet, 'booking_detail', b2d);
+  assert.match(d2d.agreement_text, / to .* \(2 days\)/); assert.equal(d2d.talent_fee_p, 75000);
+  assert.match(d2d.agreement_text, /Day rate for the Talent's time \(basic studio fee\): £600 \(2 days at £300\)/);
+  assert.match(d2d.agreement_text, /Usage fee for using the photos and video: £150 for /);
+  assert.match(d2d.agreement_text, /For how long: 18 months from the day/); assert.doesNotMatch(d2d.agreement_text, /all of it/i);
+  for (const w of ['Paid ads on social media', 'website and online shop', 'emails and newsletters', 'in print', 'own social media']) assert.ok(d2d.agreement_text.includes(w), w);
+  assert.match((await call(rivet, 'booking_detail', bUgc)).agreement_text, /booked as: UGC creator/);
+  await call(rivet, 'withdraw_offer', b2d);
+  ok('the agreement shows the date range, a custom usage length, every usage by name, and the day rate and usage fee apart');
+  const bu1 = await call(rivet, 'create_brief', { title: 'Five months', category: 'Model', city: 'Manchester', shoot_date: today(20), day_rate: 250, usage_fee: 75,
+    usage_terms: { where: ['social', 'web'], months: 5, area: 'uk' } });
+  const bud = await call(rivet, 'brief_detail', bu1);
+  assert.equal(bud.usage_fee, 75); assert.equal(bud.usage_terms.months, 5); assert.equal(bud.usage, 'Own social posts, Website and shop · 5 months · UK');
+  await fails(call(rivet, 'create_brief', { title: 'x', category: 'Model', city: 'Manchester', shoot_date: today(20), day_rate: 250, usage_fee: -5 }), /below £0/);
+  await call(rivet, 'close_brief', bu1);
+  ok('a brief keeps several usages, any length in months and a usage fee separate from the day rate');
+  await fails(call(amara, 'save_phone', '07700 900123', false), /Tick the box/);
+  await fails(call(amara, 'save_phone', '12345', true), /doesn't look like a phone number/);
+  await fails(call(rivet, 'save_phone', '07700 900123', true), /not allowed/i);
+  assert.equal((await call(amara, 'save_phone', '07700 900123', true)).phone, '+447700900123');
+  assert.ok(!JSON.stringify(await call(rivet, 'talent_detail', amara.id)).includes('7700900123'));
+  assert.ok(!JSON.stringify(await call(rivet, 'search_talent', {}).catch(() => [])).includes('7700900123'));
+  assert.equal((await call(rivet, 'booking_detail', b1)).talent_phone, null);
+  ok('talent add a phone number with consent; brands can\'t see it on profiles, the board or an offer');
   await fails(call(jay, 'booking_detail', b1), /not found/); ok('other talent can\'t see the booking');
   brief = await call(rivet, 'brief_detail', briefId);
   assert.equal(brief.ranked[0].offered, true);
 
   await fails(call(amara, 'respond_offer', b1, true, true, null), /Verify your ID/); ok('unverified talent can\'t accept');
+  await call('service', 'svc_identity_result', amara.id, 'vs_0', 'verified', null);
+  me = await call(amara, 'me'); assert.equal(me.talent.identity_status, 'review');
+  const alert = (await db.query("select text, url from notifications where user_id = $1 order by id desc limit 1", [ops.id])).rows[0];
+  assert.match(alert.text, /Confirm 18\+/); assert.equal(alert.url, '/people');
+  ok('a passed ID check with no date of birth goes to Embr review, never "under 18", and staff are told where to confirm');
+  await fails(call(rivet, 'ops_confirm_age', amara.id), /not allowed/i);
+  await call(ops, 'ops_confirm_age', amara.id);
+  me = await call(amara, 'me'); assert.equal(me.talent.identity_status, 'verified'); assert.equal(me.talent.verified, true);
+  await fails(call(ops, 'ops_confirm_age', amara.id), /isn't waiting/);
+  ok('Embr staff can confirm 18+ for an ID check waiting on review, and only then');
   await call('service', 'svc_identity_result', amara.id, 'vs_1', 'verified', '1999-04-02');
   await fails(call(amara, 'respond_offer', b1, true, true, null), /payouts/); ok('talent without payouts can\'t accept');
   await call('service', 'svc_set_stripe_account', amara.id, 'acct_amara');
   await call('service', 'svc_account_updated', 'acct_amara', true);
   await fails(call(amara, 'respond_offer', b1, true, false, null), /agreement/);
-  bk = await call(amara, 'respond_offer', b1, true, true, null);
+  await fails(call(amara, 'respond_offer', b1, true, true, null, null), /Type your full name/);
+  await fails(call(amara, 'respond_offer', b1, true, true, null, ' A '), /Type your full name/);
+  ok('accepting needs a typed name as the signature');
+  bk = await call(amara, 'respond_offer', b1, true, true, null, '  Amara   Okafor ');
   assert.equal(bk.status, 'accepted'); ok('verified talent with payouts accepts and agrees');
+  assert.equal(bk.talent_signed_name, 'Amara Okafor'); assert.equal(bk.agreement_version, 'pilot-2026-11-v3');
+  const sha = (await db.query("select encode(sha256(convert_to(agreement_text, 'UTF8')), 'hex') h from bookings where id = $1", [b1])).rows[0].h;
+  assert.equal(bk.agreement_sha, sha); assert.match(bk.agreement_text, /11\. Signing/);
+  assert.match(bk.events.at(-1).text, /signed the booking agreement as “Amara Okafor”/);
+  ok('the signature keeps the typed name, the version and a fingerprint of the exact text signed');
   await fails(call(amara, 'svc_deposit_paid', b1, 'pi_1', 'ch_1', 'pm_1'), /permission denied/);
   ok('only the server can mark money as paid');
   assert.equal(await call('service', 'svc_lock', b1, ['accepted']), true);
@@ -191,6 +277,8 @@ async function main() {
   assert.equal(await call('service', 'svc_deposit_paid', b1, 'pi_1', 'ch_1', 'pm_1'), true);
   assert.equal(await call('service', 'svc_deposit_paid', b1, 'pi_1', 'ch_1', 'pm_1'), true); ok('deposit webhook is safe to repeat');
   bk = await call(rivet, 'booking_detail', b1); assert.equal(bk.status, 'confirmed');
+  assert.equal(bk.talent_phone, '+447700900123'); assert.equal((await call(amara, 'booking_detail', b1)).talent_phone, null);
+  ok('once the deposit confirms the booking, the brand sees the talent\'s phone number');
   await fails(call(amara, 'mark_wrapped', b1), /on or after the shoot day/); ok('can\'t wrap before the shoot');
   await db.query('update bookings set shoot_date = current_date where id = $1', [b1]);
   bk = await call(amara, 'mark_wrapped', b1);
@@ -202,6 +290,11 @@ async function main() {
   await call('service', 'svc_completed', b1, 'pi_2', 'ch_2', ['tr_1', 'tr_2'], 30000, 'auto');
   bk = await call(amara, 'booking_detail', b1);
   assert.equal(bk.status, 'completed'); assert.equal(bk.paid_to_talent_p, 30000); ok('completed: talent paid the full £300');
+  assert.equal((await call(rivet, 'booking_detail', b1)).talent_phone, '+447700900123');
+  await db.query("update bookings set shoot_date = current_date - 30 where id = $1", [b1]);
+  assert.equal((await call(rivet, 'booking_detail', b1)).talent_phone, null);
+  await db.query('update bookings set shoot_date = current_date where id = $1', [b1]);
+  ok('the number stays for 14 days after the shoot, then goes');
 
   // --- messages and notifications
   await call(rivet, 'send_message', b1, 'Thanks Amara!');
@@ -224,18 +317,55 @@ async function main() {
 
   // --- availability
   const b2 = await call(rivet, 'create_offer', { talent_id: amara.id, title: 'Clash test', shoot_date: today(15), day_rate: 250, agree: true });
-  await call(amara, 'respond_offer', b2, true, true, null);
+  await call(amara, 'respond_offer', b2, true, true, null, 'Amara Okafor');
   await fails(call(rivet, 'create_offer', { talent_id: amara.id, title: 'Clash', shoot_date: today(15), day_rate: 250, agree: true }), /isn't free/);
   ok('can\'t offer a date the talent is already booked');
   await call(amara, 'toggle_off_day', today(16));
   res = await call(rivet, 'search_talent', { date: today(16) });
   assert.ok(!res.some((t) => t.name === 'Amara Okafor')); ok('days marked off hide talent from date searches');
+
+  // --- blocked date ranges (Rates and availability editor)
+  me = await call(amara, 'set_off_range', today(60), today(62), true);
+  assert.ok([60, 61, 62].every((n) => me.talent.off_days.includes(today(n))));
+  res = await call(rivet, 'search_talent', { date: today(61) });
+  assert.ok(!res.some((t) => t.name === 'Amara Okafor'));
+  await fails(call(rivet, 'create_offer', { talent_id: amara.id, title: 'Blocked', shoot_date: today(59), days: 2, day_rate: 250, agree: true }), /isn't free/);
+  ok('talent block a range of dates in one go, and brands can\'t search or offer into it');
+  me = await call(amara, 'set_off_range', today(60), today(62), false);
+  assert.ok(![60, 61, 62].some((n) => me.talent.off_days.includes(today(n))));
+  await fails(call(amara, 'set_off_range', today(-1), today(2), true), /passed/);
+  await fails(call(amara, 'set_off_range', today(5), today(3), true), /before the first/);
+  await fails(call(amara, 'set_off_range', today(1), today(120), true), /three months/);
+  await fails(call(rivet, 'set_off_range', today(60), today(62), true), /not allowed/i);
+  ok('freeing a range works; past, back-to-front, over-long and brand requests are refused');
+
+  // --- day-rate packages
+  me = await call(amara, 'save_rates', { day_rate: '260', half_rate: '160', full: { hours: '9', includes: 'Hair and make-up time included' }, half: { hours: '4', includes: ' ' } });
+  assert.equal(me.talent.day_rate, 260); assert.equal(me.talent.half_rate, 160);
+  assert.deepEqual(me.talent.packages, { full: { hours: 9, includes: 'Hair and make-up time included' }, half: { hours: 4 } });
+  const seen = await call(rivet, 'talent_detail', amara.id);
+  assert.deepEqual(seen.packages, me.talent.packages); assert.equal(seen.half_rate, 160);
+  ok('talent set full-day and half-day packages with hours and what\'s included, and brands see them');
+  await fails(call(amara, 'save_rates', { day_rate: '200', half_rate: '220' }), /less than your full-day/);
+  await fails(call(amara, 'save_rates', { day_rate: '', half_rate: '100' }), /full-day rate/);
+  await fails(call(amara, 'save_rates', { day_rate: '200', half_rate: '100', half: { hours: '9' } }), /half day is between 1 and 6/);
+  await fails(call(rivet, 'save_rates', { day_rate: '200' }), /not allowed/i);
+  me = await call(amara, 'save_rates', { day_rate: '250', half_rate: '' });
+  assert.equal(me.talent.half_rate, null); assert.equal(me.talent.packages.half, undefined); assert.equal(me.talent.packages.full.hours, 8);
+  me = await call(amara, 'save_rates', { day_rate: '250', half_rate: '150' });
+  ok('half days can be turned off; bad rates and hours and brand requests are refused');
+  const qh = await call(rivet, 'quote', amara.id, 150, 1, 0);
+  assert.equal(qh.session_p, 15000); ok('a half-day package is quoted through the same quote as any offer (rate × 1 day)');
   bk = await call(rivet, 'withdraw_offer', b2); assert.equal(bk.status, 'withdrawn');
 
   // --- booking links (talent's own enquiries)
   await fails(call(jay, 'create_link', { title: 'x', shoot_date: today(9), day_rate: 200 }), /Verify your ID/);
   ok('unverified talent can\'t make booking links');
-  const link = await call(amara, 'create_link', { title: 'Café menu shoot', shoot_date: today(12), days: 1, day_rate: 220, usage: 'Instagram, 6 months', note: 'Lovely to hear from you!' });
+  const linkP = { title: 'Café menu shoot', shoot_date: today(12), days: 1, day_rate: 220, note: 'Lovely to hear from you!',
+    usage_terms: { where: ['social', 'web'], months: 6, area: 'uk' }, day_hours: 4 };
+  await fails(call(amara, 'create_link', linkP), /Type your full name/); ok('a booking link needs the talent\'s typed signature');
+  const link = await call(amara, 'create_link', { ...linkP, sign_name: 'Amara Okafor' });
+  assert.equal(link.usage, 'Own social posts, Website and shop · 6 months · UK');
   const pub = await call('anon', 'public_link', link.code);
   assert.equal(pub.open, true); assert.equal(pub.fee_rate, 0.05); assert.equal(pub.total_p, 23100);
   ok('anyone with the link sees the terms and the 5% link price');
@@ -246,6 +376,10 @@ async function main() {
   bk = await call(walkin, 'booking_detail', b3);
   assert.equal(bk.status, 'accepted'); assert.equal(bk.fee_rate, 0.05); assert.equal(bk.via_link, true);
   ok('accepting a link creates an accepted booking at 5%');
+  assert.equal(bk.talent_signed_name, 'Amara Okafor'); assert.ok(bk.agreement_sha);
+  assert.match(bk.agreement_text, /signed them by typing their full name when they created the booking link/);
+  assert.match(bk.agreement_text, /Up to 4 hours a day/); assert.match(bk.agreement_text, /The Client's website and online shop/);
+  ok('a link booking carries the talent\'s signature, usage and hours into the agreement');
   await fails(call(rivet, 'accept_link', link.code, true, {}), /used or has expired/); ok('a link books once');
 
   // --- cancellation and disputes (state side)
@@ -258,6 +392,250 @@ async function main() {
   bk = await call(ops, 'booking_detail', b3); assert.equal(bk.status, 'completed'); assert.equal(bk.refunded_p, 11550);
   ok('Embr resolves a problem and records the split');
 
+  // --- talent Today: who's looking (counts only) and what's happening on Embr
+  const walkinBrand = (await db.query('select id from brands where id = $1', [walkin.id])).rows.length ? walkin : null;
+  await db.query('delete from profile_views where talent_id = $1', [amara.id]);
+  let pulse;
+  await call(rivet, 'talent_detail', amara.id); await call(rivet, 'talent_detail', amara.id);
+  assert.equal((await db.query('select count(*)::int n from profile_views where talent_id = $1 and brand_id = $2', [amara.id, rivet.id])).rows[0].n, 1);
+  if (walkinBrand) await call(walkin, 'talent_detail', amara.id);
+  await call(ops, 'talent_detail', amara.id); await call(amara, 'talent_detail', amara.id);
+  pulse = await call(amara, 'talent_pulse');
+  assert.equal(pulse.views_7d, walkinBrand ? 2 : 1); assert.equal(pulse.views_total, walkinBrand ? 2 : 1);
+  ok('a brand opening a profile counts once a day; staff and the talent themselves are not counted');
+  for (const b of [rivet.id, walkin.id]) assert.ok(!JSON.stringify(pulse).includes(b));
+  assert.ok(pulse.offers_total >= 1); ok('talent see how many brands looked, saved and made offers, never which brand');
+  await db.query('delete from notifications where user_id = $1', [amara.id]);
+  if (await call(rivet, 'toggle_shortlist', amara.id) === false) await call(rivet, 'toggle_shortlist', amara.id);
+  await call(rivet, 'toggle_shortlist', amara.id); await call(rivet, 'toggle_shortlist', amara.id);
+  const saveNotes = (await db.query("select text, email from notifications where user_id = $1", [amara.id])).rows;
+  assert.equal(saveNotes.length, 1); assert.equal(saveNotes[0].email, false); assert.doesNotMatch(saveNotes[0].text, /Rivet/);
+  ok('a save sends one quiet in-app note a day, with no brand name and no email');
+  const ep = await call(amara, 'embr_pulse');
+  assert.ok(ep.week.briefs >= 4 && ep.lifetime.briefs >= 4 && ep.lifetime.brands >= 1);
+  assert.deepEqual(ep.my_roles.map((r) => r.role), ['Model']);
+  assert.ok(!/title|brand_id|"id"|day_rate|Drop 4|Rivet/.test(JSON.stringify(ep)));
+  ok('this week on Embr: totals only, no titles, ids, names or rates; a role line needs 2 or more briefs');
+  await fails(call(rivet, 'embr_pulse'), /not allowed/i); await fails(call(rivet, 'talent_pulse'), /not allowed/i);
+  await fails(as(amara, (q) => q('select * from profile_views')), /permission denied/);
+  await fails(as(amara, (q) => q('select * from briefs')), /permission denied/);
+  ok('only talent get these totals, and talent still can\'t read briefs or view logs');
+  const conf = await call(amara, 'confirm_dates');
+  assert.ok(conf); assert.ok((await call(amara, 'talent_pulse')).dates_confirmed_at);
+  await fails(call(rivet, 'confirm_dates'), /not allowed/i); ok('talent confirm their free dates in one tap');
+
+  // --- Shoot Thread: one shoot brief, one offer each, talent can ask for a change, only the brand changes an offer
+  await fails(call(amara, 'create_shoot', { title: 'x', shoot_date: today(75) }), /not allowed/i);
+  ok('talent can\'t create a shoot');
+  await fails(call(rivet, 'create_shoot', { title: 'Mood', shoot_date: today(75), moodboard: [jay.id + '/1.jpg'] }), /isn't yours/);
+  await fails(call(rivet, 'create_shoot', { title: 'Mood', shoot_date: today(75), board_link: 'javascript:alert(1)' }), /https/);
+  ok('a moodboard only takes the brand\'s own uploads and https links');
+  const shootId = await call(rivet, 'create_shoot', { title: 'Autumn shoot', shoot_date: today(75), days: 1, location: 'Mayfield Depot', call_time: '8am',
+    brief: 'Warm tones, knitwear', moodboard: [rivet.id + '/mood-1.jpg'], board_link: 'https://example.com/board', usage_terms: { where: ['social'], months: 12, area: 'uk' }, day_hours: 8 });
+  await fails(call(amara, 'shoot_offer', shootId, { talent_id: amara.id, day_rate: 250, agree: true }), /not allowed/i);
+  const so1 = await call(rivet, 'shoot_offer', shootId, { talent_id: amara.id, day_rate: 250, role: 'Model', title: 'ignored', location: 'ignored', agree: true });
+  const so2 = await call(rivet, 'shoot_offer', shootId, { talent_id: jay.id, day_rate: 200, agree: true });
+  const sb1 = await call(rivet, 'booking_detail', so1);
+  assert.equal(sb1.title, 'Autumn shoot'); assert.equal(sb1.location, 'Mayfield Depot'); assert.equal(sb1.call_time, '8am'); assert.equal(sb1.usage, 'Own social posts · 12 months · UK');
+  assert.equal(sb1.day_hours, 8); assert.deepEqual(sb1.usage_terms, { where: ['social'], months: 12, area: 'uk' });
+  ok('every offer in a shoot takes the shared title, date, place, call time and usage from the shoot');
+  let sd = await call(rivet, 'shoot_detail', shootId);
+  assert.equal(sd.people.length, 2); assert.equal(sd.moodboard[0], rivet.id + '/mood-1.jpg'); assert.equal(sd.free_cancel_days, 3);
+  await fails(call(walkin, 'shoot_detail', shootId), /not found/); await fails(call(amara, 'shoot_detail', shootId), /not allowed/i);
+  ok('only the brand that made the shoot sees the whole thread');
+  const seenBy = await call(amara, "booking_shoot", so1);
+  assert.equal(seenBy.shoot.brief, 'Warm tones, knitwear');
+  assert.ok(!JSON.stringify(seenBy).includes("Jay") && !JSON.stringify(seenBy).includes('20000'));
+  await fails(call(jay, 'booking_shoot', so1), /not found/);
+  ok('each creative sees the shoot brief on their own booking, never the others on it or their rates');
+  await fails(call(amara, 'ask_change', so1, {}), /Say what/);
+  await fails(call(jay, 'ask_change', so1, { day_rate: 300 }), /not found/);
+  await fails(call(rivet, 'ask_change', so1, { day_rate: 300 }), /not allowed/i);
+  await call(amara, 'ask_change', so1, { day_rate: 280, note: 'Knitwear needs a fitting first' });
+  await fails(call(amara, 'ask_change', so1, { day_rate: 290 }), /already asked/);
+  ok('the booked talent can ask once for a change to an unanswered offer; nobody else can');
+  sd = await call(rivet, 'shoot_detail', shootId);
+  const ch = sd.people.find((p) => p.id === so1).changes[0];
+  assert.equal(ch.status, 'open'); assert.equal(ch.day_rate, 280); assert.equal(ch.was_day_rate, 250);
+  await fails(call(amara, 'answer_change', ch.id, true), /not allowed/i);
+  await fails(call(walkin, 'answer_change', ch.id, true), /not found/);
+  sd = await call(rivet, 'answer_change', ch.id, true);
+  const up = await call(rivet, 'booking_detail', so1);
+  assert.equal(up.day_rate, 280); assert.equal(up.talent_fee_p, 28000); assert.equal(up.status, 'offer');
+  const qUp = await call(rivet, 'quote', amara.id, 280, 1, 0);
+  assert.equal(up.total_p, qUp.total_p); assert.equal(up.deposit_p, qUp.deposit_p);
+  assert.match(up.agreement_text, /£280/); assert.match(up.agreement_text, /booked as: Model/);
+  assert.equal(sd.people.find((p) => p.id === so1).changes[0].status, 'accepted');
+  ok('accepting a change re-prices the offer with the same fee rules and rewrites its agreement; it stays an offer for the talent to answer');
+  await fails(call(rivet, 'answer_change', ch.id, false), /already been answered/);
+  await call(amara, 'ask_change', so1, { note: 'Could call time be 9am?' });
+  const ch2 = (await call(rivet, 'shoot_detail', shootId)).people.find((p) => p.id === so1).changes[1];
+  await call(rivet, 'answer_change', ch2.id, false);
+  assert.equal((await call(rivet, 'booking_detail', so1)).day_rate, 280);
+  ok('declining a change keeps the offer as it is');
+  const twoDay = await call(rivet, 'create_shoot', { title: 'Two-day shoot', shoot_date: today(90), days: 2, usage_terms: { where: ['social', 'web'], months: 18, area: 'uk' } });
+  await fails(call(rivet, 'shoot_offer', twoDay, { talent_id: jay.id, day_rate: 200, start_day: 1, days: 2, agree: true }), /inside the shoot/);
+  await fails(call(rivet, 'shoot_offer', twoDay, { talent_id: jay.id, day_rate: 200, usage_fee: -1, agree: true }), /below £0/);
+  const day2 = await call(rivet, 'shoot_offer', twoDay, { talent_id: jay.id, day_rate: 200, usage_fee: 120, start_day: 1, days: 1, roles: ['Photographer'], agree: true });
+  const both = await call(rivet, 'shoot_offer', twoDay, { talent_id: amara.id, day_rate: 250, agree: true, roles: ['Model', 'UGC creator'] });
+  const dd2 = await call(rivet, 'booking_detail', day2), db2 = await call(rivet, 'booking_detail', both);
+  assert.equal(dd2.shoot_date, today(91)); assert.equal(dd2.days, 1); assert.equal(dd2.usage_fee, 120); assert.equal(dd2.talent_fee_p, 32000);
+  assert.equal(db2.shoot_date, today(90)); assert.equal(db2.days, 2); assert.deepEqual(db2.roles, ['Model', 'UGC creator']);
+  assert.match(db2.usage, /18 months/);
+  const sd2 = await call(rivet, 'shoot_detail', twoDay);
+  assert.equal(sd2.people.find((p) => p.id === day2).usage_fee, 120); assert.equal(sd2.people.find((p) => p.id === day2).phone, null);
+  await call(rivet, 'withdraw_offer', day2); await call(rivet, 'withdraw_offer', both);
+  ok('on a two-day shoot each person can be booked for one day or both, with their own usage fee and several skills');
+  await call('service', 'svc_identity_result', jay.id, 'vs_j', 'verified', '1997-01-01');
+  await db.query('update talents set payouts_enabled = true, age_verified = true where id = $1', [jay.id]);
+  await call(jay, 'respond_offer', so2, true, true, null, 'Jay Patel');
+  await fails(call(jay, 'ask_change', so2, { day_rate: 250 }), /before you answer/);
+  ok('no changes once the offer is answered, so nothing changes after money can move');
+  const n = await call(rivet, 'shoot_message_all', shootId, 'Call sheet attached: parking at the back');
+  assert.equal(n, 2);
+  assert.equal((await call(jay, 'booking_detail', so2)).messages.at(-1).body, 'Call sheet attached: parking at the back');
+  assert.ok(!(await call(jay, 'booking_detail', so2)).messages.some((m) => /fitting/.test(m.body)));
+  ok('"message everyone" posts into each creative\'s own booking');
+  const ms = await call(rivet, 'my_shoots');
+  const autumn = ms.find((x) => x.title === 'Autumn shoot'); assert.ok(autumn); assert.equal(autumn.to_pay, 1);
+  sd = await call(rivet, 'update_shoot', shootId, { brief: 'Warm tones, chunky knitwear', moodboard: [rivet.id + '/mood-1.jpg', rivet.id + '/mood-2.jpg'] });
+  assert.equal(sd.moodboard.length, 2); assert.equal((await call(rivet, 'booking_detail', so1)).call_time, '8am');
+  ok('the brand can update the moodboard and brief; the agreed date, place and call time stay as agreed');
+  await fails(as(amara, (q) => q('select * from shoots')), /permission denied/);
+  await fails(as(rivet, (q) => q('select * from offer_changes')), /permission denied/);
+  ok('shoots and change requests are only reachable through the functions');
+  await call(rivet, 'withdraw_offer', so1); await call(rivet, 'withdraw_offer', so2);
+
+  // --- brand snag list 2: several roles per brief, day-rate ranges, editing, gender, options, link rate, 48 hours
+  const notesOf = async (u) => (await db.query('select text from notifications where user_id = $1 order by created_at desc, id desc', [u.id])).rows.map((r) => r.text);
+  const mr = await call(rivet, 'create_brief', { title: 'Spring campaign', city: 'Manchester', shoot_date: today(40), days: 2, usage_terms: { where: ['social'], months: 6, area: 'uk' },
+    roles: [{ category: 'Model', spots: 1, days: 1, rate_min: 200, rate_max: 300, usage_fee: 1000, travel: 'covered' },
+            { category: 'UGC creator', spots: 1, days: 2, rate_min: 100, rate_max: 150, usage_fee: 0, travel: 'local' },
+            { category: 'Nail technician', spots: 1, days: 2, rate_min: 100, rate_max: 200, travel: 'local' }] });
+  let mb = await call(rivet, 'brief_detail', mr);
+  assert.equal(mb.roles.length, 3); assert.deepEqual(mb.roles.map((r) => r.category), ['Model', 'UGC creator', 'Nail technician']);
+  assert.equal(mb.roles[0].rate_min, 200); assert.equal(mb.roles[0].rate_max, 300); assert.equal(mb.roles[0].usage_fee, 1000); assert.equal(mb.roles[1].days, 2);
+  ok('a brief holds several roles, each with its own head count, days, day-rate range, usage fee and travel');
+  const amaraM = mb.roles[0].ranked.find((t) => t.name === 'Amara Okafor'); assert.equal(amaraM.in_range, true);
+  const amaraU = mb.roles[1].ranked.find((t) => t.name === 'Amara Okafor'); assert.equal(amaraU.in_range, false);
+  ok('people outside a role\'s day-rate range still show, marked out of range');
+  await fails(call(rivet, 'create_brief', { title: 'x', city: 'Manchester', shoot_date: today(40), roles: [{ category: 'Model', rate_min: 300, rate_max: 200 }] }), /below the bottom/);
+  await fails(call(rivet, 'create_brief', { title: 'x', city: 'Manchester', shoot_date: today(40), roles: [{ category: 'Juggler', rate_min: 100, rate_max: 200 }] }), /who you're looking for/);
+  ok('a range with its top below its bottom, or an unknown role, is refused');
+  await call(rivet, 'update_brief', mr, { title: 'Spring campaign v2', city: 'Manchester', shoot_date: today(40), days: 2, only_in_range: true, usage_terms: { where: ['social'], months: 6, area: 'uk' },
+    roles: [{ id: mb.roles[0].id, category: 'Model', spots: 1, days: 1, rate_min: 200, rate_max: 300, usage_fee: 1000, travel: 'covered' },
+            { id: mb.roles[1].id, category: 'UGC creator', spots: 1, days: 2, rate_min: 100, rate_max: 150, travel: 'local' }] });
+  mb = await call(rivet, 'brief_detail', mr);
+  assert.equal(mb.title, 'Spring campaign v2'); assert.equal(mb.roles.length, 2); assert.equal(mb.only_in_range, true);
+  assert.ok(!mb.roles[1].ranked.some((t) => t.name === 'Amara Okafor'));
+  assert.ok(mb.roles[0].ranked.some((t) => t.name === 'Amara Okafor'));
+  ok('a posted brief can be edited (roles kept, added or removed), and "only within range" hides people outside it');
+  await fails(call(amara, 'update_brief', mr, { title: 'x', shoot_date: today(40), roles: [{ category: 'Model', rate_min: 1, rate_max: 2 }] }), /not allowed/i);
+
+  await call(amara, 'save_gender', 'woman');
+  await fails(call(amara, 'save_gender', 'robot'), /Pick one/);
+  assert.equal((await call(rivet, 'talent_detail', amara.id)).gender, 'woman');
+  const gb = await call(rivet, 'create_brief', { title: 'Menswear', city: 'Manchester', shoot_date: today(41), roles: [{ category: 'Model', rate_min: 5, rate_max: 900, travel: 'covered', gender: 'man' }] });
+  let gr = (await call(rivet, 'brief_detail', gb)).roles[0].ranked;
+  assert.ok(!gr.some((t) => t.name === 'Amara Okafor')); assert.equal(gr.find((t) => t.name === 'Jay Patel')?.gender_unstated, true);
+  const ga = await call(rivet, 'create_brief', { title: 'Any', city: 'Manchester', shoot_date: today(41), roles: [{ category: 'Model', rate_min: 5, rate_max: 900, travel: 'covered' }] });
+  assert.ok((await call(rivet, 'brief_detail', ga)).roles[0].ranked.some((t) => t.name === 'Amara Okafor'));
+  ok('optional gender: a brief casting men leaves out women, keeps people who didn\'t say (after matches), and "any" shows everyone');
+
+  // options
+  const ob1 = await call(rivet, 'create_brief', { title: 'Options test', city: 'Manchester', shoot_date: today(45), days: 1,
+    roles: [{ category: 'Model', spots: 1, days: 1, rate_min: 100, rate_max: 900, travel: 'covered' }] });
+  const role1 = (await call(rivet, 'brief_detail', ob1)).roles[0].id;
+  await call(rivet, 'option_add', role1, amara.id);
+  let od = await call(rivet, 'option_add', role1, jay.id);
+  let opts = od.roles[0].options;
+  assert.deepEqual(opts.map((o) => [o.rank, o.talent.name, o.status]), [[1, 'Amara Okafor', 'held'], [2, 'Jay Patel', 'held']]);
+  await fails(call(rivet, 'option_add', role1, jay.id), /already on your list/);
+  ok('a brand options people for a role in order (1st, 2nd)');
+  const mo = await call(amara, 'my_options');
+  assert.equal(mo.length, 1); assert.ok(mo[0].brand); assert.equal(mo[0].role, 'Model');
+  assert.equal(mo[0].rank, undefined); assert.equal(mo[0].title, undefined); assert.equal(mo[0].day_rate, undefined);
+  assert.match((await notesOf(amara))[0], /has optioned you for model work/); assert.doesNotMatch((await notesOf(amara))[0], /option (1|2|number)|first|second/i);
+  ok('talent see "optioned" with brand, role and dates, never their number, the brief or the rate');
+  await fails(as(amara, (q) => q('select * from brief_options')), /permission denied/);
+  await fails(call(amara, 'option_add', role1, amara.id), /not allowed/i);
+  ok('talent can\'t read the options list or add options');
+  od = await call(rivet, 'option_up', opts[1].id);
+  assert.deepEqual(od.roles[0].options.map((o) => o.talent.name), ['Jay Patel', 'Amara Okafor']);
+  od = await call(rivet, 'option_up', od.roles[0].options[1].id);
+  opts = od.roles[0].options; assert.equal(opts[0].talent.name, 'Amara Okafor'); ok('the brand can reorder its options');
+
+  const offerP = { title: 'Options test', shoot_date: today(45), days: 1, day_rate: 250, usage_terms: { where: ['social'], months: 6, area: 'uk' }, agree: true };
+  const ob1k = await call(rivet, 'option_offer', opts[0].id, offerP, 24);
+  od = await call(rivet, 'brief_detail', ob1);
+  assert.equal(od.roles[0].options[0].status, 'offered'); assert.equal(od.roles[0].options[0].lapsed, false);
+  assert.equal((await call(amara, 'my_options')).length, 0); assert.equal((await call(jay, 'my_options')).length, 1);
+  ok('the offer goes to option 1; option 2 stays "optioned"');
+  await db.query("update brief_options set respond_by = now() - interval '1 minute' where id = $1", [opts[0].id]);
+  assert.equal(await call('service', 'svc_option_nudge'), 1); assert.equal(await call('service', 'svc_option_nudge'), 0);
+  assert.match((await notesOf(rivet))[0], /hasn't answered your offer .* in time\. Move to your next option, Jay Patel\?/);
+  od = await call(rivet, 'brief_detail', ob1); assert.equal(od.roles[0].options[0].lapsed, true);
+  assert.equal((await call(rivet, 'my_briefs')).find((b) => b.id === ob1).needs_you, 1);
+  ok('when option 1 doesn\'t answer in time, Embr asks the brand (once) whether to move to option 2');
+  await fails(call('anon', 'svc_option_nudge'), /permission denied/);
+  od = await call(rivet, 'option_pass', opts[0].id);
+  assert.equal((await call(rivet, 'booking_detail', ob1k)).status, 'withdrawn');
+  assert.deepEqual(od.roles[0].options.map((o) => o.talent.name), ['Jay Patel']);
+  ok('moving on withdraws the unanswered offer');
+  const jayOpt = od.roles[0].options[0].id;
+  const ob1j = await call(rivet, 'option_offer', jayOpt, offerP, 12);
+  await call(jay, 'respond_offer', ob1j, false, false, 'Away that week');
+  od = await call(rivet, 'brief_detail', ob1);
+  assert.equal(od.roles[0].options[0].status, 'declined');
+  assert.ok((await notesOf(rivet)).slice(0, 2).some((t) => /^You have no more options for model on “Options test”/.test(t)));
+  ok('a declined offer marks the option and tells the brand there are no more options');
+
+  // booking option 1 releases the rest
+  const ob2 = await call(rivet, 'create_brief', { title: 'Release test', city: 'Manchester', shoot_date: today(46), roles: [{ category: 'Model', rate_min: 100, rate_max: 900, travel: 'covered' }] });
+  const role2 = (await call(rivet, 'brief_detail', ob2)).roles[0].id;
+  await call(rivet, 'option_add', role2, amara.id);
+  od = await call(rivet, 'option_add', role2, jay.id);
+  const ob2k = await call(rivet, 'option_offer', od.roles[0].options[0].id, { ...offerP, title: 'Release test', shoot_date: today(46) });
+  await call(amara, 'respond_offer', ob2k, true, true, null, 'Amara Okafor');
+  assert.equal((await call(jay, 'my_options')).length, 1);
+  await call('service', 'svc_deposit_paid', ob2k, 'pi_o2', 'ch_o2', 'pm_o2');
+  od = await call(rivet, 'brief_detail', ob2);
+  assert.equal(od.roles[0].options[0].status, 'booked'); assert.equal(od.roles[0].options.length, 1);
+  assert.equal((await call(jay, 'my_options')).length, 0);
+  assert.match((await notesOf(jay))[0], /has released your option for model work .* Your dates are free again\./);
+  ok('once the role is booked, everyone still optioned is released and told their dates are free');
+
+  const ob3 = await call(rivet, 'create_brief', { title: 'Unavailable test', city: 'Manchester', shoot_date: today(47), roles: [{ category: 'Model', rate_min: 100, rate_max: 900, travel: 'covered' }] });
+  od = await call(rivet, 'option_add', (await call(rivet, 'brief_detail', ob3)).roles[0].id, jay.id);
+  const myo = await call(jay, 'my_options');
+  await fails(call(amara, 'option_unavailable', myo[0].id), /not found/);
+  assert.equal((await call(jay, 'option_unavailable', myo[0].id)).length, 0);
+  assert.match((await notesOf(rivet))[0], /Jay can't do “Unavailable test” and has come off your options/);
+  od = await call(rivet, 'option_add', (await call(rivet, 'brief_detail', ob3)).roles[0].id, jay.id);
+  await call(rivet, 'close_brief', ob3);
+  assert.equal((await call(jay, 'my_options')).length, 0);
+  ok('talent can say they can\'t do held dates, and closing a brief releases everyone held');
+
+  // booking-link rate only for brands the talent brought
+  const link2 = await call(amara, 'create_link', { ...linkP, title: 'Second link', shoot_date: today(50), sign_name: 'Amara Okafor' });
+  assert.equal((await call('anon', 'public_link', link2.code)).fee_rate, 0.05);
+  const seenL = await call(rivet, "public_link", link2.code);
+  assert.notEqual(seenL.fee_label, 'Booking link rate');
+  const fresh = await user('new@brand.test');
+  await call(fresh, 'create_profile', 'brand', null, link2.code, null, { name: 'Fresh Brand', city: 'Manchester' });
+  assert.equal((await call(fresh, 'public_link', link2.code)).fee_rate, 0.05);
+  const b4 = await call(fresh, 'accept_link', link2.code, true, {});
+  assert.equal((await call(fresh, 'booking_detail', b4)).fee_rate, 0.05);
+  ok('the 5% link rate is only for a brand that hadn\'t already found the talent on Embr');
+
+  // 48-hour cancellation (draft)
+  const st = (await db.query('select free_cancel_hours, free_cancel_days from settings')).rows[0];
+  assert.deepEqual(st, { free_cancel_hours: 48, free_cancel_days: 3 });
+  const b4d = await call(fresh, 'booking_detail', b4);
+  assert.match(b4d.agreement_text, /cancels at least 48 hours before the shoot day begins \(by 11:59pm UK time on /);
+  assert.equal(b4d.free_cancel_until, today(47));
+  ok('free cancellation ends 48 hours before the shoot day begins, in the agreement and on the booking');
+
   // --- public Book-me page
   const bm = await call('anon', 'public_talent', 'AMARA');
   assert.equal(bm.name, 'Amara Okafor'); assert.equal(bm.off_days, undefined); ok('public Book-me page by handle');
@@ -266,8 +644,8 @@ async function main() {
 
   // --- ops
   const people = await call(ops, 'ops_people');
-  assert.equal(people.talent.length, 2); assert.equal(people.brands.length, 2);
-  const ob = await call(ops, 'ops_briefs'); assert.equal(ob.length, 4);
+  assert.equal(people.talent.length, 2); assert.equal(people.brands.length, 3);
+  const ob = await call(ops, 'ops_briefs'); assert.ok(ob.length >= 4);
   await fails(call(rivet, 'ops_people'), /not allowed/i); ok('admin view is for Embr staff only');
 
   console.log(`\n${passed} checks passed`);

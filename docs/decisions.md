@@ -19,10 +19,12 @@ Locked decisions from Luke. Change one only when Luke says so, and record the da
 
 ## Product and money
 - Brands pay a 50% deposit, held through Stripe, and the balance on completion. There is no reduced deposit for repeat brands.
-- Pilot brand fee: 10% on the first booking with a person, 7% from the 2nd, 5% from the 5th, 5% on booking links. Talent get 100% of the fee. (Pilot app, 2026-11-23; the tiers still need Luke's final confirmation for launch.)
-- Automatic sign-off 72 hours after wrap. Free cancellation until 7 days before the shoot. After that, talent get 50% of the session fee.
+- **Book now, pay later** is one of the biggest brand features. Brands book on their traditional invoicing cycles, and creatives are paid instantly on completion. It would be delivered through a plugged-in B2B "Klarna-style" pay-later partner, not by Embr lending its own money. (Luke, 2026-11-17, confirmed 2026-11-23.) It is not built in the pilot yet (R7, D5). Luke chose to approach Billie as the partner (Luke, 2026-11-29); brands who choose pay later pay a pay-later charge to cover the fee, so paying now stays cheaper (Luke, 2026-11-30; amount and wording not set, r7b).
+- Brand fee: **10% flat on every booking, including booking-link bookings.** The repeat tiers (7% from the 2nd, 5% from the 5th) and the 5% booking-link rate are scrapped. Talent get 100% of the fee. Decision (Luke, 2026-11-30). The app still charges the old tiers until D20 changes it.
+- Founding pilot brands pay no Embr fee on their first booking (pilot only). Decision (Luke, 2026-11-30). Copy says "No Embr fee on your first booking", never "free booking".
+- Automatic sign-off 72 hours after wrap. Free cancellation until 48 hours before the shoot day begins (was 7 days; Luke asked for 48 or 72 hours, 2026-11-26). After that, talent get 50% of the session fee. Draft: in BPP question list (booking agreement v3, question 14).
 - Usage applies only if the talent makes the final cut.
-- Book now, pay later is a lead brand feature: brands book and pay on their usual invoice terms, and creatives are still paid on completion. Not built yet; the provider, cost and fit with the 50% deposit are open. (2026-11-23)
+- Pay later stays the lead brand message, and the pay-later charge is shown wherever pay later is offered. Decision (Luke, 2026-11-30).
 - Booking link and Book-me page (`/@name`) move Instagram enquiries onto Embr.
 - Multi-role profiles: talent pick every role they do, each role has a portfolio section, and the profile goes live only when every section is filled. (2026-11-23)
 - The Model role needs full comp-card measurements. (2026-11-23)
@@ -37,9 +39,41 @@ Locked decisions from Luke. Change one only when Luke says so, and record the da
 - "Founded by a model" can be used in campaign copy. (2026-11-23)
 - Invite-only, brand-led pilot in Manchester first. No public teaser until the app can take a real paid booking. (2026-11-23)
 - Founding talent are free during the pilot.
-- Still open: pilot city confirmation, a fee-free first booking for founding brands, the founder on camera, and the brand fee tiers.
+- "Founded by a model" is approved for use. (2026-11-23, recorded from project memory on 2026-11-29)
+- Brand hook: "Distinctive faces. Independent talent. Booked directly." Talent line beside "Let work find you": "Your name. Your bookings. All in one place." No promise line: "Unsigned, not unseen." stands alone. Decision (Luke, 2026-11-30).
+- Luke fronts the campaign on camera as the founder; the founder-versus-product mix follows experiment E4. Decision (Luke, 2026-11-30).
+- The umbrella word for people on Embr (talent, creatives or other) is on hold: Luke doesn't think stylists or nail technicians would use either. Research first (R10). Never "crew". (Luke, 2026-11-24 and 2026-11-30)
+- Still open: pilot city confirmation.
 
 ## Workspace (2026-11-23)
 - The code lives in a private GitHub repo, with Luke's Mac folder `Documents/EMBR` as the local copy.
 - The pilot app is the repo root. The prototypes are archived.
 - Use whichever tools are most token-, time- and cost-efficient, and use all connected plugins (Mobbin, Canva and others) to make the best app and company.
+
+## Legal review (2026-11-24)
+- Booking agreement review: Luke chose the BPP Legal Advice Clinic for Enterprise (free, online). Decision (Luke, 2026-11-24). Luke submits the enquiry himself; route and draft in docs/research/r3-agreement-review-shortlist.md and docs/dev/bpp-enquiry-draft.md. Don't approach other advisers on the same matter while BPP is considering it.
+
+## Autonomy (2026-11-24)
+- Agents may push branches, open and merge their own PRs once CI is green, and change the pilot's test setup (Supabase test project, Stripe sandbox) without asking. Public deploys, publishing, contacting people, spending, credentials and live money still need Luke. Decision (Luke, 2026-11-24).
+
+## Payout account losses (2026-11-25)
+
+- Talent payout accounts are Stripe Accounts v2 recipients. Stripe only accepts Embr (the platform) as losses collector for this kind of account (Stripe API error, 2026-11-25), so Embr carries negative balances on talent accounts, as it already carries chargebacks on its own charges under separate charges and transfers. Needs Embr's Connect platform profile finished in Stripe.
+
+## Usage fee when talent are cut from the edit (2026-11-26)
+
+- No "no usage fee if the talent doesn't make the final cut" rule for now. It only applies to commercials where talent miss the final cut, and Embr isn't for productions that size at first. The usage fee stays charged with the booking. Decision (Luke, 2026-11-26).
+
+## Pilot money and copy (2026-11-26)
+- Incorporation and domain: Luke pays when he is ready. Until then Embr keeps running as a pilot; don't ask about this spend again. Decision (Luke, 2026-11-26).
+- The welcome screen carries no fee claim ("Embr takes 0% of your fee" removed, not reworded). Decision (Luke, 2026-11-26).
+
+## Brand snag list 2 (2026-11-26)
+Luke asked for these on 2026-11-26; Claude made the detailed calls with evidence in docs/dev/brand-snags-2.md.
+- Options: brands option up to 3 talent per spot on each role, ranked. If option 1 declines or doesn't answer in time, Embr asks the brand whether to offer option 2. Nothing advances on its own. Talent see "Optioned", never their number, until an offer is made or they are released. Decision (Luke, 2026-11-26). Answer window 24 hours by default (12 or 48 selectable), following published UK agency terms.
+- A brief can hold several roles, each with its own head count, days, day-rate range, usage fee, travel and casting. Decision (Luke, 2026-11-26).
+- Day rate on briefs is a range, with an optional "only show talent within this price range" box. Decision (Luke, 2026-11-26).
+- Travel wording: "Local talent only" or "Travel paid for non-local talent". Decision (Luke, 2026-11-26).
+- Booking-link 5% applies only when the brand had not already found that talent on Embr (no view, shortlist, option or booking). Not shown on the brand Account page. Claude's call at Luke's request (2026-11-26), following Fresha and StyleSeat new-client rules.
+- Gender: optional on talent profiles; briefs set "Casting" per role, default Any (Equality Act 2010 Sch 9 para 1). Talent who don't state it are never filtered out.
+

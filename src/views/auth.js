@@ -1,6 +1,6 @@
 // Welcome, sign-in by emailed code, and first-time account setup.
 import { SITE, VIEWS, F, A, S, go, refreshMe } from '../state.js';
-import { sendCode, verifyCode, rpc, sb } from '../api.js';
+import { sendCode, verifyCode, rpc, sb, agencyText } from '../api.js';
 import { $, esc, toast, opts, CITIES, formData, roleChips, pickedRoles } from '../ui.js';
 import { LOGO } from '../icons.js';
 
@@ -15,7 +15,7 @@ VIEWS.auth.welcome = (app) => {
   app.dataset.role = '';
   app.innerHTML = frame(`<img src="${LOGO}" alt="Embr" style="height:34px">
     <h1 class="display t-72 mt24">Unsigned, not unseen.</h1>
-    <p class="g mt16 measure">Brands book models and creatives directly, with the terms agreed in writing and a deposit paid up front. Talent keep everything they earn: Embr takes 0% of your fee.</p>
+    <p class="g mt16 measure">Brands book models and creatives directly, with the terms agreed in writing and a deposit paid up front.</p>
     <div class="choices" style="grid-template-columns:repeat(2,1fr)">
       <button class="choice" data-go="/signin?as=brand"><b>I'm a brand</b><div class="s g mt4">Find and book talent</div></button>
       <button class="choice" data-go="/signin?as=talent"><b>I'm talent</b><div class="s g mt4">Let work find you</div></button>
@@ -33,14 +33,15 @@ VIEWS.auth.signin = (app) => {
   if (q.get('invite')) setVia({ ...via(), invite: q.get('invite').toUpperCase(), as: q.get('as') || undefined });
   if (q.get('as')) setVia({ ...via(), as: q.get('as') });
   app.innerHTML = frame(`<h1 class="display t-48">${SITE === 'admin' ? 'Embr admin' : 'Sign in'}</h1>${SITE === 'admin' ? '<p class="s g mt8">For Embr staff. Talent and brands use the app.</p>' : ''}
-    <p class="g mt16 measure">Enter your email and we'll send you a 6-digit code. No password needed.</p>
+    <p class="g mt16 measure">Enter your email and we'll send you a sign-in code. No password needed.</p>
     <form id="f-email" class="mt24" style="max-width:420px">
       <label class="field">Email<input class="in" type="email" name="email" required autocomplete="email" inputmode="email" placeholder="you@example.com"></label>
       <button class="btn primary full mt16" type="submit">Email me a code</button>
+      <p class="s g mt16"><button class="link s" type="button" data-a="have-code">I already have a code</button></p>
     </form>
     <form id="f-code" class="mt24" style="max-width:420px" hidden>
       <p class="s">We sent a code to <b id="code-to"></b>. It can take a minute to arrive.</p>
-      <label class="field mt16">6-digit code<input class="in" name="token" required inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" style="letter-spacing:.3em;font-size:22px"></label>
+      <label class="field mt16">Code from the email<input class="in" name="token" required inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,8}" maxlength="8" style="letter-spacing:.3em;font-size:22px"></label>
       <button class="btn primary full mt16" type="submit">Sign in</button>
       <p class="s g mt16"><button class="link s" type="button" data-a="code-back">Use a different email</button> · <button class="link s" type="button" data-a="code-resend">Send a new code</button></p>
     </form>
@@ -48,20 +49,29 @@ VIEWS.auth.signin = (app) => {
 };
 
 let pendingEmail = '';
+function showCodeForm(email, sent = true) {
+  pendingEmail = email;
+  $('#f-email').hidden = true;
+  const f2 = $('#f-code');
+  f2.hidden = false;
+  f2.querySelector('p.s').innerHTML = sent ? `We sent a code to <b>${esc(email)}</b>. It can take a minute to arrive.` : `Enter the code for <b>${esc(email)}</b>.`;
+  f2.querySelector('input').focus();
+}
 F['f-email'] = async (form, btn) => {
   const email = formData(form).email.trim().toLowerCase();
   btn.textContent = 'Sending…';
   await sendCode(email);
-  pendingEmail = email;
-  form.hidden = true;
-  const f2 = $('#f-code');
-  f2.hidden = false;
-  $('#code-to').textContent = email;
-  f2.querySelector('input').focus();
+  showCodeForm(email);
+};
+// a code from an earlier email (or, in testing, one Embr staff made), when a new email can't be sent
+A['have-code'] = () => {
+  const input = $('#f-email input[name=email]');
+  if (!input.reportValidity()) return;
+  showCodeForm(input.value.trim().toLowerCase(), false);
 };
 F['f-code'] = async (form, btn) => {
   btn.textContent = 'Checking…';
-  const session = await verifyCode(pendingEmail, formData(form).token.trim());
+  const session = await verifyCode(pendingEmail, formData(form).token.replace(/\s/g, ''));
   S.session = session;
   const me = await refreshMe();
   const v = via();
@@ -71,8 +81,10 @@ F['f-code'] = async (form, btn) => {
 A['code-back'] = () => { $('#f-code').hidden = true; $('#f-email').hidden = false; $('#f-email input').focus(); };
 A['code-resend'] = async () => { await sendCode(pendingEmail); toast('New code sent'); };
 
+let AGENCY = '';
 VIEWS.auth.onboarding = async (app) => {
   app.dataset.role = '';
+  AGENCY = await agencyText().catch(() => AGENCY);
   const v = via();
   if (v.invite && !v.as) {
     const inv = await rpc('check_invite', { p_code: v.invite }).catch(() => ({}));
@@ -115,9 +127,13 @@ function obForm(as, v) {
     ${roleChips([], 'What do you do?')}
     <label class="field span">Based in<select class="in" name="city">${opts(CITIES, 'Manchester')}</select></label>
     <label class="field span">Date of birth<input class="in" type="date" name="dob" required max="${new Date(Date.now() - 18 * 365.25 * 864e5).toISOString().slice(0, 10)}">
-      <span class="hint">Embr is for talent aged 18 and over. You'll confirm it with a quick ID check before your first booking.</span></label></div>
+      <span class="hint">Embr is for talent aged 18 and over. You'll confirm it with a quick ID check before your first booking.</span></label>
+    ${agencyBox()}</div>
     <button class="btn primary full mt24" type="submit">Create talent account</button></form>`;
 }
+// agency status: Embr is for people free to take bookings themselves
+export const agencyBox = (text = AGENCY) => `<div class="field span"><span>Agency status</span>
+  <label class="check mt8"><input type="checkbox" name="agency" value="yes" required> <span>${esc(text || 'I confirm I am not under an exclusive agency contract, or my agency or management contract lets me accept bookings on my own, and that Embr is not responsible if a booking breaks an agreement I have.')}</span></label></div>`;
 A['ob-role'] = (el) => {
   document.querySelectorAll('[data-a=ob-role]').forEach((b) => b.setAttribute('aria-pressed', b === el));
   setVia({ ...via(), as: el.dataset.r });
