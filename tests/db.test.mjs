@@ -303,17 +303,17 @@ async function main() {
   const notes = await call(amara, 'notifications');
   assert.ok(notes.length >= 4); ok('messages and notifications work inside a booking');
 
-  // --- fee tiers
+  // --- flat fee: 10% on every booking, no repeat tiers
   let q2 = await call(rivet, 'quote', amara.id, 250, 1, 0);
-  assert.equal(q2.fee_rate, 0.07); ok('2nd booking with the same person: 7%');
+  assert.equal(q2.fee_rate, 0.10); assert.equal(q2.fee_label, 'Same on every booking'); ok('2nd booking with the same person: still 10%');
   for (let i = 0; i < 3; i++) {
     const id = await call(rivet, 'create_offer', { talent_id: amara.id, title: 'Repeat ' + i, shoot_date: today(20 + i), day_rate: 250, agree: true });
     await db.query("update bookings set status = 'completed' where id = $1", [id]);
   }
   q2 = await call(rivet, 'quote', amara.id, 250, 1, 0);
-  assert.equal(q2.fee_rate, 0.05); ok('5th booking with the same person: 5%');
+  assert.equal(q2.fee_rate, 0.10); assert.equal(q2.embr_fee_p, 2500); ok('5th booking with the same person: still 10%');
   const qj = await call(rivet, 'quote', jay.id, 200, 1, 0);
-  assert.equal(qj.fee_rate, 0.10); ok('tiers are per talent: first booking with someone else is 10%');
+  assert.equal(qj.fee_rate, 0.10); ok('first booking with someone else is 10% too');
 
   // --- availability
   const b2 = await call(rivet, 'create_offer', { talent_id: amara.id, title: 'Clash test', shoot_date: today(15), day_rate: 250, agree: true });
@@ -367,15 +367,15 @@ async function main() {
   const link = await call(amara, 'create_link', { ...linkP, sign_name: 'Amara Okafor' });
   assert.equal(link.usage, 'Own social posts, Website and shop · 6 months · UK');
   const pub = await call('anon', 'public_link', link.code);
-  assert.equal(pub.open, true); assert.equal(pub.fee_rate, 0.05); assert.equal(pub.total_p, 23100);
-  ok('anyone with the link sees the terms and the 5% link price');
+  assert.equal(pub.open, true); assert.equal(pub.fee_rate, 0.10); assert.equal(pub.total_p, 24200);
+  ok('anyone with the link sees the terms and the usual 10% price');
   await fails(call(walkin, 'create_profile', 'brand', null, null, null, { name: 'Cafe' }), /invite-only/);
   await call(walkin, 'create_profile', 'brand', null, link.code, null, { name: 'Northern Café', city: 'Manchester' });
   ok('a new brand can join from a booking link without an invite');
   const b3 = await call(walkin, 'accept_link', link.code, true, { location: 'Café, NQ' });
   bk = await call(walkin, 'booking_detail', b3);
-  assert.equal(bk.status, 'accepted'); assert.equal(bk.fee_rate, 0.05); assert.equal(bk.via_link, true);
-  ok('accepting a link creates an accepted booking at 5%');
+  assert.equal(bk.status, 'accepted'); assert.equal(bk.fee_rate, 0.10); assert.equal(bk.via_link, true);
+  ok('accepting a link creates an accepted booking at 10%');
   assert.equal(bk.talent_signed_name, 'Amara Okafor'); assert.ok(bk.agreement_sha);
   assert.match(bk.agreement_text, /signed them by typing their full name when they created the booking link/);
   assert.match(bk.agreement_text, /Up to 4 hours a day/); assert.match(bk.agreement_text, /The Client's website and online shop/);
@@ -616,17 +616,16 @@ async function main() {
   assert.equal((await call(jay, 'my_options')).length, 0);
   ok('talent can say they can\'t do held dates, and closing a brief releases everyone held');
 
-  // booking-link rate only for brands the talent brought
+  // booking links cost the brand the same flat 10%, whoever they are
   const link2 = await call(amara, 'create_link', { ...linkP, title: 'Second link', shoot_date: today(50), sign_name: 'Amara Okafor' });
-  assert.equal((await call('anon', 'public_link', link2.code)).fee_rate, 0.05);
-  const seenL = await call(rivet, "public_link", link2.code);
-  assert.notEqual(seenL.fee_label, 'Booking link rate');
+  assert.equal((await call('anon', 'public_link', link2.code)).fee_rate, 0.10);
+  assert.equal((await call(rivet, 'public_link', link2.code)).fee_rate, 0.10);
   const fresh = await user('new@brand.test');
   await call(fresh, 'create_profile', 'brand', null, link2.code, null, { name: 'Fresh Brand', city: 'Manchester' });
-  assert.equal((await call(fresh, 'public_link', link2.code)).fee_rate, 0.05);
+  assert.equal((await call(fresh, 'public_link', link2.code)).fee_rate, 0.10);
   const b4 = await call(fresh, 'accept_link', link2.code, true, {});
-  assert.equal((await call(fresh, 'booking_detail', b4)).fee_rate, 0.05);
-  ok('the 5% link rate is only for a brand that hadn\'t already found the talent on Embr');
+  assert.equal((await call(fresh, 'booking_detail', b4)).fee_rate, 0.10);
+  ok('booking links are 10% for new and existing brands alike');
 
   // 48-hour cancellation (draft)
   const st = (await db.query('select free_cancel_hours, free_cancel_days from settings')).rows[0];

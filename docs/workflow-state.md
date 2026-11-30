@@ -23,6 +23,7 @@ Get the pilot online in Stripe test mode, run five full test bookings, then open
 
 | ID | What Luke needs to do | Why |
 |---|---|---|
+| D19 | Say "yes, push the flat-fee migration with --yes" so migration 20261130000001_flat_fee.sql goes to the test Supabase project, then deploy the site | The live test site still charges 10/7/5% and 5% on links until the migration is pushed; db push needs Luke's own words |
 | B9 | Answer the open items in the legal drafts (docs/legal/): data retention periods, the support contact address and reply time, whether the photo bucket stays public, how accounts get deleted, what brands may do with a talent's phone number, and whether the ICO fee is deferred with incorporation | Legal and privacy choices are Luke's, then BPP reviews |
 | B2 | Create Supabase, Stripe (test mode), Resend and Cloudflare accounts (docs/builds/SETUP.md). Supabase signed up 2026-11-24; Stripe CLI installed on Luke's Mac (~/Documents/EMBR/tools/stripe-cli), login pending | Only Luke can sign up and hold the passwords |
 | D7 | Approve the brand-facing line "Talent can see how many brands viewed or saved their profile, never which brand" (talent Today screen, docs/dev/talent-engagement.md) before real brands join; it also belongs in the privacy notice | Public copy and a UK GDPR privacy-notice item |
@@ -95,6 +96,7 @@ Get the pilot online in Stripe test mode, run five full test bookings, then open
 
 ## Session log
 
+- 2026-11-30 developer: brand fee is now a flat 10% on every booking incl. booking links (Decision, Luke, 2026-11-30); migration 20261130000001, UI copy, tests (db 125, e2e 64, payments 12 pass). DB push waits on Luke (D19).
 - 2026-11-30 orchestrator: recorded Luke's choice that brands pay a pay-later charge for the Billie fee (r7b, decisions).
 - 2026-11-30 orchestrator: R7b Billie brief (UK terms, Stripe fee, fee options, FCA points, Mondu and Two comparison, Hokodo closed) and enquiry draft for Luke; nothing sent.
 - 2026-11-29 daily run: M1 positioning pack and M2 invite drafts done and checked; "Founded by a model" recorded in decisions; copy approvals added to Waiting on Luke.

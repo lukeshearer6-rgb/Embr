@@ -243,7 +243,7 @@ export async function talentSheet(id, extra = {}) {
 function detailLayer(t, rules, extra) {
   const isB = S.me?.role === 'brand';
   const st = S.me.settings;
-  const rate = t.booked_before >= st.loyal_after ? st.fee_loyal : t.booked_before >= 1 ? st.fee_repeat : st.fee_first;
+  const rate = st.fee_first;
   const pk = pkgOf(t, extra.pkg || 'full');
   const trust = [t.verified ? 'ID checked, 18+' : 'ID check not done yet', t.rebooked_by ? `Rebooked by ${plural(t.rebooked_by, 'brand')}` : '', t.completed ? `${plural(t.completed, 'job')} on Embr` : ''].filter(Boolean);
   return {
@@ -356,7 +356,7 @@ async function quote() {
   $('#quote').innerHTML = `<div class="ledger">
     <div class="r"><span>Day rate, ${+d.days || 1} day${(+d.days || 1) > 1 ? 's' : ''}<span class="when">For their time</span></span><span>${gbp(q.session_p)}</span></div>
     ${q.talent_fee_p > q.session_p ? `<div class="r"><span>Usage fee<span class="when">For using the photos</span></span><span>${gbp(q.talent_fee_p - q.session_p)}</span></div>` : ''}
-    <div class="r"><span>Embr fee, ${pct(q.fee_rate)} <span class="when">${esc(q.fee_label)}${q.fee_rate > S.me.settings.fee_loyal ? `. Drops to ${pct(q.fee_rate === S.me.settings.fee_first ? S.me.settings.fee_repeat : S.me.settings.fee_loyal)} next time you book them.` : ''}</span></span><span>${gbp(q.embr_fee_p)}</span></div>
+    <div class="r"><span>Embr fee, ${pct(q.fee_rate)} <span class="when">${esc(q.fee_label)}</span></span><span>${gbp(q.embr_fee_p)}</span></div>
     <div class="r t"><span>Total</span><span>${gbp(q.total_p)}</span></div>
     <div class="r sub"><span>Deposit when they accept</span><span>${gbp(q.deposit_p)}</span></div>
     <div class="r sub"><span>Balance at sign-off</span><span>${gbp(q.balance_p)}</span></div></div>
@@ -466,7 +466,7 @@ V.shortlist = async () => {
   bookings.filter((b) => b.status === 'completed').forEach((b) => { (done[b.talent.id] = done[b.talent.id] || { t: b.talent, n: 0, last: b }).n++; });
   const roster = Object.values(done).sort((a, b) => b.n - a.n);
   return `<h1 class="display t-48 mb24">Shortlist</h1>
-  ${roster.length ? `<h2 class="sec">Booked before</h2><p class="s g mb12">Your fee drops to ${pct(S.me.settings.fee_repeat)} from the second booking with the same person and ${pct(S.me.settings.fee_loyal)} from the fifth.</p><div class="list mb48">${roster.map(({ t, n }) => `<div class="item">${thumb(t)}<div class="grow"><div class="ttl">${esc(t.name)}</div><div class="meta"><span>${plural(n, 'booking')}</span><span>Next booking: ${pct(n >= S.me.settings.loyal_after ? S.me.settings.fee_loyal : S.me.settings.fee_repeat)} fee</span></div></div><button class="btn sm" data-a="offer" data-id="${t.id}">Book again</button></div>`).join('')}</div>` : ''}
+  ${roster.length ? `<h2 class="sec">Booked before</h2><div class="list mb48">${roster.map(({ t, n }) => `<div class="item">${thumb(t)}<div class="grow"><div class="ttl">${esc(t.name)}</div><div class="meta"><span>${plural(n, 'booking')}</span></div></div><button class="btn sm" data-a="offer" data-id="${t.id}">Book again</button></div>`).join('')}</div>` : ''}
   <h2 class="sec">Saved</h2>${saved.length ? `<div class="comps photo">${saved.map((t) => comp(t, { photo: true })).join('')}</div>` : '<div class="empty">Tap the heart on anyone\'s photo to save them here.</div>'}`;
 };
 
@@ -481,7 +481,7 @@ V.account = async () => {
     <label class="field">Website<input class="in" name="website" value="${esc(b.website)}" placeholder="https://"></label>
     <label class="field">Instagram<input class="in" name="instagram" value="${esc(b.instagram)}" placeholder="@brand"></label></div>
     <button class="btn ink mt24" type="submit">Save</button></form>
-    <aside class="stack"><div class="panel"><h3>What you pay</h3><p class="s g mt8">Posting briefs and searching is free. When you book, you pay the talent's fee plus an Embr fee: ${pct(st.fee_first)} the first time you book someone, ${pct(st.fee_repeat)} from the second booking with the same person, ${pct(st.fee_loyal)} from the fifth.</p></div>
+    <aside class="stack"><div class="panel"><h3>What you pay</h3><p class="s g mt8">You only pay when you book. Then you pay the talent's fee plus an Embr fee of ${pct(st.fee_first)}, the same on every booking.</p></div>
     <div class="panel"><h3>Payments</h3><p class="s g mt8">You pay a 50% deposit by card when the talent accepts. Stripe saves the card so the balance can be charged at sign-off. ${b.has_card ? 'You have a card saved with Stripe.' : ''}</p></div>
     <div class="panel"><h3>Signed in as</h3><p class="s g mt8">${esc(S.me.email)}</p></div></aside></div>`;
 };

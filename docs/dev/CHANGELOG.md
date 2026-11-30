@@ -2,6 +2,15 @@
 
 Newest first. One entry per change: date, what changed for users, files, and tests.
 
+## 2026-11-30: The brand fee is a flat 10% on every booking
+- Brands: the Embr fee is 10% on every booking, first or fifth, and on booking-link bookings too. The repeat-booking drops (7% from the 2nd, 5% from the 5th) and the 5% booking-link rate are gone. Decision (Luke, 2026-11-30).
+- Brands: the offer form, talent profile bar, Shortlist "Booked before" list and Account "What you pay" panel no longer mention fees dropping. The fee line reads "Embr fee, 10%, Same on every booking".
+- Creatives: the Booking links page says the brand pays Embr's usual 10% on top, and talent keep 100%.
+- Bookings already made keep the fee they were made at. The pay-later charge for Billie is separate and unchanged.
+- Database (migration 20261130000001): settings `fee_repeat`, `fee_loyal` and `fee_link` set to 10% (columns kept so nothing breaks); `fee_for` always returns the flat rate; `public_link` shows it; `_found_on_embr` dropped. Payments code unchanged (it never set the rate).
+- Files: `supabase/migrations/20261130000001_flat_fee.sql` (new), `src/views/brand.js`, `src/views/talent.js`, `tests/db.test.mjs`, `tests/e2e.test.mjs`, `docs/decisions.md`, `docs/legal/pilot-terms-draft.md`, `README.md`.
+- Tests: db 125, e2e 64, payments 12.
+
 ## 2026-11-26: Brand snag list 2: several roles per brief with day-rate ranges, editing briefs, options 1-2-3, optional gender, 48-hour cancellation, a Shoots section
 - Brands: a brief holds several roles, each with its own head count, days, day-rate range (From/To), usage fee, travel ("Local talent only" or "Travel paid for non-local talent") and optional casting gender. One switch: "Only show talent within each day-rate range". Left off, people outside the range still show, marked over or under it.
 - Brands: "Edit brief" on every open job. Roles can be changed, added or removed; offers already sent keep their own terms.
