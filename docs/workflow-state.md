@@ -17,7 +17,7 @@ Get the pilot online in Stripe test mode, run five full test bookings, then open
 | researcher | No unblocked research task | idle |
 | developer | No unblocked task (D2, D3, D5 waiting) | blocked |
 | app-builder | B5 Release checklist (tick as work lands) | doing |
-| marketer | M3 Landing and waitlist copy | todo |
+| marketer | M4 Instagram launch posts | todo |
 
 ## Waiting on Luke
 
@@ -35,6 +35,7 @@ Get the pilot online in Stripe test mode, run five full test bookings, then open
 | M5 | Confirm the zero-cash experiments (marketing/experiments/zero-cash-experiments.md): "free" stays out of public copy, and talent sharing their own booking page is fine | Public copy and talent-facing promotion are Luke's calls |
 | M2 | Review the invite drafts (marketing/posts/invites-draft.md) against positioning pack v3 (brand hook, 10% flat fee, founding-brand first booking with no Embr fee), then send them yourself | Sending is Luke's to do |
 | R8 | (Answered 2026-11-30: availability checks only, D19) Decide how much of the live briefs talent see (docs/research/r8-talent-brief-visibility.md): keep as is, free anonymised Demand view with no apply (recommended), or a full job board | Agency position and talent-facing product are Luke's calls; specialist opinion still needed before talent pay |
+| R10/M3 | Choose the word for the people on Embr (docs/research/r10-people-word.md: role names first, "professionals", or keep "talent"), and OK the [LUKE OK] lines in the landing draft (marketing/landing/landing-copy-draft.md) | Brand wording and public copy are Luke's calls |
 | D4 | Send the enquiry to BPP's free online business clinic (draft: docs/dev/bpp-enquiry-draft.md; form linked in docs/research/r3-agreement-review-shortlist.md) | Contacting BPP is Luke's to do |
 
 ## Backlog
@@ -49,7 +50,7 @@ Get the pilot online in Stripe test mode, run five full test bookings, then open
 | R4 | Competitor brief: UK platforms where brands book unsigned models and creatives | researcher | done | Claims re-read on each platform's live pages 2026-11-26; docs/research/r4-competitor-brief.md | Marketer reads it; no comparative claims in public copy without Luke |
 | R5 | Brand interview kit: Manchester independent brand target list and interview script | researcher | done | 14 brands, Tier A Manchester links re-read on their own sites 2026-11-27; docs/research/r5-brand-interview-kit.md | Draft only; Luke chooses who to contact |
 | R7 | Book now, pay later: how talent get paid at sign-off before the brand pays. Cover credit risk and who carries it, Embr's cash position (zero), UK B2B pay-later and invoice-finance partners (e.g. Kriya, Two) and their terms, fit with Stripe Connect, whether it's FCA-regulated, and partner fees and who absorbs them | researcher | done | Every quote re-read on Stripe, provider, FCA and legislation.gov.uk pages 2026-11-28; docs/research/r7-book-now-pay-later.md | Luke picks a partner to approach (Waiting on Luke) |
-| R10 | What to call the people on Embr: the word each of the ten roles uses for itself (incl. hair stylists, nail technicians, stylists), how UK platforms for these freelancers address them, and what brands call who they book | researcher | todo | Each source linked with date checked | Write brief; Luke chooses the word, then the sign-up button follows |
+| R10 | What to call the people on Embr: the word each of the ten roles uses for itself (incl. hair stylists, nail technicians, stylists), how UK platforms for these freelancers address them, and what brands call who they book | researcher | done | Main quotes re-read on live pages 2026-11-30 (two corrected); docs/research/r10-people-word.md | Luke picks the word (recommendation: role names first, "professionals" fallback, "talent" brand-side) |
 | R6 | CAP Code checklist for launch claims ("0% of your earnings", fee claims) | researcher | done | Rule numbers and quotes re-read on asa.org.uk 2026-11-25; docs/research/r6-cap-code-checklist.md | Marketer uses the checklist for M1-M5 |
 
 ### Development
@@ -94,12 +95,13 @@ Get the pilot online in Stripe test mode, run five full test bookings, then open
 |---|---|---|---|---|---|
 | M1 | Positioning pack: "Unsigned, not unseen" messaging for brands and talent | marketer | done | v3 2026-11-30 folds in Luke's 9 answers and replaces both earlier drafts; claims traced to decisions, CHANGELOG, code, R6 and r7b; banned-word scan 2026-11-30; marketing/positioning/positioning-pack.md | Copy waits on its gates (pack section 5) |
 | M2 | Founding talent invite DMs and brand invite emails | marketer | done | Copy rules and sources checked 2026-11-29; marketing/posts/invites-draft.md | Drafts only; Luke OKs the marked lines and sends |
-| M3 | Landing and waitlist copy (not public until B5) | marketer | todo | Claims checked against R6 | Draft in marketing/landing/ |
+| M3 | Landing and waitlist copy (not public until B5) | marketer | done | Fee and terms claims matched to decisions 2026-11-30; marketing/landing/landing-copy-draft.md | Luke OKs the [LUKE OK] lines; not public until B5 |
 | M4 | Instagram launch posts for Luke's account | marketer | todo | Canva drafts, claims checked | Drafts only; Luke posts |
 | M5 | Zero-cash growth experiments with one metric each | marketer | done | No predicted results; claims checked against decisions and R6 2026-11-28; marketing/experiments/zero-cash-experiments.md | Luke confirms the copy points (Waiting on Luke) |
 
 ## Session log
 
+- 2026-11-30 daily run: R10 people-word research and M3 landing and waitlist copy done and checked; choices added to Waiting on Luke for the morning brief.
 - 2026-11-30 developer: brand fee is now a flat 10% on every booking incl. booking links (Decision, Luke, 2026-11-30); migration 20261130000001, UI copy, tests plus no Embr fee on a founding brand's first booking (db 129, e2e 64, payments 13 pass). DB push waits on Luke (D19).
 - 2026-11-30 marketer: positioning pack v3 with Luke's 9 answers (hook, talent line, no promise line, 10% flat fee, founding-brand first booking, pay later with charge shown, founder on camera; people word on hold as R10); D20 and R10 added.
 - 2026-11-30 researcher: R9 talent interest signals deep research done (docs/research/r9-talent-interest-signals.md), recommends brand-asked checks then a scarce free weekly Keen flag; R8 talent brief visibility done (docs/research/r8-talent-brief-visibility.md); recommends a free anonymised "Demand view" with no apply; Luke's decision requested in thread.
