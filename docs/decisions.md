@@ -71,3 +71,7 @@ Luke asked for these on 2026-11-26; Claude made the detailed calls with evidence
 - Booking-link 5% applies only when the brand had not already found that talent on Embr (no view, shortlist, option or booking). Not shown on the brand Account page. Claude's call at Luke's request (2026-11-26), following Fresha and StyleSeat new-client rules.
 - Gender: optional on talent profiles; briefs set "Casting" per role, default Any (Equality Act 2010 Sch 9 para 1). Talent who don't state it are never filtered out.
 
+
+## Roster bookings (2026-11-30)
+
+- No roster discount: brands pay the same brand fee however many people they book for a shoot. Big shoots are sold on convenience (one brief, one roster, one shoot thread), and marketing copy quotes no fee numbers. Revisit only if pilot data shows brands booking part of a team off Embr. Decision (Luke, 2026-11-30, choosing the marketer's recommendation over 7.5% for 3+ people and 5% for 6+). Reasoning and Stripe cost figures: https://claude.ai/artifact/ALQdu6d9TobsSypc6TLENT
