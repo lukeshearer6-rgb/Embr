@@ -305,7 +305,7 @@ try {
   assert.equal(await rivet.locator('.feed .cc >> nth=0 >> .cc-badge').count(), 1);
   // no reviews exist yet, so no star rating is shown (no made-up numbers)
   assert.equal(await rivet.locator('.feed .cc-rating').count(), 0);
-  assert.match(await rivet.textContent('.feed .cc .cc-add'), /Add to shoot/);
+  assert.match(await rivet.textContent('.feed .cc .cc-add'), /Add to group/);
   assert.equal(await rivet.locator('.band [name=q]').count(), 1);
   assert.equal(await rivet.getAttribute('.cats [data-cat=""]', 'aria-pressed'), 'true');
   assert.match(await rivet.textContent('#frow'), /Filters.*Any date.*Manchester.*Any day rate/s);
@@ -413,7 +413,7 @@ try {
     await phone.waitForSelector('.feed .cc');
     // an empty Shoot Roster keeps the shoot and points at the board on the shoot date
     await phone.click('.feed .cc .cc-add');
-    await phone.click('.shootsheet .shoot-row >> text=A new shoot');
+    await phone.click('.shootsheet .shoot-row >> text=A new group booking');
     await phone.waitForSelector('#rosterbar .rbar');
     await phone.waitForTimeout(300);
     if (!(await phone.locator('.sheet #f-roster').count())) await phone.click('#rosterbar .rbar');
@@ -433,7 +433,9 @@ try {
     await phone.close();
     ok('Phone polish: skeletons while the board and a profile load, empty states with a next step for no results, an empty role and an empty Shoot Roster, 48px close buttons');
   }
-  await rivet.click('nav.main >> text=Jobs');
+  // briefs sit inside Bookings now (snag list 3); the old /jobs link still lands there
+  await rivet.goto(`${BASE}/jobs`);
+  await rivet.waitForURL(/\/bookings\?view=briefs$/);
   await rivet.click('button[data-a=postjob]');
   await rivet.fill('#f-job [name=title]', 'Drop 4 lookbook');
   await rivet.fill('#f-job [name=shoot_date]', iso(10));
@@ -474,8 +476,8 @@ try {
     await phone.goto(`${BASE}/signin`);
     await signIn(phone, 'sam@rivet.test', '12345678');
     await phone.waitForSelector('.feed .cc');
-    // brand phone tab bar: Account sits in the bar; Jobs and Shortlist are under More
-    assert.deepEqual(await phone.locator('.botnav button span:not(.flag)').allTextContents(), ['Board', 'Bookings', 'Messages', 'Account', 'More']);
+    // brand phone tab bar (snag list 3): four tabs, no Messages and no More; briefs and group bookings live in Bookings
+    assert.deepEqual(await phone.locator('.botnav button span:not(.flag)').allTextContents(), ['Board', 'Bookings', 'Shortlist', 'Account']);
     // swiping the photos moves the dots
     await phone.locator('.feed .cc >> nth=0 >> .cc-media').evaluate((m) => { m.scrollLeft = m.clientWidth * 3; });
     await phone.waitForFunction(() => document.querySelectorAll('.feed .cc .cc-dots i')[3]?.classList.contains('on'));
@@ -484,9 +486,9 @@ try {
     await phone.waitForFunction(() => document.querySelectorAll('.feed .cc .cc-dots i')[0]?.classList.contains('on'));
     await shot(phone, '04e-creative-card-phone');
     await phone.click('.feed .cc >> nth=0 >> .cc-add');
-    await phone.waitForSelector('.dialog.shootsheet >> text=Add Amara to a shoot');
+    await phone.waitForSelector('.dialog.shootsheet >> text=Add Amara to a group booking');
     await phone.waitForSelector('.shootsheet .shoot-row >> text=Drop 4 lookbook');
-    await phone.waitForSelector('.shootsheet .shoot-row >> text=A new shoot');
+    await phone.waitForSelector('.shootsheet .shoot-row >> text=A new group booking');
     assert.ok((await phone.locator('.shootsheet .shoot-row').first().boundingBox()).height >= 48);
     await shot(phone, '04f-add-to-shoot-phone');
     // Shoot Roster: picking the brief starts a roster for it, adds her, and keeps the brand on the board with a roster bar
@@ -501,7 +503,7 @@ try {
     await shot(phone, '04g-roster-bar-phone');
     // adding her again says so instead of adding her twice; the sheet now lists the roster first
     await phone.click('.feed .cc >> nth=0 >> .cc-add');
-    await phone.waitForSelector('.shootsheet h3:has-text("Your shoot rosters")');
+    await phone.waitForSelector('.shootsheet h3:has-text("Your group bookings")');
     await phone.click('.shootsheet .shoot-row >> text=already in');
     await toastHas(phone, /already in this shoot/);
     // the roster: shared date from the brief, her as a model, missing roles, the combined cost
@@ -555,10 +557,10 @@ try {
     await phone.click('#rosterbar .rbar');
     assert.equal(await phone.inputValue('#f-roster [name=location]'), 'Ancoats studio');
     await phone.click('.rdel');
-    await toastHas(phone, /Roster deleted/);
+    await toastHas(phone, /Group booking deleted/);
     assert.equal(await phone.locator('#rosterbar').count(), 0);
     await phone.close();
-    ok('Shoot Roster: "Add to shoot" starts a roster from a brief, the bar shows head count and day rates, and the roster flags missing roles');
+    ok('Group booking: "Add to group" starts one from a brief, the bar shows head count and day rates, and the roster flags missing roles');
   }
   {
     // Creative detail: a pushed full screen with the photos edge to edge, packages and a sticky "Add to shoot" bar
@@ -571,7 +573,7 @@ try {
     assert.match(await phone.textContent('.sheet .cd-count'), /1 \/ 4/); // three photos and her first video link
     assert.equal(await phone.locator('.sheet .pkg').count(), 2);
     assert.equal(await phone.getAttribute('.sheet .pkg[data-k=full]', 'aria-checked'), 'true');
-    assert.match(await phone.textContent('.sheet .ft'), /£250\s*full day.*Add to shoot/s);
+    assert.match(await phone.textContent('.sheet .ft'), /£250\s*full day.*Add to group/s);
     const ft = await phone.locator('.sheet .ft').boundingBox();
     assert.ok(ft.y + ft.height >= 843, 'the bar sits at the bottom of the screen');
     assert.ok(await phone.evaluate(() => !!document.elementFromPoint(195, 830)?.closest('.sheet')), 'the tab bar is covered while on the detail screen');
@@ -590,7 +592,7 @@ try {
     // "Add to shoot" uses the Shoot Roster: the half day sets her rate and one day in the roster
     await phone.click('.sheet .cd-add');
     await phone.waitForSelector('.shootsheet');
-    await phone.click('.shootsheet .shoot-row:has-text("A new shoot")');
+    await phone.click('.shootsheet .shoot-row:has-text("A new group booking")');
     await phone.waitForSelector('.sheet #f-roster');
     assert.match(await phone.textContent('#f-roster .rr-pkg'), /Half day · up to 4 hours · one day/);
     assert.equal(await phone.inputValue('#f-roster [data-k=day_rate]'), '150');
@@ -676,7 +678,7 @@ try {
   const [dl] = await Promise.all([amara.waitForEvent('download'), amara.click('.dialog button[data-a=agreement-copy]')]);
   assert.match(dl.suggestedFilename(), /^Embr-EMB-[A-Z0-9]+-agreement\.txt$/);
   const copy = await (await import('node:fs')).promises.readFile(await dl.path(), 'utf8');
-  assert.match(copy, /11\. Signing/); assert.match(copy, /Talent: signed as "Amara Okafor"/); assert.match(copy, /SHA-256/);
+  assert.match(copy, /10\. Signing/); assert.match(copy, /Talent: signed as "Amara Okafor"/); assert.match(copy, /SHA-256/);
   await amara.keyboard.press('Escape');
   ok('either side can save a copy of the signed agreement, with the signature record');
 
@@ -871,7 +873,7 @@ try {
     await signIn(phone, 'sam@rivet.test', '12345678');
     await phone.waitForSelector('.feed .cc >> text=Jade Park');
     await phone.click('.feed .cc:has-text("Amara Okafor") .cc-add');
-    await phone.click('.shootsheet .shoot-row >> text=A new shoot');
+    await phone.click('.shootsheet .shoot-row >> text=A new group booking');
     // a new shoot opens the roster straight away to name it and set the day
     await phone.waitForSelector('.sheet #f-roster');
     await phone.fill('#f-roster [name=title]', 'Autumn campaign');
@@ -969,27 +971,30 @@ try {
     void deps; assert.match(ck, /Cancel anyone for a full refund/); assert.match(ck, /50% of their session fee/);
     assert.match(ck, /Stripe holds each deposit/); assert.match(ck, /waiting for solicitor review/);
     assert.ok((await phone.textContent('.scheck .ft')).includes(money(depA + depJ)));
-    assert.match(await phone.textContent('.scheck .ft'), /Pay Amara's deposit first/);
+    assert.match(await phone.textContent('.scheck .ft'), /2 deposits in one payment/);
+    assert.match(ck, /Each person is settled on their own/); assert.match(ck, /Only their money is held/);
     await shot(phone, '20-shoot-checkout-phone');
     await phone.locator('.scheck .prot').scrollIntoViewIfNeeded();
     await shot(phone, '20b-shoot-checkout-terms-phone');
-    // each deposit is still its own Stripe Checkout, run one after the other from the shoot checkout
+    // snag list 3: ONE Stripe Checkout for both deposits, a line for each person
     await phone.click('.scheck [data-a=shoot-pay-go]');
     await phone.waitForURL(/__fake_stripe\/checkout/);
-    assert.ok((await phone.textContent('h1')).includes((depA / 100).toFixed(2)));
+    assert.ok((await phone.textContent('h1')).includes(((depA + depJ) / 100).toFixed(2)));
+    assert.equal(await phone.locator('p.line').count(), 2);
     await phone.click('#pay');
-    await phone.waitForSelector('.sheet.scheck >> text=1 deposit paid. 1 more to go.');
-    await phone.click('.scheck [data-a=shoot-pay-go]');
-    await phone.waitForURL(/__fake_stripe\/checkout/);
-    assert.ok((await phone.textContent('h1')).includes((depJ / 100).toFixed(2)));
-    await phone.click('#pay');
-    await toastHas(phone, /Every deposit is paid/);
-    const paidRows = await sql(`select status from bookings where id in ($1, $2) order by id`, [amaraB, jadeB]);
+    await phone.waitForURL(/\/bookings/);
+    await toastHas(phone, /Deposits paid/);
+    await phone.waitForSelector('.sheet.shootthread');
+    const paidRows = await sql(`select status, deposit_intent from bookings where id in ($1, $2) order by id`, [amaraB, jadeB]);
     assert.deepEqual(paidRows.map((r) => r.status), ['confirmed', 'confirmed']);
+    assert.equal(paidRows[0].deposit_intent, paidRows[1].deposit_intent, 'one payment covers both deposits');
     await phone.goto(`${BASE}/bookings`);
-    await phone.waitForSelector('h2:has-text("Shoots") + .list .item >> text=Autumn campaign');
+    await phone.waitForSelector('h2:has-text("Group bookings") + .list .item >> text=Autumn campaign');
+    assert.match(await phone.textContent('.list .item:has-text("Autumn campaign")'), /Group · 2 people/);
+    // the group's bookings are not listed again as solo bookings
+    assert.equal(await phone.locator('h2:has-text("Solo bookings") + .list .item:has-text("Autumn campaign")').count(), 0);
     await shot(phone, '21-brand-bookings-shoots-phone');
-    ok('Shoot Thread: one brief with a moodboard, message everyone, a creative asks for a change, the brand updates the offer, and one shoot checkout takes each deposit in turn');
+    ok('Group booking: one brief with a moodboard, message everyone, a creative asks for a change, the brand updates the offer, and both deposits are paid in one payment');
     await phone.goto(`${BASE}/board`);
     const rows = await sql(`select t.name, b.title, b.shoot_date::text d, b.location, b.call_time, b.status, b.role, b.total_p from bookings b join talents t on t.id = b.talent_id where b.title = 'Autumn campaign' order by t.name`);
     assert.equal((await sql(`select count(*)::int n from bookings`))[0].n, before + 2);
@@ -1000,7 +1005,7 @@ try {
     assert.equal('£' + (sumP / 100).toLocaleString('en-GB', sumP % 100 ? { minimumFractionDigits: 2 } : {}), total);
     // Shoot Day Hub: once people are confirmed the shoot opens on its day screen
     await phone.goto(`${BASE}/bookings`);
-    await phone.click('h2:has-text("Shoots") + .list .item:has-text("Autumn campaign")');
+    await phone.click('h2:has-text("Group bookings") + .list .item:has-text("Autumn campaign")');
     await phone.waitForSelector('.sheet.shootday .sd-band >> text=In 30 days');
     assert.equal(await phone.locator('.shootday .sd-roster .sd-row').count(), 2);
     assert.equal(await phone.locator('.shootday .sd-tel').count(), 1);
@@ -1053,7 +1058,7 @@ try {
     await phone.waitForSelector('.sheet .st:has-text("Paid")');
     assert.equal((await sql(`select status from bookings where id = $1`, [amaraB]))[0].status, 'completed');
     await phone.goto(`${BASE}/bookings`);
-    await phone.click('h2:has-text("Shoots") + .list .item:has-text("Autumn campaign")');
+    await phone.click('h2:has-text("Group bookings") + .list .item:has-text("Autumn campaign")');
     await phone.waitForSelector('.shootday .sd-track >> text=1 of 2 signed off');
     assert.match(await phone.textContent('.shootday .sd-roster'), /Amara Okafor.*Paid/s);
     ok('Shoot Day Hub: confirmed roster with call times, one-tap directions, a group message that shows once, and a tracker that follows wrap and sign-off');
@@ -1073,10 +1078,15 @@ try {
     await phone.goto(`${BASE}/signin`);
     await signIn(phone, 'sam@rivet.test', '12345678');
     await phone.waitForSelector('.feed .cc');
-    await phone.click('.botnav [data-a=more]');
-    assert.deepEqual((await phone.locator('.dialog .item .ttl').allTextContents()).slice(0, 3), ['Jobs', 'Shoots', 'Shortlist']);
-    await phone.click('.dialog .item:has-text("Jobs")');
-    await phone.click('button[data-a=postjob]');
+    // snag list 3: Bookings, then "New booking", then "Post a brief"
+    await phone.click('.botnav [data-tab=bookings]');
+    await phone.waitForSelector('.bkseg');
+    assert.deepEqual(await phone.locator('.bkseg button').allTextContents(), ['Upcoming', 'Briefs', 'Past']);
+    for (const b of await phone.locator('.bkseg button').all()) assert.ok((await b.boundingBox()).height >= 48);
+    await phone.click('[data-a=book-new]');
+    assert.deepEqual(await phone.locator('.dialog .shoot-row .ttl').allTextContents(), ['Solo booking', 'Group booking', 'Post a brief']);
+    await shot(phone, '35-new-booking-phone');
+    await phone.click('.dialog [data-a=book-brief]');
     await phone.fill('#f-job [name=title]', 'Spring campaign');
     await phone.fill('#f-job [name=shoot_date]', iso(44));
     await phone.fill('#f-job [name=shoot_days]', '2');
@@ -1136,7 +1146,7 @@ try {
     // twelve hours pass with no answer: Embr asks the brand, once, before moving on
     await sql(`update brief_options set respond_by = now() - interval '1 minute' where talent_id = $1`, [mia]);
     await sql('select public.svc_option_nudge()');
-    await phone.goto(`${BASE}/jobs`);
+    await phone.goto(`${BASE}/bookings?view=briefs`);
     await phone.click('.job:has-text("Spring campaign")');
     await phone.waitForSelector('.sheet .nextopt');
     assert.match(await phone.textContent('.sheet .nextopt'), /Mia hasn't answered in time\. Move to your next option, Amara Okafor\?/);
@@ -1153,7 +1163,7 @@ try {
     assert.deepEqual(st2.map((x) => [x.name, x.status, x.bk]), [['Mia Lane', 'passed', 'withdrawn'], ['Amara Okafor', 'offered', 'offer']]);
     ok('when option 1 doesn\'t answer in time, Embr asks; moving on withdraws that offer and opens the offer for option 2');
 
-    await phone.goto(`${BASE}/jobs`);
+    await phone.goto(`${BASE}/bookings?view=briefs`);
     await phone.click('.job:has-text("Spring campaign")');
     await phone.click('.sheet [data-a=job-edit]');
     await phone.waitForSelector('#f-job[data-id]');
@@ -1171,18 +1181,34 @@ try {
     assert.equal(await phone.inputValue('#f-roster [name=title]'), 'Spring campaign v2');
     assert.equal(await phone.inputValue('#f-roster [name=date]'), iso(44));
     await phone.keyboard.press('Escape'); await phone.keyboard.press('Escape');
+    // the old /shoots link lands on Bookings, where unsent group bookings are listed
     await phone.goto(`${BASE}/shoots`);
-    await phone.waitForSelector('h2:has-text("Rosters in progress") + .list .item:has-text("Spring campaign v2")');
+    await phone.waitForURL(/\/bookings$/);
+    await phone.waitForSelector('h2:has-text("Group bookings") + .list .item:has-text("Spring campaign v2") >> text=Not sent yet');
     await phone.click('.list .item:has-text("Spring campaign v2")');
     await phone.waitForSelector('.sheet #f-roster');
     await phone.keyboard.press('Escape');
     await shot(phone, '34-shoots-phone');
-    ok('each job opens its own Shoot Roster, and every roster is listed under Shoots');
+    ok('each brief can start its own group booking, and every group booking is listed in Bookings');
 
     await phone.goto(`${BASE}/account`);
     await phone.waitForSelector('h3:has-text("What you pay")');
     assert.doesNotMatch(await phone.textContent('main'), /booking link/i);
     ok('the brand Account page no longer advertises the booking-link rate');
+    // snag list 3: a brand logo, set in Account, shown to talent on their bookings instead of initials
+    await phone.setInputFiles('#f-brand [data-change=brand-logo]', PHOTOS[0]);
+    await toastHas(phone, /Logo saved/);
+    await phone.waitForSelector('#f-brand .logo-sq.lg[style*="background-image"]');
+    const [{ logo }] = await sql(`select logo from brands where name = 'Rivet Studio'`);
+    assert.ok(logo && logo.startsWith((await sql(`select id from brands where name = 'Rivet Studio'`))[0].id + '/logo-'), logo);
+    await shot(phone, '36-brand-logo-phone');
+    await amara.goto(`${BASE}/bookings`);
+    await amara.waitForSelector('.list .item .logo-sq[style*="background-image"]');
+    ok('brands add a logo in Account, and talent see it on their bookings');
+    // the old Messages link lands on Bookings; each chat is on its booking or group booking
+    await phone.goto(`${BASE}/inbox`);
+    await phone.waitForURL(/\/bookings$/);
+    ok('the brand Messages tab is gone and its old link opens Bookings');
     await phone.close();
 
     await amara.goto(`${BASE}/profile`);

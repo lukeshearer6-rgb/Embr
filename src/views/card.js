@@ -6,7 +6,7 @@
 //            video link (TikTok and Behance thumbnails mark video with a play icon)
 //   on top   day rate on a small black pill, heart top right (PR 27, DESIGN_RULES 4.4)
 //   below    name with the rating or trust line on the right (Airbnb), then role and city
-//   action   "Add to shoot" for brands only, leading to the Shoot Roster. Talent never see it and can't apply.
+//   action   "Add to group" for brands only, leading to the group booking (was "Add to shoot", snag list 3). Talent never see it and can't apply.
 //
 // The card only shows a star rating when the data has one (t.rating and t.reviews).
 // Embr has no reviews yet, so today the right of the name shows "Rebooked by N brands"
@@ -52,7 +52,7 @@ function ratingTxt(t) {
 }
 
 // The whole card opens the profile (Airbnb); the name is the one keyboard stop for it.
-// opts.save: show the heart (brands only). opts.cta: show "Add to shoot" (brands only).
+// opts.save: show the heart (brands only). opts.cta: show "Add to group" (brands only).
 export function creativeCard(t, { save = true, cta = true } = {}) {
   const brand = S.me?.role === 'brand';
   const media = mediaOf(t);
@@ -75,7 +75,7 @@ export function creativeCard(t, { save = true, cta = true } = {}) {
       <div class="cc-role">${esc(rolesTxt(t))}</div>
       <div class="cc-meta">${esc(place)}</div>
     </div>
-    ${cta && brand ? `<button type="button" class="btn sm full cc-add" data-a="add-shoot" data-id="${t.id}" data-name="${esc(t.name)}">${ICON.plus}Add to shoot</button>` : ''}
+    ${cta && brand ? `<button type="button" class="btn sm full cc-add" data-a="add-shoot" data-id="${t.id}" data-name="${esc(t.name)}">${ICON.plus}Add to group</button>` : ''}
   </article>`;
 }
 
@@ -93,4 +93,4 @@ if (typeof document !== 'undefined') {
   }, true);
 }
 
-// "Add to shoot" leads to the Shoot Roster: the sheet and the roster live in src/views/roster.js.
+// "Add to group" leads to the group booking: the sheet and the roster live in src/views/roster.js.

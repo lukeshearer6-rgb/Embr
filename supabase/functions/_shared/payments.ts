@@ -4,6 +4,8 @@
 // Model: "separate charges and transfers" on Stripe Connect.
 //  * The brand pays a 50% deposit by card (Stripe Checkout). The card is saved
 //    so the balance can be charged at sign-off without the brand coming back.
+//    On a group booking every deposit due can go in one payment; each booking
+//    still has its own balance, sign-off, refunds and payouts.
 //  * The money sits in Embr's Stripe balance until sign-off.
 //  * At sign-off Embr charges the balance and transfers the full talent fee to
 //    the talent's connected Stripe account. Embr keeps only the brand fee.
@@ -158,19 +160,22 @@ export async function identityRefresh(stripe: any, rpc: Rpc, userId: string) {
   return { status: await identitySync(stripe, rpc, t.identity_session, userId) };
 }
 
+// The brand's Stripe customer, made the first time they pay (one per brand, never two).
+async function brandCustomer(stripe: any, rpc: Rpc, b: any): Promise<string> {
+  if (b.brand_customer) return b.brand_customer;
+  const c = await stripe.customers.create({ email: b.brand_email, name: b.brand_name, metadata: { brand_id: b.brand_id } },
+    { idempotencyKey: 'cus-' + b.brand_id });
+  await rpc('svc_set_customer', { p_brand: b.brand_id, p_customer: c.id });
+  return c.id;
+}
+
 // ---------------------------------------------------------------- brand: pay the deposit
 export async function payDeposit(stripe: any, rpc: Rpc, env: Env, userId: string, bookingId: string) {
   const b = await booking(rpc, bookingId);
   if (b.brand_id !== userId) throw new HttpError(403, 'Only the brand on this booking can pay');
   if (b.status !== 'accepted') throw new HttpError(409, b.status === 'confirmed' ? 'The deposit is already paid' : 'This booking isn\'t waiting for a deposit');
   if (!b.talent_stripe_account || !b.talent_payouts) throw new HttpError(409, 'The talent needs to finish their payout setup first. Embr has been told.');
-  let customer = b.brand_customer;
-  if (!customer) {
-    const c = await stripe.customers.create({ email: b.brand_email, name: b.brand_name, metadata: { brand_id: b.brand_id } },
-      { idempotencyKey: 'cus-' + b.brand_id });
-    customer = c.id;
-    await rpc('svc_set_customer', { p_brand: b.brand_id, p_customer: customer });
-  }
+  const customer = await brandCustomer(stripe, rpc, b);
   const desc = `${b.title} with ${b.talent_name}, ${day(b.shoot_date)} (${b.ref})`;
   const session = await stripe.checkout.sessions.create({
     mode: 'payment',
@@ -200,10 +205,70 @@ export async function payDeposit(stripe: any, rpc: Rpc, env: Env, userId: string
   return { url: session.url };
 }
 
-// Called from the webhook when Checkout completes (deposit or balance).
+// ---------------------------------------------------------------- brand: one deposit payment for a group booking
+// Brand snag list 3 (Luke, 2026-12-01): a group booking's deposits are paid in one card payment, but each
+// person's booking stays separate afterwards. Every booking records the same payment and charge; refunds
+// (cancellation, a reported problem) always name their amount, and payouts to each person are separate
+// transfers from that charge, so one person's problem never holds up anyone else's money.
+export async function payShootDeposit(stripe: any, rpc: Rpc, env: Env, userId: string, shootId: string) {
+  const due: any[] = (await rpc('svc_shoot_deposits_due', { p_shoot: shootId, p_brand: userId })) || [];
+  if (!due.length) throw new HttpError(409, 'No deposits are due on this group booking right now');
+  const ready = due.filter((b) => b.talent_stripe_account && b.talent_payouts);
+  if (!ready.length) throw new HttpError(409, 'The people who accepted need to finish their payout setup first. Embr has been told.');
+  const customer = await brandCustomer(stripe, rpc, ready[0]);
+  const total = ready.reduce((n, b) => n + b.deposit_p, 0);
+  const balances = ready.reduce((n, b) => n + b.balance_p, 0);
+  const hours = Math.max(0, ((ready[0].free_cancel_days || 3) - 1) * 24);
+  const session = await stripe.checkout.sessions.create({
+    mode: 'payment',
+    customer,
+    payment_method_types: ['card'],
+    line_items: ready.map((b) => ({
+      quantity: 1,
+      price_data: {
+        currency: 'gbp',
+        unit_amount: b.deposit_p,
+        product_data: { name: `Deposit: ${b.talent_name}`, description: `${b.title}, ${day(b.shoot_date)} (${b.ref}). 50% of ${gbp(b.total_p)}. Their ${gbp(b.balance_p)} balance is charged at their own sign-off.` },
+      },
+    })),
+    payment_intent_data: {
+      setup_future_usage: 'off_session',
+      transfer_group: 'shoot-' + shootId,
+      description: `Group booking deposits: ${ready.map((b) => b.ref).join(', ')}`,
+      metadata: { shoot_id: shootId, kind: 'shoot_deposit' },
+    },
+    metadata: { shoot_id: shootId, kind: 'shoot_deposit' },
+    custom_text: { submit: { message: `By paying, you agree Embr may charge each person's balance (${gbp(balances)} in all) to this card when you sign off their booking after the shoot, or automatically if no problem is reported. Each person is signed off and paid separately. Free cancellation until ${hours} hours before the shoot day.` } },
+    success_url: appUrl(env) + '/bookings?group=' + shootId + '&paid=deposit',
+    cancel_url: appUrl(env) + '/bookings?group=' + shootId,
+  });
+  await rpc('svc_set_shoot_checkout', { p_session: session.id, p_items: ready.map((b) => ({ id: b.id, amount_p: b.deposit_p })) });
+  return { url: session.url, count: ready.length, total_p: total, waiting_for_payouts: due.length - ready.length };
+}
+
+// The group payment arrived: confirm each booking it covered. A booking that moved on while the brand was
+// paying (cancelled, or paid separately) gets its own share refunded; the others are confirmed as normal.
+async function shootDepositPaid(stripe: any, rpc: Rpc, session: any, pi: any) {
+  const items: { id: string; amount_p: number }[] = (await rpc('svc_shoot_checkout_items', { p_session: session.id })) || [];
+  const pm = typeof pi.payment_method === 'string' ? pi.payment_method : pi.payment_method?.id;
+  let confirmed = 0, refunded = 0;
+  for (const it of items) {
+    const ok = await rpc('svc_deposit_paid', { p_id: it.id, p_intent: pi.id, p_charge: chargeId(pi.latest_charge), p_pm: pm });
+    if (ok) { confirmed++; continue; }
+    await stripe.refunds.create({ payment_intent: pi.id, amount: it.amount_p, metadata: { booking_id: it.id } }, { idempotencyKey: 'dup-' + pi.id + '-' + it.id });
+    await rpc('svc_ops_alert', { p_booking: it.id, p_text: `A group deposit share of ${gbp(it.amount_p)} arrived for a booking that had already moved on, and was refunded automatically.` });
+    refunded++;
+  }
+  return refunded ? (confirmed ? 'shoot_deposit_part_refunded' : 'refunded') : 'shoot_deposit';
+}
+
+// Called from the webhook when Checkout completes (deposit, group deposit or balance).
 export async function checkoutCompleted(stripe: any, rpc: Rpc, session: any) {
   const id = session.metadata?.booking_id;
   const kind = session.metadata?.kind;
+  if (kind === 'shoot_deposit' && session.metadata?.shoot_id && session.payment_status === 'paid') {
+    return shootDepositPaid(stripe, rpc, session, await stripe.paymentIntents.retrieve(session.payment_intent, { expand: ['latest_charge'] }));
+  }
   if (!id || !kind || session.payment_status !== 'paid') return 'ignored';
   const pi = await stripe.paymentIntents.retrieve(session.payment_intent, { expand: ['latest_charge'] });
   if (kind === 'deposit') {

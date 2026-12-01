@@ -1,4 +1,5 @@
-// Jobs (briefs), brand-only. Brand snag list 2 (Luke, 2026-11-26); evidence in docs/dev/brand-snags-2.md.
+// Briefs (called "Jobs" until snag list 3), brand-only. Brand snag list 2 (Luke, 2026-11-26); evidence in docs/dev/brand-snags-2.md.
+// Snag list 3 (2026-12-01): the list sits in Bookings under "Briefs" (docs/dev/brand-snags-3.md).
 //
 //   form     a brief holds several roles ("Model × 1, 1 day, £300–£400 a day, £1,000 usage, travel paid";
 //            "Nail technician, 2 days, £100–£200, no usage"). Each role is its own card with a From/To
@@ -10,7 +11,7 @@
 //   options  pick backups in order before anything goes wrong (Amazon "Choose a backup", Shipt "Select
 //            backups"). Talent see "Optioned" only, never their number. Embr never moves on by itself:
 //            it asks the brand.
-//   roster   each job opens its own Shoot Roster, so several shoots can run at once.
+//   group    each brief can start its own group booking, so several shoots can run at once.
 // Talent never see briefs or options lists, and can't apply: the database refuses them.
 import { VIEWS, A, F, C, S, rerender } from '../state.js';
 import { rpc, modelOptions, photoUrl } from '../api.js';
@@ -34,18 +35,18 @@ export function roleLine(r) {
 }
 const rolesSummary = (j) => (j.roles?.length ? j.roles : [{ category: j.category, spots: j.spots }]).map((r) => r.category + (r.spots > 1 ? ' × ' + r.spots : '')).join(', ');
 
-// ---------------------------------------------------------------- the jobs list
-V.jobs = async () => {
+// ---------------------------------------------------------------- the briefs list (Bookings, "Briefs")
+export async function briefsList() {
   const list = await rpc('my_briefs');
-  return `<div class="row between top-al wrap mb24"><h1 class="display t-48">Jobs</h1><button class="btn primary" data-a="postjob">${ICON.plus}Post a brief</button></div>
-  <p class="g measure mb24">Post a brief and Embr ranks the talent who fit each role. You choose who to option and who gets an offer. Talent can't apply, so you only deal with people you pick.</p>
+  return `<div class="row between top-al wrap mb16"><p class="g measure grow">Post a brief and Embr ranks the talent who fit each role. You choose who to option and who gets an offer. Talent can't apply, so you only deal with people you pick.</p><button class="btn sm" data-a="postjob">${ICON.plus}Post a brief</button></div>
   ${list.length ? `<div class="list" style="border:0">${list.map((j) => {
     const r0 = j.roles?.[0];
     return `<button class="job" data-a="job" data-id="${j.id}"><div class="ttl">${esc(j.title)}${j.status === 'closed' ? '<span class="tag-f" style="color:var(--mist)">Closed</span>' : ''}${j.needs_you ? '<span class="st act" style="margin-left:8px">Needs you</span>' : ''}</div><div class="rate">${r0 ? rangeTxt(r0) : pounds(j.day_rate)}</div>
     <div class="facts"><span><b>${esc(rolesSummary(j))}</b></span><span>${dRange(j.shoot_date, j.days)}</span><span>${esc(j.city)}</span><span>${plural(j.offers, 'offer')} sent${j.booked ? ', ' + j.booked + ' booked' : ''}</span></div></button>`;
   }).join('')}</div>`
     : '<div class="empty">No briefs yet. Posting one takes about two minutes.</div>'}`;
-};
+}
+void V;
 
 // ---------------------------------------------------------------- the brief form (post and edit)
 function roleCard(r, i, mo, n) {
@@ -215,7 +216,7 @@ function jobLayer(j) {
     kind: 'sheet', job: j.id, label: j.title, head: `<div class="grow s g">Posted ${dMed(j.created_at)}${j.updated_at ? ' · edited ' + dMed(j.updated_at) : ''}</div>`,
     body: `<h2 class="display t-48">${esc(j.title)}</h2>
     <dl class="statline"><div><dt>Date</dt><dd>${dRange(j.shoot_date, j.days)}</dd></div><div><dt>Where</dt><dd>${esc(j.city)}</dd></div><div><dt>Roles</dt><dd>${esc(rolesSummary(j))}</dd></div></dl>
-    ${j.status === 'open' ? `<div class="row wrap mt16 jobacts"><button class="btn sm" data-a="job-edit" data-id="${j.id}">Edit brief</button><button class="btn sm" data-a="job-roster" data-id="${j.id}">Shoot roster</button></div>` : ''}
+    ${j.status === 'open' ? `<div class="row wrap mt16 jobacts"><button class="btn sm" data-a="job-edit" data-id="${j.id}">Edit brief</button><button class="btn sm" data-a="job-roster" data-id="${j.id}">Book as a group</button></div>` : ''}
     ${j.description ? `<p class="measure mt24">${esc(j.description)}</p>` : ''}${j.usage ? `<p class="s g mt8">Usage: ${esc(j.usage)}</p>` : ''}
     ${(j.roles || []).map((r) => roleSection(r, j)).join('')}
     ${j.bookings.length ? `<h3 class="mt32 mb8">Offers</h3><div class="list">${j.bookings.map(bookingItem).join('')}</div>` : ''}`,

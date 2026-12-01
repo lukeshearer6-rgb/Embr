@@ -14,11 +14,16 @@ export const C = {};       // change/input:   data-change="name" / data-input="n
 export const VIEWS = { brand: {}, talent: {}, ops: {}, auth: {}, public: {} };
 export const NAV = {
   // The phone tab bar shows the first four plus More (snag list, Luke 2026-11-26: Profile/Account sits in the bar, Today moves to More).
-  // Snag list 2: Shoots (every Shoot Roster, so several can run at once) sits under More next to Jobs.
-  brand: [['board', 'Board'], ['bookings', 'Bookings'], ['inbox', 'Messages'], ['account', 'Account'], ['jobs', 'Jobs'], ['shoots', 'Shoots'], ['shortlist', 'Shortlist']],
+  // Snag list 3 (Luke, 2026-12-01): bookings, briefs (were "Jobs") and group bookings (were "Shoots") are one
+  // Bookings tab, and messages live on each booking, so brands have four tabs and no More. Old links still work
+  // (BRAND_ALIASES below).
+  brand: [['board', 'Board'], ['bookings', 'Bookings'], ['shortlist', 'Shortlist'], ['account', 'Account']],
   talent: [['bookings', 'Bookings'], ['wallet', 'Wallet'], ['inbox', 'Messages'], ['profile', 'Profile'], ['today', 'Today'], ['invite', 'Links']],
   ops: [['overview', 'Overview'], ['bookings', 'Bookings'], ['people', 'People'], ['briefs', 'Briefs'], ['invites', 'Invites']],
 };
+
+// old brand tabs, from notifications, emails and bookmarks, open their place in Bookings
+export const BRAND_ALIASES = { jobs: '/bookings?view=briefs', shoots: '/bookings', inbox: '/bookings' };
 
 let routeFn = () => {};
 export const onRoute = (fn) => { routeFn = fn; };

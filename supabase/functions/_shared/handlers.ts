@@ -49,6 +49,7 @@ export async function api(req: Request, d: Deps): Promise<Response> {
       case 'identity_start': return json(env, await pay.identityStart(stripe, rpc, env, user));
       case 'identity_refresh': return json(env, await pay.identityRefresh(stripe, rpc, user));
       case 'pay_deposit': return json(env, await pay.payDeposit(stripe, rpc, env, user, body.booking_id));
+      case 'pay_shoot_deposit': return json(env, await pay.payShootDeposit(stripe, rpc, env, user, body.shoot_id));
       case 'signoff': {
         const role = await rpc('svc_role_of', { p_user: user });
         return json(env, await pay.signoff(stripe, rpc, env, body.booking_id, role === 'ops' ? 'ops' : 'brand', user));

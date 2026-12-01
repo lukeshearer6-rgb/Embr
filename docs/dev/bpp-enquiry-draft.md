@@ -10,8 +10,10 @@ Each booking produces a short standard booking agreement between the brand and t
 
 I'd also value a view on one related point: brands search for creatives and make offers through the platform, and creatives cannot apply for work. Does this model, together with the agreement, risk Embr being treated as an employment agency under the Conduct of Employment Agencies Regulations 2003? If that is outside the clinic's scope, I'd be grateful to know.
 
+One more practical point: when a brand books several creatives for the same shoot, they pay all the deposits in one card payment, but each creative has their own agreement and is signed off and paid separately (so a problem with one person only holds that person's money). Is one payment covering several separate agreements fine, and is the wording clear?
+
 I'm not receiving advice from any other provider on this. I can send the agreement text if you offer an appointment.
 
 ---
 
-Before sending, Luke should check: the agreement summary above still matches docs/dev/booking-agreement.md, and he is happy to say Embr is not yet incorporated.
+Before sending, Luke should check: the agreement summary above still matches docs/dev/booking-agreement.md (now v4: the 12-month clause is gone and 4e covers group deposits, questions 15 and 16), and he is happy to say Embr is not yet incorporated.

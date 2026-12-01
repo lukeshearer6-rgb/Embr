@@ -20,7 +20,7 @@ async function rpc(fn, args = {}) {
     const meta = await c.query(`select p.proretset from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = $1 limit 1`, [fn]);
     const call = `public.${fn}(${keys.map((k, i) => `${k} => $${i + 1}`).join(', ')})`;
     const r = await c.query(meta.rows[0]?.proretset ? `select * from ${call} r` : `select ${call} r`,
-      keys.map((k) => (args[k] !== null && typeof args[k] === 'object' && !Array.isArray(args[k]) ? JSON.stringify(args[k]) : args[k])));
+      keys.map((k) => (args[k] !== null && typeof args[k] === 'object' && (!Array.isArray(args[k]) || typeof args[k][0] === 'object') ? JSON.stringify(args[k]) : args[k])));
     await c.query('commit');
     return meta.rows[0]?.proretset ? r.rows.map((x) => x.r ?? Object.values(x)[0]) : r.rows[0]?.r ?? null;
   } catch (e) { await c.query('rollback').catch(() => {}); throw e; } finally { c.release(); }
@@ -184,6 +184,62 @@ async function main() {
   assert.deepEqual(idr, { identity_status: 'verified', age_verified: true });
   delete stripe.identityReader; stripe._state.refuseSensitive = false;
   assert.ok(vs1.url && vs2.url); ok('with the restricted Identity key, the date of birth is read and the talent verified 18+');
+
+  // 6. group booking (brand snag list 3): one card payment for every deposit due, then each person settled on their own
+  {
+    const mk = async (email, name, payouts) => {
+      const [u] = await q('insert into auth.users (email) values ($1) returning id', [email]);
+      await q("insert into profiles (id, role, email) values ($1,'talent',$2)", [u.id, email]);
+      const a = await stripe.accounts.create({ type: 'express' });
+      if (payouts) stripe._finishOnboarding(a.id);
+      await q("insert into talents (id, name, roles, stripe_account, payouts_enabled, age_verified) values ($1, $2, '{Model}', $3, $4, true)", [u.id, name, a.id, payouts]);
+      return { id: u.id, acct: a.id };
+    };
+    const g1 = await mk('g1@test.com', 'Gia One', true), g2 = await mk('g2@test.com', 'Gus Two', true), g3 = await mk('g3@test.com', 'Gwen Three', false);
+    const g4 = await mk('g4@test.com', 'Gail Four', true);
+    const [sh] = await q("insert into shoots (brand_id, title, shoot_date) values ($1, 'Group shoot', current_date + 10) returning id", [b.id]);
+    const gb = async (ref, who, dep) => (await q(`insert into bookings (ref, brand_id, talent_id, shoot_id, title, shoot_date, day_rate, fee_rate, fee_label, session_p, talent_fee_p, embr_fee_p, total_p, deposit_p, balance_p, agreement_version, agreement_text, status)
+      values ($1, $2, $3, $4, 'Group shoot', current_date + 10, 200, .1, 'x', $5 * 2 - $5 * 2 / 11, $5 * 2 - $5 * 2 / 11, $5 * 2 / 11, $5 * 2, $5, $5, 'v', 'text', 'accepted') returning id`, [ref, b.id, who.id, sh.id, dep]))[0].id;
+    const k1 = await gb('EMB-G1', g1, 11000), k2 = await gb('EMB-G2', g2, 16500), k3 = await gb('EMB-G3', g3, 5500), k4 = await gb('EMB-G4', g4, 4400);
+    await assert.rejects(P.payShootDeposit(stripe, rpc, env, t.id, sh.id), /No deposits are due/);
+    const out = await P.payShootDeposit(stripe, rpc, env, b.id, sh.id);
+    assert.equal(out.count, 3); assert.equal(out.total_p, 11000 + 16500 + 4400); assert.equal(out.waiting_for_payouts, 1);
+    const sid = Object.keys(stripe._state.sessions).pop();
+    const cs = stripe._state.sessions[sid];
+    assert.equal(cs.line_items.length, 3); assert.equal(cs.amount_total, 31900); assert.equal(cs.metadata.kind, 'shoot_deposit');
+    ok('one checkout for a group booking: a line per person who accepted and has payouts set up, one total');
+    // Gail withdraws while the brand is paying: her share comes back, the others are confirmed
+    await q("update bookings set status = 'withdrawn' where id = $1", [k4]);
+    stripe._completeCheckout(sid);
+    assert.equal(await P.handleEvent(stripe, rpc, { id: 'evt_' + sid, type: 'checkout.session.completed', data: { object: cs } }), 'shoot_deposit_part_refunded');
+    const rows = await q('select id, status, deposit_intent, deposit_charge, payment_method from bookings where id = any($1) order by ref', [[k1, k2, k3, k4]]);
+    assert.deepEqual(rows.map((r) => r.status), ['confirmed', 'confirmed', 'accepted', 'withdrawn']);
+    assert.equal(rows[0].deposit_intent, rows[1].deposit_intent); assert.ok(rows[0].payment_method);
+    const pi = stripe._state.intents[rows[0].deposit_intent];
+    assert.equal(stripe._state.charges[pi.latest_charge].refunded, 4400);
+    assert.equal(await P.handleEvent(stripe, rpc, { id: 'evt_' + sid + '_again', type: 'checkout.session.completed', data: { object: cs } }), 'shoot_deposit_part_refunded');
+    assert.equal(stripe._state.charges[pi.latest_charge].refunded, 4400);
+    ok('the group payment confirms each booking; a booking that moved on gets only its own share back, once');
+    // Gia wraps and is signed off: only her balance is charged and only she is paid. Gus is not held up.
+    await q("update bookings set status = 'wrapped' where id = $1", [k1]);
+    const so = await P.signoff(stripe, rpc, env, k1, 'brand', b.id);
+    assert.equal(so.ok, true);
+    const g1paid = stripe._state.transfers.filter((x) => x.destination === g1.acct).reduce((n, x) => n + x.amount, 0);
+    assert.equal(g1paid, 20000);
+    const [s2] = await q('select status from bookings where id = $1', [k2]);
+    assert.equal(s2.status, 'confirmed');
+    ok('each person is signed off and paid on their own: one balance charged, one payout');
+    // Gus has a problem reported; Embr splits only his deposit share from the shared payment
+    await q("update bookings set status = 'disputed', dispute_reason = 'arrived three hours late' where id = $1", [k2]);
+    const [{ id: staff }] = await q("insert into auth.users (email) values ('ops2@test.com') returning id");
+    await q("insert into profiles (id, role, email) values ($1,'ops','ops2@test.com')", [staff]);
+    const rs = await P.resolve(stripe, rpc, staff, k2, 10000, 'late');
+    assert.equal(rs.refunded_p, 6500); assert.equal(rs.paid_to_talent_p, 10000);
+    assert.equal(stripe._state.charges[pi.latest_charge].refunded, 4400 + 6500);
+    const [g3row] = await q('select status from bookings where id = $1', [k3]);
+    assert.equal(g3row.status, 'accepted');
+    ok('a problem with one person is settled from their share only; the rest of the group payment is untouched');
+  }
 
     // 48-hour cancellation (brand snag list 2): free until the end of the day 3 days before the shoot
   const st = (await q('select free_cancel_days, free_cancel_hours, late_cancel_share from settings'))[0];

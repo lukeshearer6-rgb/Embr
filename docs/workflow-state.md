@@ -4,7 +4,7 @@ This file is the single source of truth for what's happening. Every session read
 
 Statuses: `todo`, `doing`, `blocked`, `needs-approval`, `done`. Agents: `researcher`, `developer`, `app-builder`, `marketer`, `luke`, `orchestrator`.
 
-Last updated: 2026-11-30
+Last updated: 2026-12-01
 
 ## Current focus
 
@@ -32,7 +32,7 @@ Get the pilot online in Stripe test mode, run five full test bookings, then open
 | M2 | Review the invite drafts (marketing/posts/invites-draft.md) against positioning pack v3 (brand hook, 10% flat fee, founding-brand first booking with no Embr fee), then send them yourself | Sending is Luke's to do |
 | R8 | (Answered 2026-11-30: availability checks only, D19) Decide how much of the live briefs talent see (docs/research/r8-talent-brief-visibility.md): keep as is, free anonymised Demand view with no apply (recommended), or a full job board | Agency position and talent-facing product are Luke's calls; specialist opinion still needed before talent pay |
 | M3 | OK the remaining [LUKE OK] lines in the landing draft (deposit, sign-off, payment and cost FAQ); fee lines approved 2026-12-01 | Public copy is Luke's call |
-| D4 | Send the enquiry to BPP's free online business clinic (draft: docs/dev/bpp-enquiry-draft.md; add the shoot-thread offers rule from 2026-11-30, the shoot checkout wording and whether one combined shoot payment is fine (Luke, 2026-12-01), where talent may counter below their advertised day rate; form linked in docs/research/r3-agreement-review-shortlist.md) | Contacting BPP is Luke's to do |
+| D4 | Send the enquiry to BPP's free online business clinic (draft: docs/dev/bpp-enquiry-draft.md; agreement v4 questions 15 (one payment for a group's deposits) and 16 (12-month clause removed) added 2026-12-01; add the shoot-thread offers rule from 2026-11-30, the shoot checkout wording and whether one combined shoot payment is fine (Luke, 2026-12-01), where talent may counter below their advertised day rate; form linked in docs/research/r3-agreement-review-shortlist.md) | Contacting BPP is Luke's to do |
 
 ## Backlog
 
@@ -70,6 +70,7 @@ Get the pilot online in Stripe test mode, run five full test bookings, then open
 | D18 | Brand snag list 2: options (3 per spot, brand chooses the next), several roles per brief, day-rate ranges with in-range box, editable briefs, casting/gender, 48-hour cancellation (agreement v3), link-fee rule, Shoots tab and job roster button | developer | done | db 125, e2e 64, payments 12, agreement 9, office 13 passed 2026-11-26; merged in PR 43; migration 20261126000003 pushed and embr-pilot.pages.dev serving the new build (200, new brand script checked) 2026-11-26 16:30 UK, Luke's go; docs/dev/brand-snags-2.md | Luke adds agreement v3 question 14 to the BPP review |
 | D20 | Brand fee 10% flat on every booking (incl. booking links) and no Embr fee on a founding pilot brand's first booking: quote function (new migration 20261130000001_brand_fee.sql), UI text, tests, CHANGELOG | developer | done | db 129, e2e 64, payments 13 pass locally and in CI (PR 51) | Luke says the words for the db push (D19), then deploy the site |
 | D21 | Apply the people word in the app: talent sign-up says "I'm a professional" and "Create professional account"; talent-facing 18+ and membership lines say "professionals"; brand and admin keep "talent" | developer | done | db 129 and e2e 65 passed 2026-12-01; CHANGELOG entry | Merged to main; reaches the test site with the next deploy Luke calls |
+| D23 | Brand snag list 3: remove the 12-month clause (agreement v4), one deposit payment for a group booking with each person settled separately, Solo/Group booking names, one brand Bookings tab (Upcoming / Briefs / Past), brand logo, no brand Messages tab | developer | done | db 132, e2e 67, payments 17, agreement 9 passed locally 2026-12-01; docs/dev/brand-snags-3.md | Luke runs the db push for 20261201000001_brand_snags_3.sql, then deploy the functions and the site; agreement questions 15 and 16 go to BPP |
 | D22 | Shoot thread offers rule: when a brand's offer is at or above the talent's advertised day rate, hide "Ask for a change"; below it, let the talent send a change request or a priced custom offer (enforced in the database, not only the app) | developer | todo | Decision (Luke, 2026-11-30); db and e2e tests for both cases; CHANGELOG | Builds into the held Shoot Thread PR; ships with the final round Luke calls; BPP to review the agency angle |
 | D19 | Brand-asked availability checks: "Check availability" on a brief's top matches; talent get an anonymised card and answer I'm free / Not this time; replies marked in the brand's ranked list; talent still never read raw briefs (security-definer function, tests) | developer | todo | Decision (Luke, 2026-11-30); design in docs/research/r9-talent-interest-signals.md option A | Build in the next final UI round (UI changes are batched); add to the BPP question list |
 
@@ -100,6 +101,7 @@ Get the pilot online in Stripe test mode, run five full test bookings, then open
 
 ## Session log
 
+- 2026-12-01 developer: D23 brand snag list 3 built (agreement v4 without the 12-month clause, one group deposit payment with per-person balances and problems, Solo/Group naming from Mobbin, one brand Bookings tab, brand logo, brand Messages tab removed); all suites pass; db push waits on Luke.
 - 2026-12-01 orchestrator: D19 live. Luke pushed the brand-fee migration from his Mac about 17:50 UK and the test site redeployed from main 30ed07d; flat 10% and the founding-brand first booking are live on the test site.
 - 2026-12-01 orchestrator: Luke approved the landing draft fee lines (card 6); deposit and payment lines still marked. Shoot payment and checkout wording deferred to BPP (card 7; D8 closed, added to D4).
 - 2026-12-01 daily run: D21 app copy (talent sign-up says "I'm a professional"; db 129, e2e 65 pass) and M6 marketing drafts updated to the people word; "free" removed from the pack.
