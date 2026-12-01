@@ -1,7 +1,7 @@
 // Brand screens: board (to-dos and talent search), jobs/briefs with Embr's
 // best-fit ranking, the offer form, shortlist and account.
 import { VIEWS, A, F, C, S, go, refreshMe, rerender } from '../state.js';
-import { rpc, photoUrl, roleRules, modelOptions } from '../api.js';
+import { rpc, photoUrl, roleRules, modelOptions, uploadImage } from '../api.js';
 import { specsFields, readSpecs, specsTxt, DRESS, SUITS } from './model.js';
 import { confirmDialog, $, esc, gbp, pounds, pct, dMed, dLong, today, addDays, opts, CATS, CITIES, USAGE, TERMS, toast, openLayer, closeLayer, replaceLayer, topLayer, formData, loading, skelCards, emptyState, plural, first, whenTxt, rolesOf, rolesTxt, rolePlural, travelTxt, dRange, dRangeLong, andList, cancelWindow, genderTxt } from '../ui.js';
 import { usagePicker, readUsage, usageOk, skillPicker, readSkills } from './contract.js';
@@ -10,7 +10,8 @@ import { creativeCard, videoHost } from './card.js';
 import { packagesOf, pkgOf, hoursTxt, pkgNote } from './rates.js';
 import { renderRosterBar, rosterList, newRoster } from './roster.js';
 import './jobs.js';
-import { shootsSection } from './shoot.js';
+import { groupRow, groupIsPast, groupNeedsYou, afterGroupPay } from './shoot.js';
+import { briefsList } from './jobs.js';
 import { comp, thumb, bookingItem, groupBookings, calendar, gallery, stHTML, workByRole } from './common.js';
 
 const V = VIEWS.brand;
@@ -27,7 +28,11 @@ V.board = async () => {
   if (f.city === null) f.city = S.me.brand?.city || 'Manchester';
   const [bookings, talent] = await Promise.all([rpc('my_bookings'), rpc('search_talent', { f: query(f) })]);
   const todo = [];
-  bookings.filter((b) => b.status === 'accepted').forEach((b) => todo.push([b, `${first(b.talent.name)} accepted. Pay the ${gbp(b.deposit_p)} deposit to confirm`, 'Pay deposit', 'pay', true]));
+  bookings.filter((b) => b.status === 'accepted' && !b.shoot_id).forEach((b) => todo.push([b, `${first(b.talent.name)} accepted. Pay the ${gbp(b.deposit_p)} deposit to confirm`, 'Pay deposit', 'pay', true]));
+  // a group booking's deposits are one payment, so one row per group (snag list 3)
+  const groups = {};
+  bookings.filter((b) => b.status === 'accepted' && b.shoot_id).forEach((b) => (groups[b.shoot_id] = groups[b.shoot_id] || []).push(b));
+  Object.entries(groups).forEach(([sid, l]) => todo.push([{ ...l[0], id: sid }, `${andList(l.map((b) => first(b.talent.name)))} accepted. Pay ${l.length === 1 ? 'the deposit' : 'their deposits in one payment'}: ${gbp(l.reduce((n, b) => n + b.deposit_p, 0))}`, 'Pay', 'shoot-pay', true]));
   bookings.filter((b) => b.status === 'wrapped' && b.balance_checkout_url).forEach((b) => todo.push([b, `Your bank needs you to confirm the ${gbp(b.balance_p)} balance`, 'Confirm payment', 'booking', true]));
   bookings.filter((b) => b.status === 'wrapped' && !b.balance_checkout_url).forEach((b) => todo.push([b, `${first(b.talent.name)} has wrapped. Sign off to pay the balance, or it signs off automatically ${whenTxt(b.auto_signoff_at)}`, 'Sign off', 'booking']));
   const name = S.me.brand?.name;
@@ -215,7 +220,7 @@ A.save = async (el) => {
 //   packages  Full day and Half day as tappable rows with price and hours (Booksy service options,
 //             Fiverr package tabs); the picked one sets the price in the bar
 //   dates     the next six weeks, unavailable days struck through (Airbnb "When?")
-//   bar       price of the picked package beside "Add to shoot" (Peerspace and Airbnb listing bars)
+//   bar       price of the picked package beside "Add to group" (Peerspace and Airbnb listing bars)
 // Brand-only actions: talent never see this screen's bar, and nothing here lets talent apply.
 const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>';
 function detailHero(t) {
@@ -264,14 +269,14 @@ function detailLayer(t, rules, extra) {
       <section class="cd-sec cd-work">${workByRole(t, rules)}</section>
       ${isB ? `<p class="cd-single"><button type="button" class="link s" data-a="offer" data-id="${t.id}" ${extra.brief ? `data-brief="${extra.brief}"` : ''} data-pkg="${pk?.key || ''}">Send ${esc(first(t.name))} an offer on their own</button></p>` : ''}`,
     foot: isB ? `<div class="grow pbar cd-bar"><div><b class="money" id="cd-price">${pk ? pounds(pk.price) : '–'}</b> <span class="s" id="cd-pkg">${pk ? pk.label.toLowerCase() : ''}</span></div><div class="xs g">${rate ? `+ ${pct(rate)} Embr fee` : 'No Embr fee on your first booking'} · nothing to pay until they accept</div></div>
-      <button class="btn primary cd-add" data-a="add-shoot" data-id="${t.id}" data-name="${esc(t.name)}" data-pkg="${pk?.key || ''}">${ICON.plus}Add to shoot</button>` : '',
+      <button class="btn primary cd-add" data-a="add-shoot" data-id="${t.id}" data-name="${esc(t.name)}" data-pkg="${pk?.key || ''}">${ICON.plus}Add to group</button>` : '',
     after: (root) => {
       const m = root.querySelector('.sheet:last-of-type .cd-media');
       if (m) m.addEventListener('scroll', () => { const i = root.querySelector('.sheet:last-of-type .cd-i'); if (i) i.textContent = Math.round(m.scrollLeft / m.clientWidth) + 1; }, { passive: true });
     },
   };
 }
-// picking a package moves the price in the sticky bar and what "Add to shoot" and the single offer carry
+// picking a package moves the price in the sticky bar and what "Add to group" and the single offer carry
 A['pick-pkg'] = (el) => {
   const top = topLayer();
   if (top?.detail) { const d = top.detail; const nl = detailLayer(d.t, d.rules, { ...d.extra, pkg: el.dataset.k }); top.body = nl.body; top.foot = nl.foot; top.detail = nl.detail; }
@@ -407,16 +412,63 @@ C['spec-sizing'] = async (sel) => {
   box.outerHTML = specsFields(await modelOptions(), sp);
 };
 
-// ---------------------------------------------------------------- bookings and messages
+// ---------------------------------------------------------------- bookings
+// Talent: their bookings. Brands: one Bookings tab for everything (snag list 3, Luke 2026-12-01), with
+// Upcoming / Briefs / Past at the top (Tock, Peerspace, IHG: a segmented control over one bookings list).
+// A group booking is one row with stacked faces and "Group · 3 people" (Booking.com trip cards group the
+// bookings inside one trip; Fresha calls it a "group appointment"); a solo booking is one row per person.
 export async function bookingsView() {
+  if (S.me.role === 'brand') return brandBookings();
   const list = await rpc('my_bookings');
   const g = groupBookings(list);
   const sec = (t, l, empty) => `<h2 class="sec mt32">${t}</h2>${l.length ? `<div class="list">${l.map(bookingItem).join('')}</div>` : `<div class="empty" style="padding:16px 0">${empty}</div>`}`;
-  const shoots = S.me.role === 'brand' ? await shootsSection() : '';
-  const held = S.me.role === 'talent' ? await rpc('my_options').catch(() => []) : [];
-  return `<h1 class="display t-48 mb24">Bookings</h1>${shoots}${optionedSection(held)}${g.needs.length ? sec('Needs you', g.needs, '') : ''}${sec('Coming up', g.upcoming, S.me.role === 'talent' ? 'Nothing booked yet. Let work find you: brands book you straight from your profile.' : 'Nothing coming up. Find someone on the board.')}${g.past.length ? sec('Past', g.past, '') : ''}`;
+  const held = await rpc('my_options').catch(() => []);
+  return `<h1 class="display t-48 mb24">Bookings</h1>${optionedSection(held)}${g.needs.length ? sec('Needs you', g.needs, '') : ''}${sec('Coming up', g.upcoming, 'Nothing booked yet. Let work find you: brands book you straight from your profile.')}${g.past.length ? sec('Past', g.past, '') : ''}`;
 }
 V.bookings = bookingsView;
+
+const SEGS = [['upcoming', 'Upcoming'], ['briefs', 'Briefs'], ['past', 'Past']];
+async function brandBookings() {
+  const q = S.route?.query;
+  const view = SEGS.some(([k]) => k === q?.get('view')) ? q.get('view') : 'upcoming';
+  const head = `<div class="row between top-al wrap mb16"><h1 class="display t-48">Bookings</h1><button class="btn primary" data-a="book-new">${ICON.plus}New booking</button></div>
+    <div class="seg bkseg mb24" role="group" aria-label="Show">${SEGS.map(([k, l]) => `<button type="button" data-go="/bookings${k === 'upcoming' ? '' : '?view=' + k}" aria-pressed="${k === view}">${l}</button>`).join('')}</div>`;
+  if (view === 'briefs') return head + await briefsList();
+  const [list, groups] = await Promise.all([rpc('my_bookings'), rpc('my_shoots').catch(() => [])]);
+  const solo = groupBookings(list.filter((b) => !b.shoot_id));
+  const sec = (t, html) => (html ? `<h2 class="sec mt32">${t}</h2><div class="list">${html}</div>` : '');
+  if (view === 'past') {
+    const gp = groups.filter(groupIsPast);
+    const body = sec('Group bookings', gp.map(groupRow).join('')) + sec('Solo bookings', solo.past.map(bookingItem).join(''));
+    return head + (body || '<div class="empty">Finished and cancelled bookings show here.</div>');
+  }
+  const live = groups.filter((s) => !groupIsPast(s));
+  const drafts = rosterList();
+  const faces = (s) => `<span class="pc-stack sh-faces" aria-hidden="true">${s.crew.slice(0, 3).map((c) => thumb({ name: c.name, photo: c.photo })).join('')}</span>`;
+  const draftRows = drafts.map((s) => `<button class="item" data-a="roster" data-shoot="${s.id}">${s.crew.length ? faces(s) : ''}<div class="grow"><div class="ttl">${esc(s.title || 'Untitled group booking')}</div>
+      <div class="meta"><span>Group · ${people(s.crew.length)}</span><span>${s.date ? dRange(s.date, s.days) : 'No date yet'}</span>${s.brief_id ? '<span>From a brief</span>' : ''}</div></div><span class="st off">Not sent yet</span></button>`).join('');
+  const needs = live.filter(groupNeedsYou).map(groupRow).join('') + solo.needs.map(bookingItem).join('');
+  const body = sec('Needs you', needs)
+    + sec('Group bookings', live.filter((s) => !groupNeedsYou(s)).map(groupRow).join('') + draftRows)
+    + sec('Solo bookings', solo.upcoming.map(bookingItem).join(''));
+  return head + (body || emptyState({ cls: 'left', icon: RICON.people, title: 'Nothing booked yet',
+    body: 'Book one person straight from the board, or a group for the same shoot. Or post a brief and Embr ranks who fits.',
+    actions: [{ label: 'Find talent', tab: 'board', primary: true }, { label: 'Start a group booking', a: 'roster-new' }, { label: 'Post a brief', a: 'postjob' }] }));
+}
+V.bookings.after = () => {
+  const q = S.route?.query;
+  if (S.me.role === 'brand' && q?.get('group') && q.get('paid') === 'deposit') afterGroupPay(q.get('group')).catch((e) => toast(e.message));
+};
+
+// "New booking": the three ways to book, named for what the brand gets (Fresha "Book a group appointment")
+A['book-new'] = () => openLayer({
+  kind: 'dialog', cls: 'fsheet shootsheet', head: '<h2 class="t-24">New booking</h2>',
+  body: `<button type="button" class="shoot-row" data-tab="board"><span class="grow"><span class="ttl">Solo booking</span><span class="s g">Book one person. Find them on the board and send an offer.</span></span><span aria-hidden="true">›</span></button>
+    <button type="button" class="shoot-row" data-a="book-group"><span class="grow"><span class="ttl">Group booking</span><span class="s g">Book several people for the same shoot. One deposit payment, and each person is signed off and paid on their own.</span></span><span aria-hidden="true">›</span></button>
+    <button type="button" class="shoot-row" data-a="book-brief"><span class="grow"><span class="ttl">Post a brief</span><span class="s g">Tell Embr who you need. Embr ranks who fits each role and you choose who to book.</span></span><span aria-hidden="true">›</span></button>`,
+});
+A['book-group'] = () => { closeLayer(); newRoster(); };
+A['book-brief'] = () => { closeLayer(); A.postjob(); };
 // Talent: holds a brand has put on them (snag list 2). Only "Optioned", the brand, the role and the dates:
 // never their option number, other names, the brief or the rate. Nothing to apply for; they can only say
 // the dates no longer work.
@@ -433,30 +485,13 @@ A['option-unavailable'] = async (el) => {
   toast('Done. The brand has been told.');
   rerender();
 };
+// Talent's Messages tab (brands have none since snag list 3: every chat is on its booking or group booking)
 export async function inboxView() {
   const list = (await rpc('my_bookings')).filter((b) => b.last_message_at).sort((a, b) => b.last_message_at.localeCompare(a.last_message_at));
   const r = S.me.role;
   return `<h1 class="display t-48 mb24">Messages</h1><p class="g measure mb24">Every conversation sits on its booking, so the terms and the chat stay together.${r === 'talent' ? ' Brands start a conversation when they send you an offer.' : ''}</p>
   ${list.length ? `<div class="list">${list.map((b) => { const o = r === 'talent' ? b.brand : b.talent; return `<button class="item" data-a="booking" data-id="${b.id}" data-tabto="messages">${thumb(o, r === 'talent')}<div class="grow"><div class="row between"><span class="ttl">${esc(o.name)}</span><span class="xs g">${dMed(b.last_message_at)}</span></div><div class="s ${b.unread ? '' : 'g'}" style="${b.unread ? 'font-weight:600' : ''}">${esc(b.title)}${b.unread ? ' · New message' : ''}</div></div></button>`; }).join('')}</div>` : '<div class="empty">No messages yet.</div>'}`;
 }
-V.inbox = inboxView;
-
-// ---------------------------------------------------------------- shoots (snag list 2)
-// Every Shoot Roster in one place, so a brand running two or three shoots at once can reach each one
-// (the black bar on the board only shows the latest). Drafts first, then shoots whose offers have gone.
-// Same list pattern as Bookings: one row per shoot with faces, dates and head count.
-V.shoots = async () => {
-  const drafts = rosterList();
-  const sent = await shootsSection('Sent');
-  const facesOf = (s) => `<span class="pc-stack sh-faces" aria-hidden="true">${s.crew.slice(0, 3).map((c) => thumb({ name: c.name, photo: c.photo })).join('')}</span>`;
-  return `<div class="row between top-al wrap mb24"><h1 class="display t-48">Shoots</h1><button class="btn primary" data-a="roster-new">${ICON.plus}New shoot roster</button></div>
-  <p class="g measure mb24">Group everyone for a shoot, then send their offers together. Each job also has its own roster.</p>
-  <h2 class="sec">Rosters in progress</h2>
-  ${drafts.length ? `<div class="list">${drafts.map((s) => `<button class="item" data-a="roster" data-shoot="${s.id}">${s.crew.length ? facesOf(s) : ''}<div class="grow"><div class="ttl">${esc(s.title || 'Untitled shoot')}</div>
-      <div class="meta"><span>${s.date ? dRange(s.date, s.days) : 'No date yet'}</span><span>${s.crew.length === 1 ? '1 person' : s.crew.length + ' people'}</span>${s.brief_id ? '<span>From a brief</span>' : ''}</div></div><span aria-hidden="true">›</span></button>`).join('')}</div>`
-    : '<div class="empty" style="padding:16px 0">No rosters in progress. Start one here, from a job, or with "Add to shoot" on the board.</div>'}
-  ${sent || '<h2 class="sec mt32">Sent</h2><div class="empty" style="padding:16px 0">Shoots you\'ve sent offers for appear here.</div>'}`;
-};
 A['roster-new'] = () => newRoster();
 
 // ---------------------------------------------------------------- shortlist
@@ -474,7 +509,15 @@ V.shortlist = async () => {
 V.account = async () => {
   const b = S.me.brand;
   const st = S.me.settings;
-  return `<h1 class="display t-48 mb24">Account</h1><div class="cols"><form id="f-brand"><div class="fgrid">
+  // logo (snag list 3): a round-cornered square above the details, like the profile photo row on Fresha and
+  // Airbnb account screens; talent see it on offers and bookings instead of the brand's initials
+  const logo = photoUrl(b.logo);
+  return `<h1 class="display t-48 mb24">Account</h1><div class="cols"><form id="f-brand">
+    <div class="logo-row mb24"><div class="logo-sq lg" style="${logo ? `background-image:url('${esc(logo)}')` : ''}" aria-hidden="true">${logo ? '' : esc((b.name || '?').split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase())}</div>
+      <div class="grow"><b>Logo</b><p class="s g">Talent see it on your offers and bookings. A square image works best.</p>
+        <div class="row mt8" style="gap:8px"><label class="btn sm" tabindex="0" role="button">${logo ? 'Change logo' : 'Add logo'}<input type="file" accept="image/*" hidden data-change="brand-logo" aria-label="${logo ? 'Change logo' : 'Add logo'}"></label>
+        ${logo ? '<button type="button" class="btn sm quiet" data-a="brand-logo-remove">Remove</button>' : ''}</div></div></div>
+    <div class="fgrid">
     <label class="field span">Brand or company name<input class="in" name="name" required value="${esc(b.name)}"></label>
     <label class="field">Your name<input class="in" name="contact_name" value="${esc(b.contact_name)}"></label>
     <label class="field">City<select class="in" name="city">${opts(CITIES, b.city)}</select></label>
@@ -486,3 +529,13 @@ V.account = async () => {
     <div class="panel"><h3>Signed in as</h3><p class="s g mt8">${esc(S.me.email)}</p></div></aside></div>`;
 };
 F['f-brand'] = async (form) => { S.me = await rpc('save_brand', { p: formData(form) }); toast('Saved'); rerender(); };
+C['brand-logo'] = async (input) => {
+  const f = input.files?.[0];
+  if (!f) return;
+  toast('Uploading…');
+  const path = await uploadImage(S.me.id, f, 'logo');
+  S.me = await rpc('save_brand', { p: { logo: path } });
+  toast('Logo saved');
+  rerender();
+};
+A['brand-logo-remove'] = async () => { S.me = await rpc('save_brand', { p: { logo: '' } }); toast('Logo removed'); rerender(); };

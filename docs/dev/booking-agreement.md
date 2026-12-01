@@ -1,6 +1,6 @@
 # Embr booking agreement: text for solicitor review
 
-Version `pilot-2026-11-v3`, exported 2026-11-26, updated the same day for Luke's brand snag list (date ranges, every skill booked, day rate and usage fee named apart, any usage length from 1 to 120 months) and brand snag list 2 (free cancellation until 48 hours before the shoot day begins, was 7 days). Source: the `_agreement` SQL function in `supabase/migrations/20261126000003_brand_snags_2.sql`, function at line 545, agreement text at lines 553 to 606, values filled in after that. This is the latest migration that defines `_agreement`. The test `npm run test:agreement` checks that the text below still matches that function word for word.
+Version `pilot-2026-12-v4`, exported 2026-11-26, updated the same day for Luke's brand snag list (date ranges, every skill booked, day rate and usage fee named apart, any usage length from 1 to 120 months) and brand snag list 2 (free cancellation until 48 hours before the shoot day begins, was 7 days), then on 2026-12-01 for brand snag list 3: the 12-month "Booking through Embr" clause (old section 9) is removed (Decision (Luke, 2026-12-01): "not necessary, will be too difficult to enforce"), old sections 10 and 11 are now 9 and 10, and a new 4e says a group booking's deposits can be paid in one card payment while each booking is still settled on its own. Source: the `_agreement` SQL function in `supabase/migrations/20261201000001_brand_snags_3.sql`, function at line 16, agreement text at lines 24 to 75, values filled in after that. This is the latest migration that defines `_agreement`. The test `npm run test:agreement` checks that the text below still matches that function word for word.
 
 **Status: DRAFT.** Waiting for the BPP Enterprise Clinic review (workflow-state D4). Not shown to real brands. Research behind this version: https://claude.ai/artifact/PNFUMcKEETLqD9a22oHoC8
 
@@ -10,7 +10,7 @@ Embr is a UK marketplace, in an invite-only pilot, where brands (the "Client") b
 
 The agreement is not a fixed document. A new copy is generated for every booking, when the Client sends the offer (or when a Client books through a Talent's booking link). The parts in `{curly_brackets}` below are filled in from that booking and from Embr's settings at that moment. The filled-in text is then stored with the booking.
 
-What changed from `pilot-2026-11`: plain-English section headings; the Talent's self-employed status in section 1; hours per day in section 2; usage picked from fixed options and written out as sentences in section 5 (where, how long from first use with a 6-month backstop, which countries, what's included, what happens when it ends, archive use, AI); a new section 11 on signing and governing law. Fees, payment, cancellation, disputes and the 12-month clause are unchanged.
+What changed from `pilot-2026-11`: plain-English section headings; the Talent's self-employed status in section 1; hours per day in section 2; usage picked from fixed options and written out as sentences in section 5 (where, how long from first use with a 6-month backstop, which countries, what's included, what happens when it ends, archive use, AI); a new section on signing and governing law (now section 10). Fees, payment, cancellation and disputes are unchanged. Version 4 removes the 12-month clause and adds 4e (group booking deposits).
 
 How each side agrees, from the app code:
 
@@ -23,7 +23,7 @@ The Talent line in section 1 names every skill the Talent is booked for, such as
 
 ## Where each filled-in part comes from
 
-"Booking" means the booking record. "Settings" means Embr's single settings record (current values are the defaults in `supabase/migrations/20261123000001_embr_pilot.sql`, lines 17 to 29, with `agreement_version` now `pilot-2026-11-v3`, `free_cancel_hours` 48 and `free_cancel_days` 3, set in `supabase/migrations/20261126000003_brand_snags_2.sql`).
+"Booking" means the booking record. "Settings" means Embr's single settings record (current values are the defaults in `supabase/migrations/20261123000001_embr_pilot.sql`, lines 17 to 29, with `agreement_version` now `pilot-2026-12-v4` (set in `supabase/migrations/20261201000001_brand_snags_3.sql`), `free_cancel_hours` 48 and `free_cancel_days` 3, set in `supabase/migrations/20261126000003_brand_snags_2.sql`).
 
 | Placeholder | What it is | Where it comes from |
 |---|---|---|
@@ -81,6 +81,7 @@ a) Deposit: {deposit_rate} of the total ({deposit}), paid by the Client when the
 b) Balance: {balance}, charged to the same card at sign-off.
 c) After the shoot the Talent marks the job wrapped. The Client signs off, or reports a problem, within {auto_signoff_hours} hours. If the Client does neither, the booking signs off automatically.
 d) At sign-off the Talent is paid the full talent fee.
+e) If this booking is part of a group booking, the Client may pay its deposit together with the others in one card payment. The balance, sign-off, cancellation and any problem reported are still dealt with for this booking on its own.
 
 5. What the Client can do with the photos
 {usage_terms}
@@ -97,13 +98,10 @@ c) Talent cancels: the Client's deposit is refunded in full.
 8. If something goes wrong
 If the Client reports a problem, nothing is paid out until Embr has heard from both sides. Embr then decides how the money held is split, in line with this agreement.
 
-9. Booking through Embr
-For 12 months after this booking, the Client agrees to book this Talent through Embr.
-
-10. The Talent's own use
+9. The Talent's own use
 Unless agreed otherwise in messages, the Talent may use the images in their portfolio after the Client has published them.
 
-11. Signing
+10. Signing
 {signing}
 Both are electronic signatures and bind each side as if signed on paper. Embr keeps the signed copy, and either side can save a copy from the booking at any time.
 This agreement is governed by the law of England and Wales.
@@ -115,16 +113,18 @@ This agreement is governed by the law of England and Wales.
 These are only points that can be seen in the text above. They are questions, not conclusions.
 
 1. **Who the parties are.** Embr has no legal name, address or company number yet (not incorporated). Is Embr meant to be a party, and how should it be named once incorporated?
-2. **Embr's role.** Section 1 says "Embr is not an agency". Sections 8 and 9 give Embr a role in splitting held money and a 12-month booking commitment. Is that consistent?
-3. **Signing.** Section 11 says the Talent's typed name and the Client's sent offer are electronic signatures that bind like paper. We relied on the Law Commission's 2019 report on electronic execution (typed names and "I accept" boxes). Is this wording right, and is the record we keep (name, time, version, SHA-256 of the text) enough evidence?
+2. **Embr's role.** Section 1 says "Embr is not an agency". Section 8 gives Embr a role in splitting held money. Is that consistent? (Version 4 removed the old section 9, the 12-month booking commitment.)
+3. **Signing.** Section 10 says the Talent's typed name and the Client's sent offer are electronic signatures that bind like paper. We relied on the Law Commission's 2019 report on electronic execution (typed names and "I accept" boxes). Is this wording right, and is the record we keep (name, time, version, SHA-256 of the text) enough evidence?
 4. **Booking links.** The Talent signs when creating the link, before the Client adds the location and call time. Is a signature given in advance valid for the final text?
 5. **Usage from first use.** Section 5 starts the period when the first item goes live, with a 6-month backstop from the shoot. Is this clear and enforceable?
 6. **What survives the period.** Old posts may stay up; the Client may keep the photos for its archive, awards and press about the shoot. Is that scope acceptable for the Talent, and clear for the Client?
 7. **Countries.** "Posts on the Client's own pages can be seen from anywhere; paid ads and posters are aimed at" the chosen area. Is that workable?
 8. **AI.** "No AI changes to the Talent's face, body or voice, and nothing used to train AI, unless both sides agree in writing in Embr." Is "in writing in Embr" (a message) enough?
 9. **Who owns the images.** The text grants permission to use the Talent's likeness but says nothing about copyright, which usually sits with the photographer. Should it?
-10. **Automatic sign-off, cancellation, the 12-month clause and messages.** As in the 2026-11-24 export: is it clear what the Client gives up at automatic sign-off; are other cancellation cases worth covering; is section 9 enforceable without a stated consequence; can messages change the agreement?
+10. **Automatic sign-off, cancellation and messages.** As in the 2026-11-24 export: is it clear what the Client gives up at automatic sign-off; are other cancellation cases worth covering; can messages change the agreement? (The 12-month clause this question also asked about was removed in version 4.)
 11. **Self-employed line.** Section 1 now has the Talent confirm they are self-employed and handle their own tax. Is that appropriate here, given Embr's agency position?
-12. **Governing law.** Section 11 picks England and Wales. Is that right for Talent or Clients in Scotland or Northern Ireland?
+12. **Governing law.** Section 10 picks England and Wales. Is that right for Talent or Clients in Scotland or Northern Ireland?
 13. **The draft line.** Should "Draft for the invite-only pilot, waiting for review by a solicitor. Not legal advice." stay during the pilot?
 14. **48-hour cancellation (brand snag list 2, 2026-11-26).** Free cancellation now ends 48 hours before 00:00 UK time on the first shoot day (was 7 days), because shoots are often put together a few days ahead. UK agency terms we read put a half fee within 48 hours and a full fee within 24 hours (Body London 3.1, The Hive 8.1, read 2026-11-26). Embr keeps one late tier: 50% of the day rate from the deposit. Is a single 50% tier fair to the Talent for a cancellation on the day itself, and is the deadline wording clear?
+15. **Group booking deposits in one payment (brand snag list 3, 2026-12-01).** Section 4e lets the Client pay the deposits for everyone on a group booking in one card payment. Each Talent still has their own agreement, and their balance, sign-off, cancellation and any reported problem are handled for their booking alone (one Talent not turning up, arriving very late or not matching their profile only holds that Talent's money). Is one payment covering several separate agreements fine, and is 4e clear to both sides? Does the brand checkout wording ("Each person is settled on their own") need anything added?
+16. **Removing the 12-month clause.** Version 4 drops "For 12 months after this booking, the Client agrees to book this Talent through Embr." (Decision (Luke, 2026-12-01): too difficult to enforce). Bookings signed under v3 keep the clause in their stored text. Is anything needed for those bookings, and does removing it change anything about Embr's agency position?

@@ -93,15 +93,15 @@ A['add-shoot'] = async (el) => {
   const r = roster();
   const briefs = (await rpc('my_briefs')).filter((b) => b.status === 'open' && b.shoot_date >= today() && !r.shoots.some((s) => s.brief_id === b.id));
   const row = (attrs, ttl, sub) => `<button type="button" class="shoot-row" data-a="shoot-pick" data-id="${id}" data-pkg="${esc(pkg)}" ${attrs}><span class="grow"><span class="ttl">${ttl}</span><span class="s g">${sub}</span></span><span aria-hidden="true">›</span></button>`;
-  const rosters = r.shoots.map((s) => row(`data-shoot="${s.id}"`, esc(s.title || 'Untitled shoot'), `${s.date ? dRange(s.date, s.days) : 'No date yet'}${s.location ? ' · ' + esc(s.location) : ''} · ${people(s.crew.length)}${s.crew.some((c) => c.id === id) ? ' · already in' : ''}`)).join('');
+  const rosters = r.shoots.map((s) => row(`data-shoot="${s.id}"`, esc(s.title || 'Untitled group booking'), `${s.date ? dRange(s.date, s.days) : 'No date yet'}${s.location ? ' · ' + esc(s.location) : ''} · ${people(s.crew.length)}${s.crew.some((c) => c.id === id) ? ' · already in' : ''}`)).join('');
   openLayer({
     kind: 'dialog',
     cls: 'fsheet shootsheet',
-    head: `<h2 class="t-24">Add ${esc(first(name))} to a shoot</h2>`,
-    body: `${rosters ? `<h3 class="s g mb8">Your shoot rosters</h3>${rosters}` : ''}
+    head: `<h2 class="t-24">Add ${esc(first(name))} to a group booking</h2>`,
+    body: `${rosters ? `<h3 class="s g mb8">Your group bookings</h3>${rosters}` : ''}
       ${briefs.length ? `<h3 class="s g mb8${rosters ? ' mt24' : ''}">Start from a brief</h3>${briefs.map((b) => row(`data-brief="${b.id}"`, esc(b.title), `${dMed(b.shoot_date)} · ${esc((b.roles?.length ? b.roles.map((r) => r.category) : [b.category]).join(', '))}`)).join('')}` : ''}
-      ${row('', 'A new shoot', 'Set the date and place in the roster')}
-      <p class="xs g mt16">Group everyone for one shoot, then send their offers together. Each person accepts or declines their own offer.</p>`,
+      ${row('', 'A new group booking', 'Set the date and place next')}
+      <p class="xs g mt16">Group everyone for one shoot, then send their offers together. Each person accepts or declines their own offer. You pay their deposits in one payment, and each person is signed off and paid on their own.</p>`,
   });
 };
 A['shoot-pick'] = async (el) => {
@@ -163,9 +163,9 @@ export function renderRosterBar() {
   const s = shootOf(r.current) || r.shoots.find((x) => x.crew.length);
   const rates = s.crew.reduce((n, c) => n + (+c.day_rate || 0), 0);
   const more = r.shoots.filter((x) => x !== s && x.crew.length).length;
-  bar.innerHTML = `<button type="button" class="rbar" data-a="roster" data-shoot="${s.id}" aria-label="Shoot roster: ${esc(s.title || 'new shoot')}, ${people(s.crew.length)}, ${pounds(rates)} in day rates">
+  bar.innerHTML = `<button type="button" class="rbar" data-a="roster" data-shoot="${s.id}" aria-label="Group booking: ${esc(s.title || 'new shoot')}, ${people(s.crew.length)}, ${pounds(rates)} in day rates">
     <span class="rb-faces" aria-hidden="true">${s.crew.slice(0, 3).map((c) => `<i style="${c.photo ? `background-image:url('${esc(photoUrl(c.photo))}')` : ''}">${c.photo ? '' : esc(c.name[0] || '')}</i>`).join('')}</span>
-    <span class="grow rb-txt"><b>${esc(s.title || 'New shoot')}</b><span>${s.date ? dRange(s.date, s.days) + ' · ' : ''}${people(s.crew.length)}${more ? ` · ${plural(more, 'other shoot')}` : ''}</span></span>
+    <span class="grow rb-txt"><b>${esc(s.title || 'New shoot')}</b><span>${s.date ? dRange(s.date, s.days) + ' · ' : ''}${people(s.crew.length)}${more ? ` · ${plural(more, 'other group booking')}` : ''}</span></span>
     <span class="rb-sum"><b>${pounds(rates)}</b><span>day rates</span></span></button>`;
 }
 
@@ -175,7 +175,7 @@ A.roster = (el) => openRoster(el.dataset.shoot);
 export function openRoster(sid) {
   const r = roster();
   const s = shootOf(sid) || r.shoots[0];
-  if (!s) return toast('Add someone to a shoot from the board first');
+  if (!s) return toast('Add someone to a group booking from the board first');
   r.current = s.id; save(r);
   const layer = rosterLayer(s);
   if (topLayer()?.roster) refreshTop(layer); else openLayer(layer);
@@ -186,7 +186,7 @@ export function openRoster(sid) {
 function emptyCrew(s) {
   const quick = ['Model', 'Photographer', 'Make-up artist'];
   return emptyState({ cls: 'left', icon: RICON.people, title: 'No one on this shoot yet',
-    body: `Tap “Add to shoot” on anyone on the board. Each creative gets their own offer with ${s.date ? dMed(s.date) : 'this date'}${s.location ? ', ' + esc(s.location) : ''} and the brief below.`,
+    body: `Tap “Add to group” on anyone on the board. Each creative gets their own offer with ${s.date ? dMed(s.date) : 'this date'}${s.location ? ', ' + esc(s.location) : ''} and the brief below.`,
     actions: [{ label: s.date ? `See who's free ${dMed(s.date)}` : 'Browse the board', a: 'roster-find', data: { role: '', shoot: s.id }, primary: true },
       ...quick.map((r) => ({ label: r, a: 'roster-find', data: { role: r, shoot: s.id } }))] });
 }
@@ -200,7 +200,7 @@ function rosterLayer(s) {
     const ph = photoUrl(c.photo);
     const on = daysOf(c, s);
     const dayChips = nDays > 1 && !c.sent ? `<fieldset class="fsec rr-days"><legend class="xs g">Booked for</legend><div class="chips mt4">${[...Array(nDays).keys()].map((i) => `<button type="button" class="chip" data-a="roster-day" data-crew="${c.id}" data-i="${i}" aria-pressed="${on.includes(i)}">${s.date ? dMed(addDays(i, s.date)) : 'Day ' + (i + 1)}</button>`).join('')}</div>
-      ${dayGap(c, s) ? `<p class="xs rr-err" role="alert">Pick days next to each other. For days apart, add them to a second roster.</p>` : c.pkg?.days ? '<p class="xs g mt4">Half-day package: one day.</p>' : ''}</fieldset>` : '';
+      ${dayGap(c, s) ? `<p class="xs rr-err" role="alert">Pick days next to each other. For days apart, add them to a second group booking.</p>` : c.pkg?.days ? '<p class="xs g mt4">Half-day package: one day.</p>' : ''}</fieldset>` : '';
     return `<div class="rperson" data-crew="${c.id}"><div class="rrow"><div class="thumb" style="${ph ? `background-image:url('${esc(ph)}')` : ''}">${ph ? '' : esc(c.name[0] || '')}</div>
       <div class="grow rr-main"><div class="rr-nm">${esc(c.name)}${c.verified ? ICON.tick : ''}</div>
         <div class="s g">${esc(andList(skillsOf(c)))}, ${esc(c.city)}${s.date ? ' · ' + esc(dRange(crewDate(c, s), crewDays(c, s))) : ''}</div>
@@ -217,9 +217,9 @@ function rosterLayer(s) {
         </div></div>`}</div>`;
   };
   return {
-    kind: 'sheet', roster: s.id, label: 'Shoot roster',
-    head: `<div class="grow st-hd"><b class="st-ttl">Shoot roster</b>${others.length ? `<span class="xs g">${plural(r.shoots.length, 'shoot')}</span>` : ''}</div>`,
-    body: `${others.length ? `<nav class="chips rshoots mb16" aria-label="Your shoots">${r.shoots.map((x) => `<button type="button" class="chip" data-a="roster" data-shoot="${x.id}" aria-pressed="${x.id === s.id}">${esc(x.title || 'New shoot')}</button>`).join('')}</nav>` : ''}
+    kind: 'sheet', roster: s.id, label: 'Group booking',
+    head: `<div class="grow st-hd"><b class="st-ttl">Group booking</b>${others.length ? `<span class="xs g">${plural(r.shoots.length, 'group booking')} in progress</span>` : ''}</div>`,
+    body: `${others.length ? `<nav class="chips rshoots mb16" aria-label="Your group bookings">${r.shoots.map((x) => `<button type="button" class="chip" data-a="roster" data-shoot="${x.id}" aria-pressed="${x.id === s.id}">${esc(x.title || 'New shoot')}</button>`).join('')}</nav>` : ''}
     <form id="f-roster" data-shoot="${s.id}" class="rform">
       <label class="field"><span class="sr">Shoot name</span><input class="in rtitle display" name="title" required value="${esc(s.title)}" placeholder="Name this shoot" data-input="roster-field" autocomplete="off"></label>
       <section class="rwhen" aria-label="When and where">
@@ -240,15 +240,15 @@ function rosterLayer(s) {
       ${usagePicker(s.usage_terms || s.usage_where, { who: 'brand', hours: s.day_hours || '' })}
       <label class="field mt16">What you'll ask them to do <span class="hint">Nothing outside this can be asked on the day.</span><textarea class="in" name="content_agreed" rows="2" data-input="roster-field">${esc(s.content_agreed)}</textarea></label>
       <h3 class="rsec">Shoot brief</h3>
-      <p class="s g mb8">Everyone gets the same brief with their offer, pinned at the top of the shoot thread.</p>
+      <p class="s g mb8">Everyone gets the same brief with their offer, pinned at the top of the group booking.</p>
       ${moodEditor(s.mood || [], 'roster-mood', s.id)}
       <label class="field mt16">Moodboard link <span class="hint">Pinterest, Drive or similar, optional</span><input class="in" name="board_link" type="url" placeholder="https://" value="${esc(s.board_link || '')}" data-input="roster-field"></label>
       <label class="field mt16">Notes for everyone <span class="hint">The look, what to bring</span><textarea class="in" name="notes" rows="2" data-input="roster-field">${esc(s.notes)}</textarea></label>
 
       <h3 class="rsec">Combined cost</h3>
       <div class="panel tint" id="rquote">${unsent.length ? '<div class="empty">Working it out…</div>' : '<p class="s g">Every offer in this shoot has been sent.</p>'}</div>
-      ${unsent.length ? `<label class="check mt24"><input type="checkbox" name="agree" required> <span>I accept the <button class="link" type="button" data-a="agreement-preview">Embr booking agreement</button> for each offer, including the 50% deposit when each person accepts and free cancellation until ${cancelWindow(S.me.settings)}.</span></label>` : ''}
-      <button type="button" class="link s mt24 rdel" data-a="roster-delete" data-shoot="${s.id}">Delete this roster</button>
+      ${unsent.length ? `<label class="check mt24"><input type="checkbox" name="agree" required> <span>I accept the <button class="link" type="button" data-a="agreement-preview">Embr booking agreement</button> for each offer, including a 50% deposit for each person once they accept (paid together in one payment) and free cancellation until ${cancelWindow(S.me.settings)}.</span></label>` : ''}
+      <button type="button" class="link s mt24 rdel" data-a="roster-delete" data-shoot="${s.id}">Delete this group booking</button>
     </form>`,
     foot: unsent.length ? `<div class="grow rfoot"><b class="money" id="rtotal">–</b><span class="xs g">Each person gets their own offer. You pay nothing until they accept.</span></div><button class="btn primary" type="submit" form="f-roster">Send ${unsent.length === 1 ? 'offer' : plural(unsent.length, 'offer')}</button>` : '',
     after: () => quoteAll(s.id),
@@ -357,7 +357,7 @@ A['roster-delete'] = (el) => {
   save(r);
   closeLayer();
   renderRosterBar();
-  toast('Roster deleted');
+  toast('Group booking deleted');
 };
 // "Need a make-up artist?": back to the board on that role, free on the shoot date (handled by the board)
 A['roster-find'] = (el) => {

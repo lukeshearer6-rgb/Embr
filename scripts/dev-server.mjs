@@ -83,7 +83,7 @@ async function rpc(claims, fn, args = {}) {
     const call = `public.${fn}(${keys.map((k, i) => `${k} => $${i + 1}`).join(', ')})`;
     const r = await c.query(setof ? `select * from ${call} r` : `select ${call} r`, keys.map((k) => {
       const v = args[k];
-      return v !== null && typeof v === 'object' && !Array.isArray(v) ? JSON.stringify(v) : v;
+      return v !== null && typeof v === 'object' && (!Array.isArray(v) || typeof v[0] === 'object') ? JSON.stringify(v) : v;
     }));
     await c.query('commit');
     if (setof) return r.rows.map((x) => x.r ?? Object.values(x)[0]);
@@ -213,7 +213,7 @@ async function route(req, res) {
       await deliverEmails();
       return send(res, 303, '', { Location: s.success_url });
     }
-    return send(res, 200, page('Pay', `<h1>Pay £${(s.amount_total / 100).toFixed(2)}</h1><p>${s.line_items[0].price_data.product_data.name}</p><p style="color:#666">${s.line_items[0].price_data.product_data.description || ''}</p>
+    return send(res, 200, page('Pay', `<h1>Pay £${(s.amount_total / 100).toFixed(2)}</h1>${s.line_items.map((l) => `<p class=line>${l.price_data.product_data.name}</p><p style="color:#666">${l.price_data.product_data.description || ''}</p>`).join('')}
       <form method=post><input value="4242 4242 4242 4242" readonly style="width:100%;padding:10px"><button id=pay style="margin-top:12px;width:100%;padding:12px;background:#635bff;color:#fff;border:0;border-radius:6px;font-size:16px">Pay</button></form>
       <p><a href="${s.cancel_url}">Back</a></p>`));
   }

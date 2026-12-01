@@ -58,7 +58,7 @@ export function createFakeStripe(baseUrl) {
     checkout: {
       sessions: {
         create: async (p) => {
-          const s = { id: id('cs'), ...p, amount_total: p.line_items[0].price_data.unit_amount, payment_status: 'unpaid', status: 'open' };
+          const s = { id: id('cs'), ...p, amount_total: p.line_items.reduce((n, l) => n + l.price_data.unit_amount * (l.quantity || 1), 0), payment_status: 'unpaid', status: 'open' };
           s.url = `${baseUrl}/__fake_stripe/checkout?session=${s.id}`;
           st.sessions[s.id] = s;
           return s;

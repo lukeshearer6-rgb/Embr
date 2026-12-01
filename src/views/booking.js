@@ -5,7 +5,7 @@ import { rpc, action, photoUrl } from '../api.js';
 import { $, esc, gbp, pounds, pct, dMed, dLong, dShort, dWeekday, tShort, ago, today, toast, openLayer, closeLayer, refreshTop, topLayer, confirmDialog, formData, first, busy, whenTxt, dRange, addDays, andList, cancelWindow } from '../ui.js';
 import { ICON, RICON } from '../icons.js';
 import { thumb, status, stHTML } from './common.js';
-import { talentShootSec, talentChangeSec, continueShootPay } from './shoot.js';
+import { talentShootSec, talentChangeSec } from './shoot.js';
 import { dirBtn } from './shootday.js';
 import { reviewSheet, agreementDialog, signedRecord, usageLines } from './contract.js';
 
@@ -48,7 +48,8 @@ function footFor(b, r, me) {
   if (b.busy) return '<span class="s g">A payment step is running. Refresh in a moment.</span>';
   if (r === 'brand') {
     if (b.status === 'offer') return `<button class="btn danger" data-a="withdraw" data-id="${b.id}">Withdraw offer</button><span class="grow"></span><span class="s g">Waiting for ${esc(first(t.name))}</span>`;
-    if (b.status === 'accepted') return `<button class="btn quiet" data-a="withdraw" data-id="${b.id}">Withdraw</button><span class="grow"></span><button class="btn primary" data-a="pay" data-id="${b.id}">Pay ${gbp(b.deposit_p)} deposit</button>`;
+    // a group booking's deposits are paid together in one payment (snag list 3)
+    if (b.status === 'accepted') return `<button class="btn quiet" data-a="withdraw" data-id="${b.id}">Withdraw</button><span class="grow"></span>${b.shoot_id ? `<button class="btn primary" data-a="shoot-pay" data-id="${b.shoot_id}">Pay the group's deposits</button>` : `<button class="btn primary" data-a="pay" data-id="${b.id}">Pay ${gbp(b.deposit_p)} deposit</button>`}`;
     if (b.status === 'confirmed') return `<button class="btn quiet" data-a="cancel" data-id="${b.id}">Cancel booking</button><button class="btn quiet" data-a="problem" data-id="${b.id}">Report a problem</button><span class="grow"></span><span class="s g">${b.shoot_date > today() ? 'Shoot ' + dMed(b.shoot_date) : 'Waiting for ' + esc(first(t.name)) + ' to mark it wrapped'}</span>`;
     if (b.status === 'wrapped') return `<button class="btn quiet" data-a="problem" data-id="${b.id}">Report a problem</button><span class="grow"></span>${b.balance_checkout_url ? `<a class="btn primary" href="${esc(b.balance_checkout_url)}">Confirm ${gbp(b.balance_p)} payment</a>` : `<button class="btn primary" data-a="signoff" data-id="${b.id}">Sign off and pay ${gbp(b.balance_p)}</button>`}`;
     if (b.status === 'completed') return `<span class="grow"></span><button class="btn" data-a="offer" data-id="${t.id}">Book again</button>`;
@@ -97,12 +98,12 @@ function sheet(b, sh = null) {
 
   return {
     kind: 'sheet', label: b.title, bookingId: b.id,
-    head: `<div class="grow row" style="gap:10px"><span class="st ${stc}">${esc(stl)}</span><span class="s g">${esc(b.ref)}</span></div>`,
+    head: `<div class="grow row" style="gap:10px"><span class="st ${stc}">${esc(stl)}</span><span class="s g">${esc(b.ref)}${r !== 'talent' ? (b.shoot_id ? ' · Group booking' : ' · Solo booking') : ''}</span></div>`,
     body: `${notes.length ? `<div class="stack mb24">${notes.join('')}</div>` : ''}
     <div class="cs-head"><div><p class="s g">${r === 'talent' ? esc(br.name) : r === 'ops' ? esc(br.name) + ' booking ' + esc(t.name) : 'Booking ' + esc(t.name)}</p><h2 class="display t-48 mt8">${esc(b.title)}</h2></div>
       <div class="cs-date"><div class="d">${dShort(b.shoot_date)}${b.days > 1 ? ' – ' + dShort(addDays(b.days - 1, b.shoot_date)) : ''}</div><div class="s g">${dWeekday(b.shoot_date)}${b.days > 1 ? ' to ' + dWeekday(addDays(b.days - 1, b.shoot_date)) + ', ' + b.days + ' days' : ''}</div></div></div>
     <div class="cs-grid"><div>
-      ${sh?.shoot && r === 'brand' ? `<div class="cs-sec"><button class="btn sm" data-a="shoot" data-id="${sh.shoot.id}" data-who="${b.id}">Open the shoot thread</button></div>` : ''}
+      ${sh?.shoot && r === 'brand' ? `<div class="cs-sec"><button class="btn sm" data-a="shoot" data-id="${sh.shoot.id}" data-who="${b.id}">Open the group booking</button></div>` : ''}
       ${r === 'talent' ? talentShootSec(b, sh) : ''}
       <div class="cs-sec"><h4>The day</h4><dl class="kv"><dt>Where</dt><dd>${esc(b.location) || '<span class="g">To confirm in messages</span>'}</dd><dt>Call time</dt><dd>${esc(b.call_time) || '<span class="g">To confirm in messages</span>'}</dd>${b.day_hours ? `<dt>Hours</dt><dd>Up to ${b.day_hours} a day, including breaks</dd>` : ''}${usageLines(b.usage_terms).length ? `<dt>Photo use</dt><dd><ul class="plain-list">${usageLines(b.usage_terms).slice(0, 3).map((l) => `<li>${esc(l)}</li>`).join('')}</ul>${b.usage_fee ? `<span class="s g">Usage fee ${pounds(b.usage_fee)}. </span>` : ''}<button class="link s" data-a="agreement" data-id="${b.id}">All the terms</button></dd>` : b.usage ? `<dt>Usage</dt><dd>${esc(b.usage)}${b.usage_fee ? ' (' + pounds(b.usage_fee) + ')' : ''}</dd>` : ''}${b.content_agreed ? `<dt>Content agreed</dt><dd>${esc(b.content_agreed)}</dd>` : ''}${b.notes ? `<dt>Notes</dt><dd style="white-space:pre-wrap">${esc(b.notes)}</dd>` : ''}</dl>${['accepted', 'confirmed', 'wrapped'].includes(b.status) ? `<div class="mt12">${dirBtn(b.location, 'sm')}</div>` : ''}</div>
       <div class="cs-sec"><h4>People</h4><div class="people">
@@ -146,10 +147,10 @@ A.booking = async (el) => {
       for (let i = 0; i < 10; i++) {
         await new Promise((ok) => setTimeout(ok, 1500));
         const nb = await rpc('booking_detail', { p_id: id });
-        if (nb.status === want || nb.status === 'wrapped' && want === 'completed' && !nb.balance_checkout_url) { if (want === 'confirmed' && await continueShootPay(id)) return; await reopen(id); toast(want === 'confirmed' ? 'Deposit paid. The booking is confirmed.' : 'Paid. Thanks for booking through Embr.'); return; }
+        if (nb.status === want || nb.status === 'wrapped' && want === 'completed' && !nb.balance_checkout_url) { await reopen(id); toast(want === 'confirmed' ? 'Deposit paid. The booking is confirmed.' : 'Paid. Thanks for booking through Embr.'); return; }
       }
       toast('Stripe is still confirming the payment. It will show here shortly.');
-    } else if (want === 'confirmed') await continueShootPay(id);
+    }
   }
 };
 

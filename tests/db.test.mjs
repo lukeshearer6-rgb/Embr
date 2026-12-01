@@ -267,9 +267,11 @@ async function main() {
   ok('accepting needs a typed name as the signature');
   bk = await call(amara, 'respond_offer', b1, true, true, null, '  Amara   Okafor ');
   assert.equal(bk.status, 'accepted'); ok('verified talent with payouts accepts and agrees');
-  assert.equal(bk.talent_signed_name, 'Amara Okafor'); assert.equal(bk.agreement_version, 'pilot-2026-11-v3');
+  assert.equal(bk.talent_signed_name, 'Amara Okafor'); assert.equal(bk.agreement_version, 'pilot-2026-12-v4');
   const sha = (await db.query("select encode(sha256(convert_to(agreement_text, 'UTF8')), 'hex') h from bookings where id = $1", [b1])).rows[0].h;
-  assert.equal(bk.agreement_sha, sha); assert.match(bk.agreement_text, /11\. Signing/);
+  assert.equal(bk.agreement_sha, sha); assert.match(bk.agreement_text, /10\. Signing/);
+  assert.doesNotMatch(bk.agreement_text, /Booking through Embr|For 12 months after this booking/); ok('agreement v4 has no 12-month booking clause');
+  assert.match(bk.agreement_text, /part of a group booking, the Client may pay its deposit together/);
   assert.match(bk.events.at(-1).text, /signed the booking agreement as “Amara Okafor”/);
   ok('the signature keeps the typed name, the version and a fingerprint of the exact text signed');
   await fails(call(amara, 'svc_deposit_paid', b1, 'pi_1', 'ch_1', 'pm_1'), /permission denied/);
@@ -675,6 +677,18 @@ async function main() {
   assert.equal(bm.name, 'Amara Okafor'); assert.equal(bm.off_days, undefined); ok('public Book-me page by handle');
   assert.equal(await call('anon', 'public_talent', 'nobody'), null);
   await fails(call('anon', 'me'), /permission denied/); ok('signed-out visitors can only see public pages');
+
+  // --- brand snag list 3: logo, and the group deposit helpers are server-only
+  await fails(call(rivet, 'save_brand', { logo: amara.id + '/logo-x.jpg' }), /isn't one you uploaded/);
+  const withLogo = await call(rivet, 'save_brand', { logo: rivet.id + '/logo-1.jpg' });
+  assert.equal(withLogo.brand.logo, rivet.id + '/logo-1.jpg');
+  const amaraRows = await call(amara, 'my_bookings');
+  assert.ok(amaraRows.some((r) => r.brand.logo === rivet.id + '/logo-1.jpg')); assert.ok('shoot_id' in amaraRows[0]);
+  assert.equal((await call(rivet, 'save_brand', { logo: '' })).brand.logo, null);
+  ok('brands set a logo from their own folder only, and talent see it on their bookings');
+  await fails(call(rivet, 'svc_shoot_deposits_due', '00000000-0000-0000-0000-000000000000', rivet.id), /permission denied/);
+  await fails(call(rivet, 'svc_set_shoot_checkout', 'cs_x', []), /permission denied/);
+  ok('only the server can see or set group deposit payments');
 
   // --- ops
   const people = await call(ops, 'ops_people');

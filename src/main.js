@@ -3,7 +3,7 @@ import './style.css';
 import { sb, rpc } from './api.js';
 import { $, esc, toast, closeLayer, closeAll, layerCount, loading, openLayer } from './ui.js';
 import { ICON, NICON, LOGO } from './icons.js';
-import { S, A, F, C, VIEWS, NAV, go, onRoute, refreshMe, renderBell, SITE, BASE } from './state.js';
+import { S, A, F, C, VIEWS, NAV, go, onRoute, refreshMe, renderBell, SITE, BASE, BRAND_ALIASES } from './state.js';
 // role chips anywhere in a form toggle on and off
 A['pick-role'] = (el) => {
   const form = el.closest('form');
@@ -66,6 +66,7 @@ async function render() {
   let tab = parts[0];
   let openBooking = null;
   if (tab === 'booking' && parts[1]) { openBooking = parts[1]; tab = 'bookings'; }
+  if (role === 'brand' && BRAND_ALIASES[tab]) return go(BRAND_ALIASES[tab], { replace: true });
   if (!VIEWS[role][tab]) tab = NAV[role][0][0];
   S.tab = tab;
   if (!$('#main') || app.dataset.role !== role || !$('.topbar nav.main')) { app.innerHTML = shell(role, tab); app.dataset.role = role; }

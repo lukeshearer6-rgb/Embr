@@ -2,6 +2,16 @@
 
 Newest first. One entry per change: date, what changed for users, files, and tests.
 
+## 2026-12-01: Brand snag list 3: no 12-month clause, one deposit for a group, Solo and Group bookings in one Bookings tab, brand logo, no brand Messages tab (D23)
+- Everyone: the booking agreement (v4) no longer has section 9 "Booking through Embr" (12 months). New 4e: a group booking's deposits can be paid in one card payment, each booking still settled on its own. Decision (Luke, 2026-12-01). Draft for BPP (questions 15 and 16).
+- Brands: one card payment for every deposit due on a group booking; each person's balance is charged at their own sign-off, and a problem with one person only holds their money. Decision (Luke, 2026-12-01).
+- Brands: "Solo booking" and "Group booking" replace "Shoots" and "Shoot roster"; "Add to group" on cards; "Jobs" are "Briefs". One Bookings tab with Upcoming / Briefs / Past and a "New booking" sheet. Four tabs: Board, Bookings, Shortlist, Account. Old `/jobs`, `/shoots` and `/inbox` links open Bookings.
+- Brands: a logo in Account; talent see it on bookings and offers.
+- Brands: no Messages tab; every chat is on its booking or group booking. Talent keep theirs.
+- Database (migration 20261201000001): agreement v4 (`_agreement`, settings, unanswered offers regenerated); `brands.logo`, `save_brand` (own-folder check), `me()`; `_booking_row` and `booking_detail` carry `shoot_id` and the brand logo; `deposit_checkouts`, `svc_shoot_deposits_due`, `svc_set_shoot_checkout`, `svc_shoot_checkout_items`. Payments: `payShootDeposit`, group branch in `checkoutCompleted`, `pay_shoot_deposit` action.
+- Files: `supabase/migrations/20261201000001_brand_snags_3.sql` (new), `supabase/functions/_shared/payments.ts`, `supabase/functions/_shared/handlers.ts`, `src/state.js`, `src/main.js`, `src/style.css`, `src/views/brand.js`, `src/views/booking.js`, `src/views/card.js`, `src/views/common.js`, `src/views/jobs.js`, `src/views/roster.js`, `src/views/shoot.js`, `scripts/fake-stripe.mjs`, `scripts/dev-server.mjs`, tests, `docs/dev/booking-agreement.md`, `docs/dev/bpp-enquiry-draft.md`, `docs/decisions.md`, `DESIGN_RULES.md`, `docs/dev/brand-snags-3.md`.
+- Tests: db 132, e2e 67, payments 17, agreement 9.
+
 ## 2026-12-01: Talent sign-up says "I'm a professional" (D21)
 - Talent: the welcome screen button and the account-type switch read "I'm a professional" instead of "I'm talent", and the sign-up button reads "Create professional account". The 18+ lines on the welcome screen, the sign-up form and the ID check say "professionals", and so does the Membership panel. Decision (Luke, 2026-11-30, people word: role names first, "professionals" as the umbrella word).
 - Brand screens and the admin site keep "talent". No "crew" anywhere. Copy only: no database names or code identifiers changed.

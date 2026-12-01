@@ -51,7 +51,7 @@ Screen key used below (all iOS, open on Mobbin):
 
 **Current app** (`src/style.css` lines 486-496, `src/main.js` line 28, `src/state.js` lines 15-19)
 - Phone tab bar is **text only**: icons are hidden (`.botnav button svg{display:none}`), labels are uppercase at 10.5px, active tab marked by a 4px black dot. All five apps show an icon (rule 1.3).
-- Brand and talent each have **6 destinations**, so the phone bar shows 4 plus a "More" button (rule 1.1).
+- Brands have **4 tabs** (Board, Bookings, Shortlist, Account) since brand snag list 3 (2026-12-01): briefs and group bookings sit inside Bookings and messages sit on each booking. Talent still have 6 destinations, so their phone bar shows 4 plus a "More" button (rule 1.1).
 
 ## 2. Safe areas and touch targets
 

@@ -41,7 +41,7 @@ export function workByRole(t, rules = {}) {
 }
 
 export function thumb(p, isBrand) {
-  if (isBrand) return `<div class="logo-sq" aria-hidden="true">${esc(initials(p?.name))}</div>`;
+  if (isBrand) { const lg = photoUrl(p?.logo); return `<div class="logo-sq" style="${lg ? `background-image:url('${lg}')` : ''}" aria-hidden="true">${lg ? '' : esc(initials(p?.name))}</div>`; }
   const ph = photoUrl(p?.photo);
   return `<div class="thumb" style="${ph ? `background-image:url('${ph}')` : ''}" aria-hidden="true">${ph ? '' : esc(initials(p?.name))}</div>`;
 }

@@ -8,8 +8,9 @@
 //             (Fiverr custom offer card, eBay "sent an offer", Airbnb "Requested" card)
 //   change    a creative can ask for a change; the brand updates the offer or keeps it
 //             (Vinted Accept / Decline / Offer your price, Peerspace "sent you an offer" after a request)
-//   pay bar   one sticky bar when deposits are due, opening one checkout for the whole shoot
-//             (Airbnb "Complete Booking" under the composer)
+//   pay bar   one sticky bar when deposits are due, opening one checkout for the whole group booking
+//             (Airbnb "Complete Booking" under the composer). Snag list 3: one card payment for every
+//             deposit due; each person's balance and any problem are still settled on their own.
 //   checkout  every deposit due, what's due later, when cancelling costs what, what protects the brand
 //             (Peerspace checkout with cancellation row, Agoda "How much will it cost to cancel?",
 //              Navan change and cancellation timeline, Artsy "Your purchase is protected",
@@ -17,8 +18,7 @@
 //
 // Rules kept: only brands make or change offers. A creative can ask for a change to an offer they
 // haven't answered, which the brand answers; nothing here lets talent apply, pitch or price a job
-// on their own. Payments are unchanged: each deposit is still its own Stripe payment through the
-// existing pay_deposit step, run one after another from the shoot checkout.
+// on their own.
 import { S, A, F, go } from '../state.js';
 import { rpc, action, photoUrl } from '../api.js';
 import { $, esc, gbp, pounds, pct, dMed, dLong, ago, today, toast, openLayer, closeLayer, refreshTop, topLayer, confirmDialog, formData, first, plural, busy, dRange, dRangeLong, andList, cancelWindow } from '../ui.js';
@@ -124,7 +124,7 @@ function shootLayer(s, who) {
   const canMsg = who === 'all' ? s.people.some(LIVE) : p && !['declined', 'withdrawn'].includes(p.status);
   return {
     kind: 'sheet', cls: 'shootthread', shoot: s.id, who, label: s.title,
-    head: `<div class="grow st-hd"><b class="st-ttl">${esc(s.title)}</b><span class="xs g">${dRange(s.shoot_date, s.days)}${callTxt(s) ? ' · ' + esc(callTxt(s)) : ''}</span></div>`,
+    head: `<div class="grow st-hd"><b class="st-ttl">${esc(s.title)}</b><span class="xs g">Group booking · ${dRange(s.shoot_date, s.days)}${callTxt(s) ? ' · ' + esc(callTxt(s)) : ''}</span></div>`,
     body: `${hasDay(s) ? `<button type="button" class="sdlink" data-a="shootday" data-id="${s.id}"><span class="grow"><b>Shoot day</b><span class="xs g">Call times, directions, group chat and sign-off</span></span><span aria-hidden="true">›</span></button>` : ''}
       ${briefCard(s)}
       <nav class="speople" aria-label="Who you're talking to">
@@ -201,29 +201,33 @@ F['f-shootedit'] = async (form) => {
   await openShoot(form.dataset.id, topLayer()?.who || 'all');
 };
 
-// ---------------------------------------------------------------- one checkout for the shoot
-// Built on the existing per-booking deposit: each deposit is still its own Stripe Checkout, run one
-// after another from here. A single combined payment needs new payment work (docs/dev/shoot-thread.md).
-const PAYKEY = 'embr.shootpay';
-function checkoutLayer(s, round = 0) {
+// ---------------------------------------------------------------- one checkout for the group booking
+// Brand snag list 3 (Luke, 2026-12-01): every deposit due is paid in ONE card payment (pay_shoot_deposit),
+// and each person's balance is still charged at their own sign-off, so one person's problem (a no-show,
+// arriving late) never holds up anyone else. Checkout layout: Peerspace / Airbnb pay screen with a
+// cancellation timeline, as before (docs/dev/shoot-thread.md, docs/dev/brand-snags-3.md).
+function checkoutLayer(s) {
   const d = due(s);
   const waiting = s.people.filter((p) => p.status === 'offer');
-  const paid = s.people.filter((p) => ['confirmed', 'wrapped', 'completed'].includes(p.status));
+  const paid = s.people.filter((p) => ['confirmed', 'wrapped', 'completed', 'disputed'].includes(p.status));
   const dueP = d.reduce((n, p) => n + p.deposit_p, 0);
   const later = d.reduce((n, p) => n + p.balance_p, 0);
   const freeUntil = (d[0] || paid[0] || s.people[0])?.free_cancel_until;
   const row = (p, right, sub) => `<div class="ck-row">${thumb(p.talent)}<div class="grow"><div class="oc-nm">${esc(p.talent.name)}</div><div class="xs g">${esc(p.role || '')}${sub ? ' · ' + sub : ''}</div></div>${right}</div>`;
   return {
     kind: 'sheet', cls: 'scheck', checkout: s.id, label: 'Pay for ' + s.title,
-    head: `<div class="grow st-hd"><b class="st-ttl">Pay for ${esc(s.title)}</b><span class="xs g">${dRange(s.shoot_date, s.days)}${s.location ? ' · ' + esc(s.location) : ''}</span></div>`,
-    body: `${round ? `<div class="callout ok-c mb16">${plural(round, 'deposit')} paid. ${d.length ? `${plural(d.length, 'more')} to go.` : 'All done.'}</div>` : ''}
-      <h3 class="rsec" style="margin-top:0">Due now</h3>
+    head: `<div class="grow st-hd"><b class="st-ttl">Pay for ${esc(s.title)}</b><span class="xs g">Group booking · ${dRange(s.shoot_date, s.days)}${s.location ? ' · ' + esc(s.location) : ''}</span></div>`,
+    body: `<h3 class="rsec" style="margin-top:0">Due now</h3>
       ${d.length ? d.map((p) => row(p, `<b class="money">${gbp(p.deposit_p)}</b>`, '50% deposit')).join('') : '<p class="s g">Nothing is due right now.</p>'}
       ${paid.length ? `<h3 class="rsec">Paid</h3>${paid.map((p) => row(p, '<span class="st ok">Deposit paid</span>', '')).join('')}` : ''}
-      ${waiting.length ? `<h3 class="rsec">Waiting to accept</h3>${waiting.map((p) => row(p, `<span class="s g">${gbp(p.deposit_p)}</span>`, 'pay only if they accept')).join('')}` : ''}
+      ${waiting.length ? `<h3 class="rsec">Waiting to accept</h3>${waiting.map((p) => row(p, `<span class="s g">${gbp(p.deposit_p)}</span>`, 'pay only if they accept')).join('')}
+        ${d.length ? `<p class="xs g mt8">You can pay for everyone who has said yes now, or wait and pay for the whole group together.</p>` : ''}` : ''}
       ${d.length ? `<div class="panel tint mt24"><div class="ledger">
-        <div class="r t" style="border:0;margin:0;padding-top:0"><span>Total due now</span><span>${gbp(dueP)}</span></div>
-        <div class="r sub"><span>Balances at sign-off<span class="when">Charged to the same card after each person's shoot is signed off</span></span><span>${gbp(later)}</span></div></div></div>` : ''}
+        <div class="r t" style="border:0;margin:0;padding-top:0"><span>One payment now</span><span>${gbp(dueP)}</span></div>
+        <div class="r sub"><span>Balances, person by person<span class="when">Each one is charged to the same card when you sign off that person after the shoot</span></span><span>${gbp(later)}</span></div></div></div>` : ''}
+
+      <h3 class="rsec">Each person is settled on their own</h3>
+      <p class="s g">You pay the deposits together, but every booking stays separate. If someone doesn't turn up, is very late or isn't as their profile shows, report a problem on their booking. Only their money is held while Embr looks into it. Everyone else is signed off and paid as normal.</p>
 
       <h3 class="rsec">If plans change</h3>
       <ol class="cxl" aria-label="Cancellation timeline">
@@ -234,19 +238,18 @@ function checkoutLayer(s, round = 0) {
 
       <h3 class="rsec">What protects you</h3>
       <ul class="prot">
-        <li><b>Held, not paid out.</b> <span class="g">Stripe holds each deposit until that booking is signed off.</span></li>
-        <li><b>Sign off when it's done.</b> <span class="g">After the shoot you have ${s.auto_signoff_hours} hours to sign off or report a problem. If you report one, nothing is paid out until Embr has heard from both sides.</span></li>
+        <li><b>Held, not paid out.</b> <span class="g">Stripe holds each deposit until that person's booking is signed off.</span></li>
+        <li><b>Sign off when it's done.</b> <span class="g">After the shoot you have ${s.auto_signoff_hours} hours to sign off or report a problem for each person. If you report one, nothing is paid out to them until Embr has heard from both sides.</span></li>
         <li><b>One agreement per person.</b> <span class="g">Each creative accepted the same Embr booking agreement you agreed to. <button type="button" class="link" data-a="agreement" data-id="${(d[0] || paid[0] || s.people[0]).id}">Read it</button></span></li></ul>
-      <p class="xs draftnote mt16">${DRAFT}</p>
-      ${d.length > 1 ? `<p class="xs g mt12">Each deposit is its own card payment for now, so Stripe opens ${d.length} times in a row. Your card is saved after the first.</p>` : ''}`,
-    foot: d.length ? `<div class="grow rfoot"><b class="money">${gbp(dueP)}</b><span class="xs g">${plural(d.length, 'deposit')} · balances at sign-off</span></div>
-      <button class="btn primary" data-a="shoot-pay-go" data-id="${s.id}" data-booking="${d[0].id}">${d.length > 1 ? `Pay ${esc(first(d[0].talent.name))}'s deposit first` : `Pay ${gbp(dueP)}`}</button>`
-      : `<span class="grow"></span><button class="btn ink" data-a="shoot" data-id="${s.id}">Back to the shoot</button>`,
+      <p class="xs draftnote mt16">${DRAFT}</p>`,
+    foot: d.length ? `<div class="grow rfoot"><b class="money">${gbp(dueP)}</b><span class="xs g">${d.length === 1 ? '1 deposit' : `${d.length} deposits in one payment`} · balances at each sign-off</span></div>
+      <button class="btn primary" data-a="shoot-pay-go" data-id="${s.id}">Pay ${gbp(dueP)}</button>`
+      : `<span class="grow"></span><button class="btn ink" data-a="shoot" data-id="${s.id}">Back to the group booking</button>`,
   };
 }
-export async function openCheckout(id, round = 0) {
+export async function openCheckout(id) {
   const s = await rpc('shoot_detail', { p_id: id });
-  const layer = checkoutLayer(s, round);
+  const layer = checkoutLayer(s);
   if (topLayer()?.checkout === id) refreshTop(layer); else openLayer(layer);
   return s;
 }
@@ -254,36 +257,37 @@ A['shoot-pay'] = (el) => openCheckout(el.dataset.id);
 A['shoot-pay-go'] = async (el) => {
   busy(el, true, 'Opening Stripe…');
   try {
-    const prev = (() => { try { return JSON.parse(sessionStorage.getItem(PAYKEY) || 'null'); } catch { return null; } })();
-    try { sessionStorage.setItem(PAYKEY, JSON.stringify({ id: el.dataset.id, booking: el.dataset.booking, round: prev?.id === el.dataset.id ? prev.round : 0 })); } catch { /* the checkout still works, it just won't reopen after Stripe */ }
-    const r = await action('pay_deposit', { booking_id: el.dataset.booking });
+    const r = await action('pay_shoot_deposit', { shoot_id: el.dataset.id });
     location.href = r.url;
   } catch (e) { busy(el, false); throw e; }
 };
-// back from Stripe on a booking: if it was paid from a shoot checkout, carry on with the next deposit
-export async function continueShootPay(bookingId) {
-  let st = null;
-  try { st = JSON.parse(sessionStorage.getItem(PAYKEY) || 'null'); } catch { /* none */ }
-  if (!st?.id || st.booking !== bookingId) return false;
-  const round = (st.round || 0) + 1;
-  closeLayer();
-  const s = await openCheckout(st.id, round);
-  if (due(s).length) { try { sessionStorage.setItem(PAYKEY, JSON.stringify({ id: st.id, round })); } catch { /* fine */ } }
-  else { try { sessionStorage.removeItem(PAYKEY); } catch { /* fine */ } toast('Every deposit is paid. Those bookings are confirmed.', 5000); }
-  return true;
+// back from Stripe (/bookings?group=ID&paid=deposit): the webhook may take a few seconds
+export async function afterGroupPay(id) {
+  history.replaceState({}, '', location.pathname);
+  for (let i = 0; i < 10; i++) {
+    const s = await rpc('shoot_detail', { p_id: id });
+    if (!due(s).length) { toast('Deposits paid. Those bookings are confirmed.', 5000); return openShoot(id); }
+    if (i === 0) toast('Payment received. Confirming with Stripe…', 6000);
+    await new Promise((ok) => setTimeout(ok, 1500));
+  }
+  toast('Stripe is still confirming the payment. It will show here shortly.');
+  return openShoot(id);
 }
 
-// ---------------------------------------------------------------- brand Bookings: shoots first
-export async function shootsSection(title = 'Shoots') {
-  const list = await rpc('my_shoots').catch(() => []);
-  if (!list.length) return '';
-  return `<h2 class="sec mt32">${title}</h2><div class="list">${list.map((s) => {
-    const live = s.people.filter(LIVE);
-    const tag = s.to_pay ? `<span class="st act">Pay ${plural(s.to_pay, 'deposit')}</span>` : s.changes ? `<span class="st act">${plural(s.changes, 'change')} asked</span>` : s.unread ? '<span class="st act">New message</span>' : `<span class="st wait">${live.filter((p) => p.status !== 'offer').length} of ${live.length} accepted</span>`;
-    return `<button class="item" data-a="${hasDay(s) ? 'shootday' : 'shoot'}" data-id="${s.id}"><span class="pc-stack sh-faces" aria-hidden="true">${s.people.slice(0, 3).map((p) => thumb(p)).join('')}</span>
-      <div class="grow"><div class="ttl">${esc(s.title)}</div><div class="meta"><span>${dRange(s.shoot_date, s.days)}</span><span>${people(s.people.length)}</span>${s.location ? `<span>${esc(s.location)}</span>` : ''}</div></div>
+// ---------------------------------------------------------------- brand Bookings: one row per group booking
+const ACTIVE = ['offer', 'accepted', 'confirmed', 'wrapped', 'disputed'];
+export const groupIsPast = (s) => !s.people.some((p) => ACTIVE.includes(p.status));
+export const groupNeedsYou = (s) => !!(s.to_pay || s.changes || s.people.some((p) => p.status === 'wrapped'));
+export function groupRow(s) {
+  const live = s.people.filter(LIVE);
+  const wrapped = s.people.filter((p) => p.status === 'wrapped').length;
+  const done = live.length && live.every((p) => p.status === 'completed');
+  const tag = s.to_pay ? `<span class="st act">Pay ${s.to_pay === 1 ? 'deposit' : s.to_pay + ' deposits'}</span>` : s.changes ? `<span class="st act">${plural(s.changes, 'change')} asked</span>`
+    : wrapped ? `<span class="st act">Sign off ${wrapped === 1 ? '1 person' : wrapped + ' people'}</span>` : s.unread ? '<span class="st act">New message</span>'
+    : done ? '<span class="st ok">Completed</span>' : !live.length ? '<span class="st off">Cancelled</span>' : `<span class="st wait">${live.filter((p) => p.status !== 'offer').length} of ${live.length} accepted</span>`;
+  return `<button class="item" data-a="${hasDay(s) ? 'shootday' : 'shoot'}" data-id="${s.id}"><span class="pc-stack sh-faces" aria-hidden="true">${s.people.slice(0, 3).map((p) => thumb(p)).join('')}</span>
+      <div class="grow"><div class="ttl">${esc(s.title)}</div><div class="meta"><span>Group · ${people(s.people.length)}</span><span>${dRange(s.shoot_date, s.days)}</span>${s.location ? `<span>${esc(s.location)}</span>` : ''}</div></div>
       <div class="amt">${tag}</div></button>`;
-  }).join('')}</div>`;
 }
 
 // ---------------------------------------------------------------- the creative's side, on their booking
