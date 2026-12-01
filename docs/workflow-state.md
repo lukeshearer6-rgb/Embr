@@ -27,14 +27,13 @@ Get the pilot online in Stripe test mode, run five full test bookings, then open
 | B9 | Answer the open items in the legal drafts (docs/legal/): data retention periods, the support contact address and reply time, whether the photo bucket stays public, how accounts get deleted, what brands may do with a talent's phone number, and whether the ICO fee is deferred with incorporation | Legal and privacy choices are Luke's, then BPP reviews |
 | B2 | Create Supabase, Stripe (test mode), Resend and Cloudflare accounts (docs/builds/SETUP.md). Supabase signed up 2026-11-24; Stripe CLI installed on Luke's Mac (~/Documents/EMBR/tools/stripe-cli), login pending | Only Luke can sign up and hold the passwords |
 | D6 | Add the talent agency-status declaration to the BPP review (docs/dev/agency-declaration.md, draft wording live in the test app only) | Legal wording needs the solicitor before real talent sign up |
-| D8 | Shoot Thread (PR held for the final UI round): offers rule decided 2026-11-30 (see D22). Still open: whether to build a true single shoot payment, and approval of the draft cancellation and protection wording on the shoot checkout (docs/dev/shoot-thread.md) | Live-money design and legal wording are Luke's calls |
 | D16 | Add booking agreement v2 (plain-English usage, typed-name signing; docs/dev/booking-agreement.md, 13 questions) to the BPP review, and call the next final round when ready (PR held) | Legal wording and shipping are Luke's calls |
 | D18 | Add booking agreement v3 question 14 (48-hour cancellation, docs/dev/booking-agreement.md) to the BPP review | Legal wording is Luke's call |
 | R7 | Book now, pay later: Luke chose to approach Billie (2026-11-29). Review docs/research/r7b-billie.md, approve or edit the Billie enquiry draft (in the project thread) and send it yourself via Billie's "Book a demo" form. Fee payer decided 2026-11-30: brands pay a pay-later charge (r7b option B). Hokodo has closed, so it is off the shortlist | Contacting Billie and fee choices are Luke's calls |
 | M2 | Review the invite drafts (marketing/posts/invites-draft.md) against positioning pack v3 (brand hook, 10% flat fee, founding-brand first booking with no Embr fee), then send them yourself | Sending is Luke's to do |
 | R8 | (Answered 2026-11-30: availability checks only, D19) Decide how much of the live briefs talent see (docs/research/r8-talent-brief-visibility.md): keep as is, free anonymised Demand view with no apply (recommended), or a full job board | Agency position and talent-facing product are Luke's calls; specialist opinion still needed before talent pay |
 | M3 | OK the remaining [LUKE OK] lines in the landing draft (deposit, sign-off, payment and cost FAQ); fee lines approved 2026-12-01 | Public copy is Luke's call |
-| D4 | Send the enquiry to BPP's free online business clinic (draft: docs/dev/bpp-enquiry-draft.md; add the shoot-thread offers rule from 2026-11-30, where talent may counter below their advertised day rate; form linked in docs/research/r3-agreement-review-shortlist.md) | Contacting BPP is Luke's to do |
+| D4 | Send the enquiry to BPP's free online business clinic (draft: docs/dev/bpp-enquiry-draft.md; add the shoot-thread offers rule from 2026-11-30, the shoot checkout wording and whether one combined shoot payment is fine (Luke, 2026-12-01), where talent may counter below their advertised day rate; form linked in docs/research/r3-agreement-review-shortlist.md) | Contacting BPP is Luke's to do |
 
 ## Backlog
 
@@ -102,7 +101,7 @@ Get the pilot online in Stripe test mode, run five full test bookings, then open
 
 ## Session log
 
-- 2026-12-01 orchestrator: Luke approved the landing draft fee lines (card 6); deposit and payment lines still marked.
+- 2026-12-01 orchestrator: Luke approved the landing draft fee lines (card 6); deposit and payment lines still marked. Shoot payment and checkout wording deferred to BPP (card 7; D8 closed, added to D4).
 - 2026-12-01 daily run: D21 app copy (talent sign-up says "I'm a professional"; db 129, e2e 65 pass) and M6 marketing drafts updated to the people word; "free" removed from the pack.
 - 2026-11-30 orchestrator: Luke set the shoot-thread offers rule (no change request at or above the advertised day rate, custom offer below it); D22 added, flagged for BPP.
 - 2026-11-30 orchestrator: morning brief cards answered: fee push approved (handed to the fee thread), talent view-count line approved (D7 closed); "free" kept out of copy and talent may share their booking page (M5 closed); people word set to role names first (R10 closed, M6 and D21 added).
