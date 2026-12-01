@@ -36,10 +36,10 @@ The agreement, the deposit and the usage sit in one place, and you see the fee b
 
 - **Embr ranks. You choose.** Up to three options per spot, ranked by you.
 - **Booked properly.** A written agreement on every booking. *[LUKE OK: money and terms claim, see notes 6 and 7]*
-- **One fee, shown before you book.** *[LUKE OK: fee wording]*
-- **Book today. Pay in 30 days. A pay-later charge applies.** *[LUKE OK: pay-later line, gated. The charge and its amount are shown before you choose it. Do not publish until pay later is built and the charge is set.]*
+- **One fee, shown before you book.** *[Approved: Luke, 2026-12-01, card 6]*
+- **Book today. Pay in 30 days. A pay-later charge applies.** *[Approved: Luke, 2026-12-01, card 6. Still gated: The charge and its amount are shown before you choose it. Do not publish until pay later is built and the charge is set.]*
 
-**Founding brands in Manchester:** No Embr fee on your first booking, for founding pilot brands. *[LUKE OK: founding offer, gated. Needs the app change in D20 and an end date.]*
+**Founding brands in Manchester:** No Embr fee on your first booking, for founding pilot brands. *[Approved: Luke, 2026-12-01, card 6. Still gated: needs the app change in D20 and an end date.]*
 
 **Button:** Request an invite
 
@@ -140,7 +140,7 @@ Brands pay one Embr fee on top of the talent's fee, and you see it before you bo
 No. Brands search the board and send offers. Professionals keep their profile and calendar up to date, and answer when a brand asks about a date.
 
 *(Optional seventh item, once pay later is built and approved:)*
-**Can brands pay later?** *[LUKE OK: pay-later line, gated]* Yes. Book today and pay in 30 days. A pay-later charge applies, and you see it before you choose it.
+**Can brands pay later?** *[Approved: Luke, 2026-12-01, card 6. Still gated until pay later is built]* Yes. Book today and pay in 30 days. A pay-later charge applies, and you see it before you choose it.
 
 ---
 
