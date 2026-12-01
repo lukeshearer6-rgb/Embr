@@ -105,6 +105,9 @@ try {
   await amara.goto(`${BASE}/`);
   await amara.waitForSelector('text=Unsigned, not unseen.');
   await shot(amara, '02-welcome-phone');
+  await amara.waitForSelector('.choice:has-text("I\'m a professional")');
+  assert.equal(await amara.locator('text=/I\'m talent|crew/i').count(), 0);
+  ok('the welcome screen says "I\'m a professional" for talent sign-up, never "talent" or "crew" (Luke, 2026-11-30)');
   await amara.goto(`${BASE}/join?invite=${tCode}&as=talent`);
   await signIn(amara, 'amara@test.com');
   await amara.waitForSelector('#f-onboard[data-role=talent]');
