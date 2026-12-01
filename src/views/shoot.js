@@ -89,7 +89,7 @@ function changeCard(c, p, s, viewer = 'brand') {
     ${what}${c.note ? `<p class="s chg-note">“${esc(c.note)}”</p>` : ''}
     ${open && viewer === 'brand' ? `<div class="chg-acts"><button type="button" class="btn sm quiet" data-a="change-answer" data-id="${c.id}" data-yes="0" data-shoot="${s.id}">Keep my offer</button>
         <button type="button" class="btn sm ink" data-a="change-answer" data-id="${c.id}" data-yes="1" data-shoot="${s.id}" data-booking="${p.id}" data-rate="${c.day_rate || ''}">${c.day_rate ? `Update to ${pounds(c.day_rate)}` : 'Agree'}</button></div>
-      <p class="xs g mt8">Only you can change the offer. ${nm} then accepts or declines it as usual.</p>`
+      `
       : `<div class="s chg-done">${open ? 'Waiting for the brand to answer. You can still accept or decline the offer as it is.' : done}</div>`}
   </article>`;
 }
@@ -105,7 +105,7 @@ function personThread(p, s) {
 
 function everyone(s) {
   const lv = s.people.filter(LIVE);
-  return `<p class="s g mb12">${lv.length ? `A message here goes to all ${people(lv.length)} on this shoot, into each person's own chat. Nobody sees anyone else's offer.` : 'No one is booked on this shoot right now.'}</p>
+  return `<p class="s g mb12">${lv.length ? `Messages go to all ${people(lv.length)}, each in their own chat.` : 'No one is booked on this shoot right now.'}</p>
     <div class="sall">${s.people.map((p) => offerCard(p, s, { compact: true })).join('')}</div>`;
 }
 

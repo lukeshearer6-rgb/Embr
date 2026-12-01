@@ -1217,6 +1217,34 @@ try {
     await toastHas(amara, /Saved/);
     assert.equal((await sql(`select gender from talents where name = 'Amara Okafor'`))[0].gender, 'woman');
     ok('talent can add an optional gender on their profile');
+
+    // first-time tips (docs/dev/first-time-tips.md): shown once, gone for good after "Got it", on every device
+    await amara.goto(`${BASE}/invite`);
+    await amara.waitForSelector('.tip[data-tip=talent-links]');
+    assert.ok((await amara.locator('.tip[data-tip=talent-links] .tip-ok').boundingBox()).height >= 48, 'Got it is at least 48px tall');
+    await shot(amara, '37-first-time-tip');
+    await amara.click('.tip[data-tip=talent-links] .tip-ok');
+    assert.equal(await amara.locator('.tip[data-tip=talent-links]').count(), 0);
+    await amara.waitForTimeout(800); // the save to the sign-in is batched
+    await amara.reload();
+    await amara.waitForSelector('h1:has-text("Booking links")');
+    assert.equal(await amara.locator('.tip[data-tip=talent-links]').count(), 0);
+    const otherPhone = await person('amara-phone', true);
+    await otherPhone.goto(`${BASE}/signin`);
+    await signIn(otherPhone, 'amara@test.com');
+    await otherPhone.waitForSelector('.botnav');
+    await otherPhone.goto(`${BASE}/invite`);
+    await otherPhone.waitForSelector('h1:has-text("Booking links")');
+    assert.equal(await otherPhone.locator('.tip[data-tip=talent-links]').count(), 0);
+    ok('a first-time tip shows once, and "Got it" hides it for good, on this phone and on another device');
+    // usage guidance stays one tap away
+    await otherPhone.click('button[data-a=linknew]');
+    await otherPhone.click('#f-link [data-a=info][data-info=usage]');
+    await otherPhone.waitForSelector('.info-sheet h2:has-text("How usage works")');
+    assert.match(await otherPhone.textContent('.info-sheet'), /on top of the day rate/);
+    await shot(otherPhone, '38-usage-info-sheet-phone');
+    ok('the usage "i" button opens a plain-English "How usage works" sheet');
+    await otherPhone.close();
   }
 
   if (errors.length) { console.log('\nBrowser errors:\n' + errors.join('\n')); throw new Error(errors.length + ' browser errors'); }

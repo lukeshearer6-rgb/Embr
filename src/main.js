@@ -13,6 +13,7 @@ A['pick-role'] = (el) => {
   form?.dispatchEvent(new Event('roles-changed', { bubbles: true }));
 };
 A['spec-chip'] = (el) => el.setAttribute('aria-pressed', el.getAttribute('aria-pressed') !== 'true');
+import './tips.js';
 import './views/auth.js';
 import './views/brand.js';
 import './views/booking.js';

@@ -20,6 +20,7 @@ import { $, esc, gbp, pounds, pct, dMed, dRange, andList, today, addDays, opts, 
 import { usagePicker, readUsage, usageOk, skillPicker, readSkills } from './contract.js';
 import { ICON, RICON } from '../icons.js';
 import { pkgOf, pkgNote, hoursTxt } from './rates.js';
+import { tip, infoBtn } from '../tips.js';
 
 // ---------------------------------------------------------------- storage (a draft on this device)
 const key = () => `embr.roster.${S.me?.id || 'anon'}`;
@@ -101,7 +102,7 @@ A['add-shoot'] = async (el) => {
     body: `${rosters ? `<h3 class="s g mb8">Your group bookings</h3>${rosters}` : ''}
       ${briefs.length ? `<h3 class="s g mb8${rosters ? ' mt24' : ''}">Start from a brief</h3>${briefs.map((b) => row(`data-brief="${b.id}"`, esc(b.title), `${dMed(b.shoot_date)} · ${esc((b.roles?.length ? b.roles.map((r) => r.category) : [b.category]).join(', '))}`)).join('')}` : ''}
       ${row('', 'A new group booking', 'Set the date and place next')}
-      <p class="xs g mt16">Group everyone for one shoot, then send their offers together. Each person accepts or declines their own offer. You pay their deposits in one payment, and each person is signed off and paid on their own.</p>`,
+      ${tip('brand-group-booking', 'Group bookings', 'Book everyone for one shoot and send their offers together. You pay the deposits in one go; each person is signed off and paid on their own.')}`,
   });
 };
 A['shoot-pick'] = async (el) => {
@@ -235,12 +236,11 @@ function rosterLayer(s) {
       ${miss.length && s.crew.length ? `<div class="rmiss" aria-label="Roles not in this shoot yet">${miss.map((m) => `<button type="button" class="rneed" data-a="roster-find" data-role="${esc(m)}" data-shoot="${s.id}">${RICON[m] || ICON.plus}<span class="grow"><b>Need ${aRole(m)}?</b><span class="s g">See who's free ${s.date ? 'on ' + dMed(s.date) : ''}</span></span><span aria-hidden="true">›</span></button>`).join('')}</div>` : ''}
       ${s.crew.length ? `<button type="button" class="btn sm mt12" data-a="roster-find" data-role="" data-shoot="${s.id}">${ICON.plus}Add someone else</button>` : ''}
 
-      <h3 class="rsec">Where you'll use the photos</h3>
-      <p class="s g mb8">Everyone in the shoot gets the same usage, written out in plain English before they sign. Each person's usage fee is set under their name, separate from their day rate.</p>
+      <h3 class="rsec">Where you'll use the photos ${infoBtn('usage')}</h3>
+      <p class="s g mb8">The same for everyone. Usage fees are set under each name.</p>
       ${usagePicker(s.usage_terms || s.usage_where, { who: 'brand', hours: s.day_hours || '' })}
       <label class="field mt16">What you'll ask them to do <span class="hint">Nothing outside this can be asked on the day.</span><textarea class="in" name="content_agreed" rows="2" data-input="roster-field">${esc(s.content_agreed)}</textarea></label>
       <h3 class="rsec">Shoot brief</h3>
-      <p class="s g mb8">Everyone gets the same brief with their offer, pinned at the top of the group booking.</p>
       ${moodEditor(s.mood || [], 'roster-mood', s.id)}
       <label class="field mt16">Moodboard link <span class="hint">Pinterest, Drive or similar, optional</span><input class="in" name="board_link" type="url" placeholder="https://" value="${esc(s.board_link || '')}" data-input="roster-field"></label>
       <label class="field mt16">Notes for everyone <span class="hint">The look, what to bring</span><textarea class="in" name="notes" rows="2" data-input="roster-field">${esc(s.notes)}</textarea></label>

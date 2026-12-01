@@ -56,6 +56,7 @@ function verify(tok) {
   return c.exp * 1000 > Date.now() ? c : null;
 }
 const refresh = new Map();
+const meta = new Map();
 async function session(email) {
   let r = await db.query('select id, email, created_at from auth.users where email = $1', [email]);
   if (!r.rows.length) r = await db.query('insert into auth.users (email) values ($1) returning id, email, created_at', [email]);
@@ -64,7 +65,7 @@ async function session(email) {
   const access = sign({ sub: u.id, email: u.email, role: 'authenticated', aud: 'authenticated', exp, iat: exp - 3600, session_id: crypto.randomUUID() });
   const rt = crypto.randomBytes(16).toString('hex');
   refresh.set(rt, email);
-  const user = { id: u.id, aud: 'authenticated', role: 'authenticated', email: u.email, email_confirmed_at: u.created_at, created_at: u.created_at, updated_at: u.created_at, app_metadata: { provider: 'email' }, user_metadata: {}, identities: [] };
+  const user = { id: u.id, aud: 'authenticated', role: 'authenticated', email: u.email, email_confirmed_at: u.created_at, created_at: u.created_at, updated_at: u.created_at, app_metadata: { provider: 'email' }, user_metadata: meta.get(u.email) || {}, identities: [] };
   return { access_token: access, token_type: 'bearer', expires_in: 3600, expires_at: exp, refresh_token: rt, user };
 }
 
@@ -140,7 +141,12 @@ async function route(req, res) {
     if (!email) return send(res, 400, { error: 'invalid_grant', error_description: 'Invalid Refresh Token' });
     return send(res, 200, await session(email));
   }
-  if (p === '/auth/v1/user') { if (!claims) return send(res, 401, { msg: 'invalid JWT' }); return send(res, 200, (await session(claims.email)).user); }
+  if (p === '/auth/v1/user') {
+    if (!claims) return send(res, 401, { msg: 'invalid JWT' });
+    // user metadata (first-time tips seen) is kept in memory for the life of the server, like Supabase keeps it on the sign-in
+    if (req.method === 'PUT') { const b = JSON.parse((await readBody(req)).toString() || '{}'); meta.set(claims.email, { ...(meta.get(claims.email) || {}), ...(b.data || {}) }); }
+    return send(res, 200, (await session(claims.email)).user);
+  }
   if (p === '/auth/v1/logout') return send(res, 204, '');
 
   // ---- database

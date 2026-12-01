@@ -21,6 +21,7 @@ import { usagePicker, readUsage, usageOk } from './contract.js';
 import { ICON } from '../icons.js';
 import { comp, bookingItem } from './common.js';
 import { rosterForBrief } from './roster.js';
+import { tip, infoBtn } from '../tips.js';
 
 const V = VIEWS.brand;
 const ON_CAMERA = ['Model', 'Actor', 'UGC creator', 'Content creator'];
@@ -38,7 +39,7 @@ const rolesSummary = (j) => (j.roles?.length ? j.roles : [{ category: j.category
 // ---------------------------------------------------------------- the briefs list (Bookings, "Briefs")
 export async function briefsList() {
   const list = await rpc('my_briefs');
-  return `<div class="row between top-al wrap mb16"><p class="g measure grow">Post a brief and Embr ranks the talent who fit each role. You choose who to option and who gets an offer. Talent can't apply, so you only deal with people you pick.</p><button class="btn sm" data-a="postjob">${ICON.plus}Post a brief</button></div>
+  return `${tip('brand-briefs', 'How briefs work', 'Post a brief and Embr ranks who fits each role. You pick who to option and who gets an offer. Talent can\'t apply.')}<div class="row between top-al wrap mb16"><span class="grow"></span><button class="btn sm" data-a="postjob">${ICON.plus}Post a brief</button></div>
   ${list.length ? `<div class="list" style="border:0">${list.map((j) => {
     const r0 = j.roles?.[0];
     return `<button class="job" data-a="job" data-id="${j.id}"><div class="ttl">${esc(j.title)}${j.status === 'closed' ? '<span class="tag-f" style="color:var(--mist)">Closed</span>' : ''}${j.needs_you ? '<span class="st act" style="margin-left:8px">Needs you</span>' : ''}</div><div class="rate">${r0 ? rangeTxt(r0) : pounds(j.day_rate)}</div>
@@ -60,10 +61,10 @@ function roleCard(r, i, mo, n) {
         <label class="money-in"><span>£</span><input class="in" type="number" inputmode="numeric" name="rate_min" min="5" step="5" required value="${r.rate_min ?? 200}" aria-label="Day rate from"></label>
         <span class="g" aria-hidden="true">to</span>
         <label class="money-in"><span>£</span><input class="in" type="number" inputmode="numeric" name="rate_max" min="5" step="5" required value="${r.rate_max ?? 300}" aria-label="Day rate to"></label></div>
-        <span class="hint">For their time (the basic studio fee). A range shows you everyone who charges within it.</span></div>
-      <label class="field span">Usage fee per person, £ <span class="hint">Separate from the day rate: what you pay to use the photos. £0 if none.</span><input class="in" type="number" inputmode="numeric" name="usage_fee" min="0" step="5" value="${r.usage_fee ?? (ON_CAMERA.includes(r.category || 'Model') ? 0 : 0)}"></label>
+        <span class="hint">For their time on the shoot</span></div>
+      <label class="field span">Usage fee per person, £ <span class="hint">On top of the day rate. £0 if none.</span><input class="in" type="number" inputmode="numeric" name="usage_fee" min="0" step="5" value="${r.usage_fee ?? (ON_CAMERA.includes(r.category || 'Model') ? 0 : 0)}"></label>
       <label class="field">Travel${sel('travel', TRAVEL, r.travel || 'local')}</label>
-      <label class="field">Casting${sel('gender', CASTS, r.gender || 'any')}<span class="hint">Optional. Only pick one when the look of the role needs it, for example womenswear.</span></label>
+      <label class="field">Casting${sel('gender', CASTS, r.gender || 'any')}<span class="hint">Only when the look of the role needs it</span></label>
       <div class="span" data-rspecs>${(r.category || CATS[0]) === 'Model' ? specsFields(mo, r.specs || {}) : ''}</div>
     </div></fieldset>`;
 }
@@ -81,11 +82,10 @@ async function briefForm(j = null) {
       <label class="field">Shoot date<input class="in" type="date" name="shoot_date" required min="${today()}" value="${esc(j?.shoot_date || addDays(14))}"></label>
       <label class="field">Shoot length, days<input class="in" type="number" inputmode="numeric" name="shoot_days" min="1" max="14" value="${j?.days || 1}"></label></div>
       <h3 class="mt32">Who you're looking for</h3>
-      <p class="s g mt4">Add a role for each kind of person, with their own days, day-rate range and usage fee.</p>
       <div id="rolecards" class="mt12">${roles.map((r, i) => roleCard(r, i, mo, n)).join('')}</div>
       <button type="button" class="btn mt12" data-a="role-add">${ICON.plus}Add another role</button>
-      <label class="check mt24"><input type="checkbox" name="only_in_range" ${j?.only_in_range ? 'checked' : ''}> <span>Only show talent within each day-rate range<span class="hint" style="display:block">Leave this off and Embr also shows people who fit the brief but charge more or less, marked as outside your range.</span></span></label>
-      <h3 class="mt32">Where you'll use the photos</h3>
+      <label class="check mt24"><input type="checkbox" name="only_in_range" ${j?.only_in_range ? 'checked' : ''}> <span>Only show talent within each day-rate range<span class="hint" style="display:block">Off: people outside your range show too, marked as such.</span></span></label>
+      <h3 class="mt32">Where you'll use the photos ${infoBtn('usage')}</h3>
       <div class="mt12">${usagePicker(j?.usage_terms?.where ? j.usage_terms : null, { who: 'brand', noHours: true })}</div>
       <label class="field mt16">Brief<textarea class="in" name="description" placeholder="What you're shooting, the look, what's provided">${esc(j?.description || '')}</textarea></label></form>`,
     foot: `<span class="grow"></span><button class="btn primary" type="submit" form="f-job">${j ? 'Save changes' : 'Post and see who fits'}</button>`,
@@ -202,10 +202,10 @@ function roleSection(r, j) {
     <p class="s g mt4">${esc([plural(r.days, 'day'), `${rangeTxt(r)} a day`, r.usage_fee ? `${pounds(r.usage_fee)} usage per person` : 'no usage fee', travelLabel(r.travel), r.gender !== 'any' ? 'casting ' + castLabel(r.gender).toLowerCase() : ''].filter(Boolean).join(' · '))}</p>
     ${specsTxt(r.specs) ? `<p class="s mt4"><b>Model details:</b> ${esc(specsTxt(r.specs))}</p>` : ''}
     ${nextPrompt(r, j)}
-    ${opts.length ? `<h4 class="s mt16 mb8">Your options</h4><div class="optlist">${opts.map((o, i) => optionRow(o, i, r, j, opts)).join('')}</div>
-      <p class="xs g mt8">They only see that they're optioned, never their number. If your 1st option doesn't answer in time or you can't agree, Embr asks you before moving to the next.</p>` : ''}
+    ${opts.length ? `<h4 class="s mt16 mb8">Your options</h4><div class="optlist">${opts.map((o, i) => optionRow(o, i, r, j, opts)).join('')}</div>` : ''}
     <h4 class="s mt24 mb8">Best fit</h4>
-    <p class="xs g mb12">${j.only_in_range ? `Only people charging ${rangeTxt(r)} a day. ` : 'People in your range first, then others who fit. '}Ranked by who's free, where they're based and their day rate. Option up to ${3 * r.spots} in order${r.spots > 1 ? ' (3 for each place)' : ''}.</p>
+    ${tip('brand-options', 'Options are your backups', `Option up to 3 people for each place, in order. They only see they're optioned, never their number. If your 1st can't do it, Embr asks you before moving on.`)}
+    <p class="xs g mb12">${j.only_in_range ? `Only people charging ${rangeTxt(r)} a day. ` : 'In your range first, then others who fit. '}Option up to ${3 * r.spots}.</p>
     ${r.ranked.length ? `<div class="comps fitgrid">${r.ranked.map((t) => `<div>${comp(t, { save: false }).replace('data-a="talent"', `data-a="talent" data-brief="${j.id}"`)}${fitLines(t, j, r)}
         ${t.offered ? '<p class="xs g mt4">Offer sent</p>' : t.optioned ? '<p class="xs g mt4">On your options</p>' : `<div class="row mt8 fitacts">${room ? `<button class="btn sm" data-a="option-add" data-role="${r.id}" data-id="${t.id}" data-brief="${j.id}">Option</button>` : ''}<button class="btn sm ${room ? 'quiet' : 'full'}" data-a="offer" data-id="${t.id}" data-brief="${j.id}" data-role="${r.id}">Send offer</button></div>`}</div>`).join('')}</div>`
       : `<div class="empty">No one free fits this role yet.${j.only_in_range ? ' Try turning off "only within range" in Edit.' : ' Try another date, or search the board.'}</div>`}

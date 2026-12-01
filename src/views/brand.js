@@ -13,6 +13,7 @@ import './jobs.js';
 import { groupRow, groupIsPast, groupNeedsYou, afterGroupPay } from './shoot.js';
 import { briefsList } from './jobs.js';
 import { comp, thumb, bookingItem, groupBookings, calendar, gallery, stHTML, workByRole } from './common.js';
+import { tip, infoBtn } from '../tips.js';
 
 const V = VIEWS.brand;
 // city starts as null so the brand's own city is only filled in once; '' means anywhere
@@ -79,12 +80,12 @@ function sheetBody(d) {
     <label class="field">Height from (cm)<input class="in" type="number" inputmode="numeric" name="m_hmin" value="${sp.height_min ?? ''}" placeholder="Any" min="120" max="220" data-change="fdraft"></label>
     <label class="field">Height to (cm)<input class="in" type="number" inputmode="numeric" name="m_hmax" value="${sp.height_max ?? ''}" placeholder="Any" min="120" max="220" data-change="fdraft"></label></div></section>`;
   return `<form id="f-filters">
-    <section class="fsec" data-sec="when"><h3>Availability</h3><p class="s g">Only people free on the day of your shoot.</p>
+    <section class="fsec" data-sec="when"><h3>Availability</h3>
       <div class="chips mt12">${chip('date', '', 'Any date')}${chip('date', today(), 'Today')}${chip('date', addDays(1), 'Tomorrow')}<button type="button" class="chip" data-a="fpick" aria-pressed="${!!picked}">${picked ? esc(dMed(d.date)) : 'Pick a date'}</button></div>
       <input class="in mt12" type="date" name="date" value="${picked ? d.date : ''}" min="${today()}" data-change="fdraft" aria-label="Shoot date" ${picked ? '' : 'hidden'}></section>
-    <section class="fsec" data-sec="where"><h3>Location</h3><p class="s g">Based there, or happy to travel there.</p>
+    <section class="fsec" data-sec="where"><h3>Location</h3>
       <div class="chips mt12">${chip('city', '', 'Anywhere')}${CITIES.map((c) => chip('city', c, c)).join('')}</div></section>
-    <section class="fsec" data-sec="rate"><h3>Day rate</h3><p class="s g">The most you want to pay for a full day.</p>
+    <section class="fsec" data-sec="rate"><h3>Most you'll pay a day</h3>
       <label class="money-in mt12"><span>£</span><input class="in" type="number" inputmode="numeric" name="max_rate" value="${esc(d.max_rate)}" placeholder="Any" min="0" step="10" data-input="fdraft" aria-label="Maximum day rate in pounds"></label></section>
     ${model}</form>`;
 }
@@ -168,7 +169,7 @@ function results(list) {
   if (!list.length) return noResults();
   const here = list.filter((t) => !t.away), away = list.filter((t) => t.away);
   return (here.length ? `<div class="feed">${here.map(feedCard).join('')}</div>` : '') +
-    (away.length ? `<h2 class="sec mt48">Will travel to ${esc(f.city)}</h2><p class="s g mb24">Based elsewhere. Check each profile for how travel costs work.</p><div class="feed">${away.map(feedCard).join('')}</div>` : '');
+    (away.length ? `<h2 class="sec mt48">Will travel to ${esc(f.city)}</h2><p class="s g mb24">Based elsewhere. Travel costs are on each profile.</p><div class="feed">${away.map(feedCard).join('')}</div>` : '');
 }
 // from the Shoot Roster's "Need a make-up artist?": the board on that role, free on the shoot date
 A['board-find'] = async ({ role = '', date = '' }) => {
@@ -238,8 +239,7 @@ function pkgRows(t, picked) {
   if (!pk.length) return '';
   return `<section class="cd-sec" aria-labelledby="cd-pk"><h3 id="cd-pk">Packages</h3>
     <div class="pkgs mt12" role="radiogroup" aria-label="Packages">${pk.map((p) => `<button type="button" class="pkg" role="radio" aria-checked="${p.key === picked}" data-a="pick-pkg" data-k="${p.key}" data-price="${p.price}" data-label="${p.label}">
-      <span class="pk-dot" aria-hidden="true"></span><span class="grow"><b>${p.label}</b><span class="s g">${hoursTxt(p.hours)}</span>${p.includes ? `<span class="xs pk-inc">${esc(p.includes)}</span>` : ''}</span><b class="money">${pounds(p.price)}</b></button>`).join('')}</div>
-    <p class="xs g mt8">You set the date and terms in your shoot. ${esc(first(t.name))} accepts or declines the offer.</p></section>`;
+      <span class="pk-dot" aria-hidden="true"></span><span class="grow"><b>${p.label}</b><span class="s g">${hoursTxt(p.hours)}</span>${p.includes ? `<span class="xs pk-inc">${esc(p.includes)}</span>` : ''}</span><b class="money">${pounds(p.price)}</b></button>`).join('')}</div></section>`;
 }
 export async function talentSheet(id, extra = {}) {
   const [t, rules] = await Promise.all([rpc('talent_detail', { p_id: id }), roleRules().catch(() => ({}))]);
@@ -333,16 +333,15 @@ A.offer = async (el) => {
       <label class="field">Where<input class="in" name="location" placeholder="Studio or address"></label>
       <label class="field">Call time<input class="in" name="call_time" placeholder="9am"></label>
     </div>
-    <h3 class="mt32">Where you'll use the photos</h3>
-    <p class="s g mt4">${esc(first(t.name))} sees this in plain English before they sign.</p>
+    <h3 class="mt32">Where you'll use the photos ${infoBtn('usage')}</h3>
     <div class="mt12">${usagePicker(d.usage, { who: 'brand' })}</div>
-    <label class="field mt16">Usage fee, £ <span class="hint">Separate from the day rate: what you pay ${esc(first(t.name))} to use the photos as above. Paid upfront with the booking. £0 if there's no usage fee.</span><input class="in" type="number" name="usage_fee" min="0" step="5" value="${esc(d.usage_fee)}" data-input="quote"></label>
-    <label class="field mt16">What you'll ask them to do <span class="hint">For example: streetwear, no swimwear or lingerie. Nothing outside this can be asked on the day.</span><textarea class="in" name="content_agreed" rows="2"></textarea></label>
+    <label class="field mt16">Usage fee, £ <span class="hint">On top of the day rate, paid with the booking. £0 if none.</span><input class="in" type="number" name="usage_fee" min="0" step="5" value="${esc(d.usage_fee)}" data-input="quote"></label>
+    <label class="field mt16">What you'll ask them to do <span class="hint">Nothing outside this can be asked on the day</span><textarea class="in" name="content_agreed" rows="2"></textarea></label>
     <label class="field mt16">Anything else <span class="hint">Brief, what to bring, hair and make-up</span><textarea class="in" name="notes" rows="3">${esc(d.notes || '')}</textarea></label>
     ${optionId ? `<fieldset class="mt24"><legend class="s">Time to answer</legend><div class="chips mt8">${[12, 24, 48].map((h) => `<label class="chip"><input type="radio" class="sr" name="respond_hours" value="${h}" ${h === hrs ? 'checked' : ''}>${h} hours</label>`).join('')}</div>
-      <p class="xs g mt8">If ${esc(first(t.name))} hasn't accepted by then, or you can't agree terms, Embr asks whether you want to move to your next option. ${esc(first(t.name))} isn't told they're an option number, only that they're optioned.</p></fieldset>` : ''}
+      ${tip('brand-options', 'Options are your backups', `If ${esc(first(t.name))} hasn't accepted in time, Embr asks before moving to your next option. They're never told their option number.`)}</fieldset>` : ''}
     <div class="panel tint mt24" id="quote">${loading()}</div>
-    <label class="check mt24"><input type="checkbox" name="agree" required> <span>I accept the <button class="link" type="button" data-a="agreement-preview">Embr booking agreement</button>, including the 50% deposit when ${esc(first(t.name))} accepts and free cancellation until ${cancelWindow(S.me.settings)}.</span></label>
+    <label class="check mt24"><input type="checkbox" name="agree" required> <span>I accept the <button class="link" type="button" data-a="agreement-preview">Embr booking agreement</button>, including the 50% deposit when ${esc(first(t.name))} accepts and cancelling at no cost until ${cancelWindow(S.me.settings)}.</span></label>
     </form>`,
     foot: `<span class="grow s g">${esc(first(t.name))} has to accept before you pay anything.</span><button class="btn primary" type="submit" form="f-offer">Send offer</button>`,
     after: () => quote(),
@@ -489,7 +488,7 @@ A['option-unavailable'] = async (el) => {
 export async function inboxView() {
   const list = (await rpc('my_bookings')).filter((b) => b.last_message_at).sort((a, b) => b.last_message_at.localeCompare(a.last_message_at));
   const r = S.me.role;
-  return `<h1 class="display t-48 mb24">Messages</h1><p class="g measure mb24">Every conversation sits on its booking, so the terms and the chat stay together.${r === 'talent' ? ' Brands start a conversation when they send you an offer.' : ''}</p>
+  return `<h1 class="display t-48 mb24">Messages</h1>${tip('messages', 'Chats live on bookings', 'Each conversation sits on its booking, so the terms and the chat stay together. Brands start one when they send you an offer.')}
   ${list.length ? `<div class="list">${list.map((b) => { const o = r === 'talent' ? b.brand : b.talent; return `<button class="item" data-a="booking" data-id="${b.id}" data-tabto="messages">${thumb(o, r === 'talent')}<div class="grow"><div class="row between"><span class="ttl">${esc(o.name)}</span><span class="xs g">${dMed(b.last_message_at)}</span></div><div class="s ${b.unread ? '' : 'g'}" style="${b.unread ? 'font-weight:600' : ''}">${esc(b.title)}${b.unread ? ' · New message' : ''}</div></div></button>`; }).join('')}</div>` : '<div class="empty">No messages yet.</div>'}`;
 }
 A['roster-new'] = () => newRoster();
@@ -514,7 +513,7 @@ V.account = async () => {
   const logo = photoUrl(b.logo);
   return `<h1 class="display t-48 mb24">Account</h1><div class="cols"><form id="f-brand">
     <div class="logo-row mb24"><div class="logo-sq lg" style="${logo ? `background-image:url('${esc(logo)}')` : ''}" aria-hidden="true">${logo ? '' : esc((b.name || '?').split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase())}</div>
-      <div class="grow"><b>Logo</b><p class="s g">Talent see it on your offers and bookings. A square image works best.</p>
+      <div class="grow"><b>Logo</b><p class="s g">Square works best.</p>
         <div class="row mt8" style="gap:8px"><label class="btn sm" tabindex="0" role="button">${logo ? 'Change logo' : 'Add logo'}<input type="file" accept="image/*" hidden data-change="brand-logo" aria-label="${logo ? 'Change logo' : 'Add logo'}"></label>
         ${logo ? '<button type="button" class="btn sm quiet" data-a="brand-logo-remove">Remove</button>' : ''}</div></div></div>
     <div class="fgrid">
