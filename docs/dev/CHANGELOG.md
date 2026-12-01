@@ -2,6 +2,12 @@
 
 Newest first. One entry per change: date, what changed for users, files, and tests.
 
+## 2026-12-01: Talent sign-up says "I'm a professional" (D21)
+- Talent: the welcome screen button and the account-type switch read "I'm a professional" instead of "I'm talent", and the sign-up button reads "Create professional account". The 18+ lines on the welcome screen, the sign-up form and the ID check say "professionals", and so does the Membership panel. Decision (Luke, 2026-11-30, people word: role names first, "professionals" as the umbrella word).
+- Brand screens and the admin site keep "talent". No "crew" anywhere. Copy only: no database names or code identifiers changed.
+- Files: `src/views/auth.js`, `src/views/talent.js`, `tests/e2e.test.mjs`.
+- Tests: one new e2e check (the welcome screen shows "I'm a professional" and no "I'm talent" or "crew"). db 129, e2e 65.
+
 ## 2026-11-30: The brand fee is a flat 10% on every booking, and founding brands pay no Embr fee on their first
 - Brands: the Embr fee is 10% on every booking, first or fifth, and on booking-link bookings too. The repeat-booking drops (7% from the 2nd, 5% from the 5th) and the 5% booking-link rate are gone. Decision (Luke, 2026-11-30).
 - Brands: the offer form, talent profile bar, Shortlist "Booked before" list and Account "What you pay" panel no longer mention fees dropping. The fee line reads "Embr fee, 10%, Same on every booking".

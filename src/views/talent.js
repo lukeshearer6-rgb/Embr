@@ -183,7 +183,7 @@ V.wallet = async () => {
       ? `<p class="s g mt8"><span class="st ok">Set up</span> Embr pays you through Stripe, straight to your bank.</p><button class="btn sm mt12" data-a="stripe-dash">Open Stripe payouts</button>`
       : `<p class="s g mt8">${t.stripe_account ? 'Stripe needs a few more details before it can pay you.' : 'Embr pays you through Stripe. Add your bank details once and every booking is paid there.'}</p><button class="btn primary sm mt12" data-a="payouts">${t.stripe_account ? 'Finish payout setup' : 'Set up payouts'}</button>`}</div>
     <div class="panel"><h3>How you're paid</h3><p class="s g mt8">Brands pay a 50% deposit when you accept, which confirms the booking. After the shoot, mark it wrapped. The brand then has ${S.me.settings.auto_signoff_hours} hours to sign off or report a problem; if they do neither it signs off automatically. At sign-off you get the full fee. If a brand cancels later than ${cancelWindow(S.me.settings)}, you get ${pct(S.me.settings.late_cancel_share)} of the session fee.</p></div>
-    <div class="panel"><h3>Membership</h3><p class="s g mt8">Free for founding talent during the pilot.</p></div>
+    <div class="panel"><h3>Membership</h3><p class="s g mt8">Free for founding professionals during the pilot.</p></div>
   </aside></div>`;
 };
 A.payouts = async (el) => {
@@ -247,7 +247,7 @@ V.profile = async () => {
   </div><button class="btn ink mt24" type="submit">Save profile</button></form>
   <section id="work" class="mt48" aria-label="Your work">${workHTML(t, rules, mo)}</section></div>
   <aside class="stack">
-    <div class="panel"><div class="row between"><h3>ID check</h3>${idStatus}</div><p class="s g mt8">Embr is for talent aged 18 and over. Stripe checks your passport, driving licence or ID card and a selfie. Embr only receives the result and your date of birth.</p>${t.verified ? '' : t.identity_status === 'review' ? '<p class="s mt8">Your check went through. Embr will confirm your age shortly.</p><button class="btn sm mt12" data-a="idcheck">Check again</button>'
+    <div class="panel"><div class="row between"><h3>ID check</h3>${idStatus}</div><p class="s g mt8">Embr is for professionals aged 18 and over. Stripe checks your passport, driving licence or ID card and a selfie. Embr only receives the result and your date of birth.</p>${t.verified ? '' : t.identity_status === 'review' ? '<p class="s mt8">Your check went through. Embr will confirm your age shortly.</p><button class="btn sm mt12" data-a="idcheck">Check again</button>'
       : t.identity_status === 'processing' ? '<p class="s mt8">Finished the check with Stripe? Tap Check again. If you closed it part way, start again.</p><div class="row mt12"><button class="btn sm primary" data-a="idcheck">Check again</button><button class="btn sm quiet" data-a="verify">Start again</button></div>' : `<button class="btn primary sm mt12" data-a="verify">${t.identity_status ? 'Try again' : 'Verify ID'}</button>`}</div>
     ${phoneCard(ph)}
     ${rateCard(t)}

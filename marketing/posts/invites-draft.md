@@ -1,5 +1,7 @@
 # Founding invites: talent DMs and brand emails (task M2)
 
+**Changelog, 2026-12-01 (task M6):** People-word update. Role names first (model, make-up artist, nail technician and so on), "professionals" as the umbrella word, and "talent" kept for brand-facing and in-app use. Never "crew". Wording only; word counts removed from headings because they changed; no rules, claims or [LUKE OK] marks changed. Decision (Luke, 2026-11-30, decision card 9); evidence in `docs/research/r10-people-word.md`.
+
 **DRAFT: not sent.** Nothing here has been sent, posted or shown to anyone. Drafted 2026-11-29.
 
 **Luke sends these himself.** Claude does not message, email or contact anyone. Luke chooses every recipient, personalises each message and sends from his own accounts.
@@ -12,11 +14,11 @@ Context: invite-only, brand-led Manchester pilot (Decision, Luke, 2026-11-23). P
 
 ## Part 1. Talent DMs (Instagram or similar)
 
-Tone: warm, short, personal. Tools only. No price, no membership, no fee, no promise of work.
+Tone: warm, short, personal. Tools only. People word: role names first, "professionals" as the umbrella word, never "crew" (Decision (Luke, 2026-11-30)). Fill the [role] placeholder with the person's own craft. No price, no membership, no fee, no promise of work.
 
-### Variant A: the founder note (62 words)
+### Variant A: the founder note
 
-> Hi [first name], [sender name] here. Embr was founded by a model, and I'm building it with unsigned models and creatives in mind. We're opening an invite-only pilot in Manchester, and I'd like you to be a founding talent. You'd get your own booking page, a held deposit on every booking, and usage and travel set out in each brief. Can I send you the details? [link]
+> Hi [first name], [sender name] here. Embr was founded by a model, and I'm building it with unsigned models and other professionals in mind. We're opening an invite-only pilot in Manchester, and I'd like you to be a founding [role: model, make-up artist, nail technician and so on]. You'd get your own booking page, a held deposit on every booking, and usage and travel set out in each brief. Can I send you the details? [link]
 
 Lines needing Luke's OK:
 - "Embr was founded by a model" **[LUKE OK]** (approved 2026-11-23 per Luke's brief for this task; confirm it still stands for this wording).
@@ -26,29 +28,29 @@ Lines needing Luke's OK:
 
 ### Variant B: the Instagram enquiries angle (58 words)
 
-> Hi [first name]. I love your work. I'm [sender name], and I'm building Embr: one booking page you can share from Instagram, so each enquiry, deposit and set of usage terms sits in one place. It's invite-only, starting in Manchester, and I'm asking a small group to be founding talent. Would you like to see how it works? [link]
+> Hi [first name]. I love your work. I'm [sender name], and I'm building Embr: one booking page you can share from Instagram, so each enquiry, deposit and set of usage terms sits in one place. It's invite-only, starting in Manchester, and I'm asking a small group to be founding professionals. Would you like to see how it works? [link]
 
 Lines needing Luke's OK:
 - "I love your work" must be true for each person Luke sends it to. Delete it if not.
 - "each enquiry, deposit and set of usage terms sits in one place" **[LUKE OK]** (money and feature claim).
 - "starting in Manchester" **[LUKE OK]** (pilot city open).
 
-### Variant C: the tools list with the talent line (66 words)
+### Variant C: the tools list with the talent line
 
-> Hi [first name], [sender name] here. Unsigned, not unseen: that's the idea behind Embr, a new booking platform. Let work find you, with your own booking page, a held deposit, usage tracking, travel covered in the brief and on-time pay. I'm inviting a few people in Manchester to be founding talent. It's invite-only. Would you like a look? [link]
+> Hi [first name], [sender name] here. Unsigned, not unseen: that's the idea behind Embr, a new booking platform. Let work find you, with your own booking page, a held deposit, usage tracking, travel covered in the brief and on-time pay. I'm inviting a few people in Manchester to be a founding [role]. It's invite-only. Would you like a look? [link]
 
 Lines needing Luke's OK:
 - "Unsigned, not unseen" and "Let work find you" **[LUKE OK]** (public campaign lines; locked, but first use in outreach). No price, fee or membership appears anywhere in this message, which keeps the talent line away from pricing.
 - "on-time pay" **[LUKE OK]** (payment claim; payout timing is unverified, needs measuring).
 - "usage tracking" and "travel covered in the brief": confirm shipped before sending.
 
-### Talent follow-up nudge (one message, 7 days or more after the first; 38 words)
+### Talent follow-up nudge (one message, 7 days or more after the first)
 
-> Hi [first name], just a quick note in case my message got buried. No pressure at all. If you'd like to hear about the founding talent pilot in Manchester, I'm happy to send the details. [link]
+> Hi [first name], just a quick note in case my message got buried. No pressure at all. If you'd like to hear about the founding pilot in Manchester, I'm happy to send the details. [link]
 
 Lines needing Luke's OK:
 - Send at most one nudge. If there is no reply, leave it. Luke decides the gap.
-- "the founding talent pilot in Manchester" **[LUKE OK]** (pilot city open).
+- "the founding pilot in Manchester" **[LUKE OK]** (pilot city open).
 
 ---
 
@@ -56,15 +58,15 @@ Lines needing Luke's OK:
 
 Tone: premium, direct, warm. Brand-side only. No fee, tier, price or "pay later" wording. No named competitor, agency or comparison. Subject lines are included. Include Luke's sender name and a way to opt out of further emails (CAP Code 2.2 and 10.1, R6 section 7).
 
-### Variant A: book direct (113 words)
+### Variant A: book direct
 
-> **Subject:** Book unsigned models and creatives directly
+> **Subject:** Book unsigned models and other professionals directly
 >
 > Hi [first name],
 >
 > I'm [sender name], founder of Embr. Embr was founded by a model, and it's built for newer, local and independent brands.
 >
-> You send one brief. Embr ranks unsigned models and creatives against it. You make an offer, and Embr closes the booking. Roles, day-rate range, travel and usage sit in a single brief.
+> You send one brief. Embr ranks unsigned models and other professionals against it. You make an offer, and Embr closes the booking. Roles, day-rate range, travel and usage sit in a single brief.
 >
 > We're opening an invite-only pilot, Manchester first. I'd like [brand name] to be one of the brands invited in.
 >
@@ -80,13 +82,13 @@ Lines needing Luke's OK:
 - "Embr ranks ... you make an offer, and Embr closes the booking" **[LUKE OK]** (feature description; matches locked decision, 2026-11-20).
 - "newer, local and independent brands": project-guide wording, not a research claim. Only send to a brand Luke has checked fits.
 
-### Variant B: clear booking and payment (131 words)
+### Variant B: clear booking and payment
 
 > **Subject:** An invitation: Embr's Manchester pilot
 >
 > Hi [first name],
 >
-> I'm [sender name]. I'm building Embr, where brands book unsigned models and creatives directly, and I'd like to invite [brand name] to our pilot.
+> I'm [sender name]. I'm building Embr, where brands book unsigned models and other professionals directly, and I'd like to invite [brand name] to our pilot.
 >
 > It's invite-only and starts in Manchester. Here's how a booking works:
 >
@@ -94,7 +96,7 @@ Lines needing Luke's OK:
 > - Option up to three people per role, ranked. Nothing moves on without your say-so.
 > - A deposit is held when you book, and the balance is paid on completion.
 >
-> Models and creatives are 18+ only.
+> Models and other professionals are 18+ only.
 >
 > I'm after honest feedback from a few brands in the first weeks. Would you like an invitation? [link]
 >
@@ -104,17 +106,17 @@ Lines needing Luke's OK:
 
 Lines needing Luke's OK:
 - "A deposit is held when you book, and the balance is paid on completion" **[LUKE OK]** (money and terms claim; the cancellation terms are in legal review and are deliberately left out. Do not add the 48-hour cut-off or any "free cancellation" wording).
-- "Models and creatives are 18+ only" **[LUKE OK]** (confirm the ID check has shipped; see Sources).
+- "Models and other professionals are 18+ only" **[LUKE OK]** (confirm the ID check has shipped; see Sources).
 - "invite-only and starts in Manchester" **[LUKE OK]** (pilot city open).
 - "Option up to three people per role, ranked. Nothing moves on without your say-so": confirm still as shipped on the day.
 
-### Brand follow-up nudge (one message, 7 days or more after the first; 66 words)
+### Brand follow-up nudge (one message, 7 days or more after the first)
 
 > **Subject:** Re: [original subject]
 >
 > Hi [first name],
 >
-> A quick follow-up in case my note got buried. Embr is an invite-only pilot, Manchester first, for booking unsigned models and creatives directly. I'd be glad to send an invitation to [brand name] if it's useful. If now isn't the time, no problem at all.
+> A quick follow-up in case my note got buried. Embr is an invite-only pilot, Manchester first, for booking unsigned models and other professionals directly. I'd be glad to send an invitation to [brand name] if it's useful. If now isn't the time, no problem at all.
 >
 > [link]
 >
@@ -153,7 +155,7 @@ Lines needing Luke's OK:
 | Usage and travel set out in each brief; several roles, day-rate range, up to three ranked options per role, nothing advances on its own | Decision (Luke, 2026-11-26), docs/decisions.md "Brand snag list 2"; positioning-pack section 5 notes it shipped per docs/dev/CHANGELOG.md, 2026-11-26 | Locked; shipped per positioning-pack verification |
 | "On-time pay" | CLAUDE.md "Writing standards" (talent-copy phrase); R6 section 4 (payout timing unverified: needs measuring; no "paid instantly") | **[LUKE OK]** (payment claim); drop it from Variant C if Luke is not comfortable |
 | "Usage tracking" | CLAUDE.md "Writing standards" (talent-copy phrase); Decision (Luke, 2026-11-26) usage fee on briefs | Confirm the feature name and that it shipped |
-| Models and creatives are 18+ only | Decision (Luke, 2026-11-20), docs/decisions.md "Agency position" | Locked; positioning-pack records the ID check as shipped 2026-11-25 per docs/dev/CHANGELOG.md, **[LUKE OK]** |
+| Models and other professionals are 18+ only | Decision (Luke, 2026-11-20), docs/decisions.md "Agency position" | Locked; positioning-pack records the ID check as shipped 2026-11-25 per docs/dev/CHANGELOG.md, **[LUKE OK]** |
 | "Newer, local and independent brands" | CLAUDE.md "What Embr is" | Project guide wording, not a research claim |
 | No "free", no fee claims, no "0% of your earnings", no "pay later", no "paid instantly" | R6 3.23 to 3.26 and section 4 (https://www.asa.org.uk/type/non_broadcast/code_section/03.html, checked 2026-11-25); Decision (Luke, 2026-11-26); Decision (Luke, 2026-11-17, confirmed 2026-11-23) | Applied |
 | No agency or competitor named or disparaged; no comparisons | R6 3.41 and 3.33, 3.34 (checked 2026-11-25); Decision (Luke, campaign section) | Applied |

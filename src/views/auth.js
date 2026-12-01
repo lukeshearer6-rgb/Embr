@@ -18,10 +18,10 @@ VIEWS.auth.welcome = (app) => {
     <p class="g mt16 measure">Brands book models and creatives directly, with the terms agreed in writing and a deposit paid up front.</p>
     <div class="choices" style="grid-template-columns:repeat(2,1fr)">
       <button class="choice" data-go="/signin?as=brand"><b>I'm a brand</b><div class="s g mt4">Find and book talent</div></button>
-      <button class="choice" data-go="/signin?as=talent"><b>I'm talent</b><div class="s g mt4">Let work find you</div></button>
+      <button class="choice" data-go="/signin?as=talent"><b>I'm a professional</b><div class="s g mt4">Let work find you</div></button>
     </div>
     <p class="s mt24">Already have an account? <button class="link s" data-go="/signin">Sign in</button></p>
-    <p class="xs g mt24">Embr is invite-only during the pilot, and for talent aged 18 and over.</p>`);
+    <p class="xs g mt24">Embr is invite-only during the pilot, and for professionals aged 18 and over.</p>`);
 };
 
 VIEWS.auth.signin = (app) => {
@@ -108,7 +108,7 @@ VIEWS.auth.onboarding2 = (app) => {
     <p class="g mt16">Signed in as ${esc(S.me?.email)}. <button class="link" data-a="signout">Not you?</button></p>
     <div class="seg mt24" style="max-width:420px" role="group" aria-label="Account type">
       <button data-a="ob-role" data-r="brand" aria-pressed="${as === 'brand'}">I'm a brand</button>
-      <button data-a="ob-role" data-r="talent" aria-pressed="${as === 'talent'}">I'm talent</button>
+      <button data-a="ob-role" data-r="talent" aria-pressed="${as === 'talent'}">I'm a professional</button>
     </div>
     <div id="ob-form" class="mt24" style="max-width:520px">${obForm(as, v)}</div>`);
 };
@@ -127,9 +127,9 @@ function obForm(as, v) {
     ${roleChips([], 'What do you do?')}
     <label class="field span">Based in<select class="in" name="city">${opts(CITIES, 'Manchester')}</select></label>
     <label class="field span">Date of birth<input class="in" type="date" name="dob" required max="${new Date(Date.now() - 18 * 365.25 * 864e5).toISOString().slice(0, 10)}">
-      <span class="hint">Embr is for talent aged 18 and over. You'll confirm it with a quick ID check before your first booking.</span></label>
+      <span class="hint">Embr is for professionals aged 18 and over. You'll confirm it with a quick ID check before your first booking.</span></label>
     ${agencyBox()}</div>
-    <button class="btn primary full mt24" type="submit">Create talent account</button></form>`;
+    <button class="btn primary full mt24" type="submit">Create professional account</button></form>`;
 }
 // agency status: Embr is for people free to take bookings themselves
 export const agencyBox = (text = AGENCY) => `<div class="field span"><span>Agency status</span>
