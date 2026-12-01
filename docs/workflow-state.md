@@ -23,7 +23,6 @@ Get the pilot online in Stripe test mode, run five full test bookings, then open
 
 | ID | What Luke needs to do | Why |
 |---|---|---|
-| D19 | Approved 2026-11-30 (decision card 1): push of the brand-fee migration and test-site deploy queued in the "Switch brand fee to flat 10%" thread, which needs Luke's Mac (the cloud has no Supabase or Cloudflare credentials). Luke: open your Mac, keep it awake, and write "yes, push the brand-fee migration with --yes" in that thread | The Mac's safety rules need Luke's own words in that thread |
 | B9 | Answer the open items in the legal drafts (docs/legal/): data retention periods, the support contact address and reply time, whether the photo bucket stays public, how accounts get deleted, what brands may do with a talent's phone number, and whether the ICO fee is deferred with incorporation | Legal and privacy choices are Luke's, then BPP reviews |
 | B2 | Create Supabase, Stripe (test mode), Resend and Cloudflare accounts (docs/builds/SETUP.md). Supabase signed up 2026-11-24; Stripe CLI installed on Luke's Mac (~/Documents/EMBR/tools/stripe-cli), login pending | Only Luke can sign up and hold the passwords |
 | D6 | Add the talent agency-status declaration to the BPP review (docs/dev/agency-declaration.md, draft wording live in the test app only) | Legal wording needs the solicitor before real talent sign up |
@@ -101,6 +100,7 @@ Get the pilot online in Stripe test mode, run five full test bookings, then open
 
 ## Session log
 
+- 2026-12-01 orchestrator: D19 live. Luke pushed the brand-fee migration from his Mac about 17:50 UK and the test site redeployed from main 30ed07d; flat 10% and the founding-brand first booking are live on the test site.
 - 2026-12-01 orchestrator: Luke approved the landing draft fee lines (card 6); deposit and payment lines still marked. Shoot payment and checkout wording deferred to BPP (card 7; D8 closed, added to D4).
 - 2026-12-01 daily run: D21 app copy (talent sign-up says "I'm a professional"; db 129, e2e 65 pass) and M6 marketing drafts updated to the people word; "free" removed from the pack.
 - 2026-11-30 orchestrator: Luke set the shoot-thread offers rule (no change request at or above the advertised day rate, custom offer below it); D22 added, flagged for BPP.
