@@ -1,5 +1,7 @@
 # Embr positioning pack: "Unsigned, not unseen" (task M1)
 
+**Changelog, 2026-12-01 (task M6):** People-word update. Role names first (model, make-up artist, nail technician and so on), "professionals" as the umbrella word, and "talent" kept for brand-facing and in-app use. Never "crew". Wording only; no rules, claims or [LUKE OK] marks changed. Decision (Luke, 2026-11-30, decision card 9); evidence in `docs/research/r10-people-word.md`.
+
 **DRAFT: not sent, not published.** Version 3, 2026-11-30. It replaces the 2026-11-24 branch draft and the 2026-11-29 main-branch draft, and folds in Luke's answers from 2026-11-30. Every line stays unreleased until the app can take a real paid booking *(Decision (Luke, 2026-11-23))*. Lines marked **[LUKE OK]** need Luke's approval before public use.
 
 This pack is the reference for every other draft (M2 invites, M3 landing, M4 posts).
@@ -11,7 +13,7 @@ This pack is the reference for every other draft (M2 invites, M3 landing, M4 pos
 | 1 | Brand hook | **"Distinctive faces. Independent talent. Booked directly."** |
 | 2 | Promise line under the platform line | **None.** "Unsigned, not unseen." stands alone. |
 | 3 | Talent line beside "Let work find you" | **"Your name. Your bookings. All in one place."** |
-| 4 | What to call the people on Embr | **On hold.** Luke doesn't think stylists or nail technicians would call themselves "talent" or "creatives". More research first (R10). |
+| 4 | What to call the people on Embr | **Decided (card 9).** Role names first, "professionals" as the umbrella word, "talent" kept for brand-facing and in-app use. Never "crew". Luke doesn't think stylists or nail technicians would call themselves "talent" or "creatives" (R10). |
 | 5 | Sign-up button wording | **On hold** until question 4 is settled. |
 | 6 | Brand fee | **10% flat on every booking, including booking-link bookings.** The 7% and 5% repeat tiers and the 5% link rate are scrapped. The app still charges the old tiers until it is changed (D20). |
 | 7 | Pay later | **Stays the lead brand message, and the pay-later charge is shown wherever pay later is offered.** |
@@ -28,9 +30,9 @@ This pack is the reference for every other draft (M2 invites, M3 landing, M4 pos
 
 **Talent:** Let work find you. Your name. Your bookings. All in one place.
 
-**The feeling:** pride in being independent. Unsigned is a status, not a level. These are professional models and creatives who happen to be unsigned. Never a dig at anyone signed, and never a word that makes unsigned talent sound ordinary *(Luke, 2026-11-24)*.
+**The feeling:** pride in being independent. Unsigned is a status, not a level. These are models and other professionals who happen to be unsigned. Never a dig at anyone signed, and never a word that makes unsigned professionals sound ordinary *(Luke, 2026-11-24)*.
 
-**Internal statement (not copy):** For independent UK brands that want distinctive faces for their own shoots, Embr is a booking board of professional models and creatives who are unsigned. The brand searches, Embr ranks talent against the brief, and the brand makes the offer. Every booking carries a written agreement, a held deposit and agreed usage, and brands will be able to pay later on 30-day terms. *(Decisions: Agency position, Product and money, Campaign.)*
+**Internal statement (not copy):** For independent UK brands that want distinctive faces for their own shoots, Embr is a booking board of unsigned models and other professionals. The brand searches, Embr ranks talent against the brief, and the brand makes the offer. Every booking carries a written agreement, a held deposit and agreed usage, and brands will be able to pay later on 30-day terms. *(Decisions: Agency position, Product and money, Campaign.)*
 
 ---
 
@@ -73,7 +75,7 @@ Book the shoot now and pay on 30-day terms, so shoots fit the invoicing cycle th
 - **Gated (section 5).** Not built (D5), Billie not signed up, charge not set, and CAP's delayed-payment guidance applies *(R6, section 4)*.
 
 **B2. Distinctive, independent talent.**
-Unsigned models and creatives on one board, each with a portfolio for every role they do.
+Unsigned models and other professionals on one board, each with a portfolio for every role they do.
 - Basis: multi-role profiles, live only when every role's portfolio is filled; Model role carries full comp-card measurements *(Decision (Luke, 2026-11-23); CHANGELOG 2026-11-23)*.
 - "Distinctive" describes the talent. It is not a comparison and carries no number.
 - No counts of talent until real numbers exist (**unverified: needs measuring**).
@@ -121,15 +123,15 @@ Talent copy describes tools. It never says or implies that Embr gets anyone work
 
 **Brand copy (short):** Distinctive faces. Independent talent. Booked directly. Post a brief, see who fits, make the offer.
 
-**Brand copy (long):** Embr is a booking board of professional models and creatives who are unsigned, starting in Manchester. Post one brief with every role for your shoot. Embr ranks the talent who fit, and you choose who gets an offer. The agreement, the deposit and the usage sit in one place, and you see the fee before you book. *(Fee and deposit wording [LUKE OK].)*
+**Brand copy (long):** Embr is a booking board of unsigned models and other professionals, starting in Manchester. Post one brief with every role for your shoot. Embr ranks the talent who fit, and you choose who gets an offer. The agreement, the deposit and the usage sit in one place, and you see the fee before you book. *(Fee and deposit wording [LUKE OK].)*
 
 **Founding brand invite (pilot only):** You're one of the first brands on Embr in Manchester. There's no Embr fee on your first booking. *(Gated: section 5.)*
 
 **Talent copy (short):** Unsigned, not unseen. Let work find you. Your name. Your bookings. All in one place.
 
-**Talent copy (long):** Embr is built for unsigned models and creatives. Make one profile for every role you do. When a brand books you, the offer, the agreement, the usage, the travel and the pay are in one place. Got an enquiry on Instagram? Send your Embr booking link and it becomes a proper booking.
+**Talent copy (long):** Embr is built for unsigned professionals: models, make-up artists, hair stylists, nail technicians and more. Make one profile for every role you do. When a brand books you, the offer, the agreement, the usage, the travel and the pay are in one place. Got an enquiry on Instagram? Send your Embr booking link and it becomes a proper booking.
 
-**Boilerplate (press drafts only):** Embr is a UK booking app where independent brands book unsigned models and creatives directly. Brands post a brief, Embr ranks the talent who fit, and the brand chooses who to book. Embr is founded by a model and is running an invite-only pilot in Manchester. *(Needs incorporation for trading details, and the pilot open.)*
+**Boilerplate (press drafts only):** Embr is a UK booking app where independent brands book unsigned models and other professionals directly. Brands post a brief, Embr ranks the talent who fit, and the brand chooses who to book. Embr is founded by a model and is running an invite-only pilot in Manchester. *(Needs incorporation for trading details, and the pilot open.)*
 
 ---
 
@@ -146,7 +148,7 @@ These stay accurate to how the app and the decisions work. None goes public unti
 | Talent fee kept | Held out of copy. Luke removed the welcome-screen fee line, not reworded *(Decision (Luke, 2026-11-26))*. If it ever returns, R6's wording: "Talent keep 100% of their session fee. Brands pay the Embr fee." | decisions.md; R6 | Luke asks for it back |
 | Deposit and sign-off | "A 50% deposit held through Stripe. The balance on completion. Signed off automatically 72 hours after wrap, unless a problem is reported." | decisions.md; src/views/brand.js | Five test bookings pass (B4 task); live payments |
 | ID check | "18+ only" now; "with an ID check" once live mode runs it | decisions.md; CHANGELOG 2026-11-25 | Live-mode ID checks |
-| "Free" for talent | "Free during the pilot", with what happens after it. Never just "free". | decisions.md; R6, 3.23 to 3.24 | Luke confirms what happens after the pilot |
+| Talent cost during the pilot | Never use the word "free" in public copy (Decision (Luke, 2026-11-30, card 8)). Say "No membership fee during the pilot. We'll tell you well before anything changes." | decisions.md; R6, 3.23 to 3.24 | [LUKE OK] Luke confirms what happens after the pilot |
 
 ---
 
@@ -163,6 +165,7 @@ These stay accurate to how the app and the decisions work. None goes public unti
 | deposit held through Stripe | escrow, guaranteed pay |
 | paid on completion, paid after sign-off | instantly (payout timing unverified) |
 | one fee, shown before you book | free, no fees, zero fees, 0% (R6 3.23 to 3.26; Luke removed fee claims, 2026-11-26) |
+| role names first (model, make-up artist, nail technician), "professionals" as the umbrella word, "talent" for brand-facing and in-app use | crew (never, Luke, 2026-11-24); "creatives" as an umbrella word (stylists and nail technicians don't use it, R10; Decision (Luke, 2026-11-30)) |
 | independent, unsigned, new faces | better than an agency, cheaper, Burn Agency Fees, any competitor name (CAP 3.41; decisions.md) |
 | crew | never (Luke, 2026-11-24) |
 
@@ -173,7 +176,7 @@ These stay accurate to how the app and the decisions work. None goes public unti
 | Objection | Answer |
 |---|---|
 | Talent: "How do I get booked?" | "Brands search the board and post briefs. Embr ranks profiles against each brief, and brands send offers. Keep your profile full and your dates up to date." No promise of bookings. |
-| Talent: "What does it cost?" | "Founding talent join free during the pilot. We'll tell you well before anything changes." |
+| Talent: "What does it cost?" | "There's no membership fee for founding professionals during the pilot. We'll tell you well before anything changes." [LUKE OK] |
 | Talent: "Is it safe?" | "Everyone is 18+ and ID-checked, every booking has a written agreement, and the brand pays a deposit before the shoot." (ID and deposit wording gated, section 5.) |
 | Talent: "I already get enquiries on Instagram." | "Keep them. Send your Embr booking link and the enquiry becomes a proper booking with agreed terms and a deposit." |
 | Brand: "We pay suppliers on 30 days." | Until D5 is built: "We're building that now. Today it's a 50% deposit and the balance on completion." Once live: "Choose pay later and pay in 30 days. There's a pay-later charge, shown before you choose it." |
@@ -191,11 +194,16 @@ These stay accurate to how the app and the decisions work. None goes public unti
 
 ---
 
-## 9. What to call the people on Embr: on hold
+## 9. What to call the people on Embr
 
-Luke paused this on 2026-11-30: he doesn't think a stylist or a nail technician would call themselves "talent" or "creatives". Until research task R10 reports, copy follows the app as it is: "talent" in product wording, and the role names themselves ("models, stylists, nail technicians…") wherever a line names who is bookable. That sidesteps the umbrella word. The sign-up button ("I'm talent") stays as it is until R10 is decided.
+Decided 2026-11-30 *(Decision (Luke, 2026-11-30, decision card 9); research in `docs/research/r10-people-word.md`)*:
 
-R10 should cover: the words each of the ten roles uses for itself on its own professional pages; how UK platforms for hair, beauty and styling freelancers address them; and what brands call the people they book. Also test it in the founding-talent conversations and the brand interviews.
+- **Role names first.** Model, make-up artist, nail technician, hair stylist, stylist, photographer and so on, wherever a line names who is bookable.
+- **"Professionals"** is the umbrella word where one word is needed in talent-facing copy. R10 found it on NHBF, BABTAC, bookingagency.io, Project Casting and Fresha. "Professional" could read as a credential claim, so check it with CAP before public use (R10).
+- **"Talent"** stays for brand-facing copy and in-app use (the brand hook, the product, the sign-up screens).
+- **Never "crew".** Avoid "creatives" as the umbrella word.
+
+The sign-up button ("I'm talent") is in-app wording and stays as it is. Its final wording is still open. R10 recommends asking "What do you do?" and showing role names. Test the wording in the founding-talent conversations and the brand interviews (Luke contacts them; no outreach made here).
 
 ---
 
