@@ -14,6 +14,7 @@ import { S, A, C, F, rerender } from '../state.js';
 import { rpc } from '../api.js';
 import { $, esc, pounds, dMed, today, addDays, toast, openLayer, closeLayer, formData, plural } from '../ui.js';
 import { calendar } from './common.js';
+import { tip } from '../tips.js';
 
 // ---------------------------------------------------------------- packages (shared with the brand screens)
 export const PKG = {
@@ -83,7 +84,7 @@ export function ratesLayer(t) {
     head: '<div class="grow st-hd"><b class="st-ttl">Rates and availability</b></div>',
     body: `<form id="f-rates" class="rates">
       <h2 class="t-24">Your packages</h2>
-      <p class="s g mt8 measure">Brands pick a package when they add you to a shoot. They still send you an offer with the date and terms, and you accept or decline it.</p>
+      ${tip('talent-packages', 'Packages', 'Brands pick one when they add you to a shoot. You still accept or decline each offer.')}
       <fieldset class="pe">
         <legend class="pe-hd"><b>Full day</b></legend>
         <div class="pe-row">
@@ -108,7 +109,7 @@ export function ratesLayer(t) {
     </form>
 
     <h2 class="t-24 mt48" id="blk">Blocked dates</h2>
-    <p class="s g mt8 measure">Brands can't send you an offer for these days, and you won't come up when they search for them. Brands only see the day as unavailable, never a reason.</p>
+    ${tip('talent-blocked-dates', 'Blocked dates', "Brands can't send offers for these days and you won't show in searches. They never see a reason.")}
     <form id="f-block" class="blk-form">
       <label class="field">First day<input class="in" type="date" name="from" required min="${today()}" value="${today()}" data-change="blk-from"></label>
       <label class="field">Last day<input class="in" type="date" name="to" required min="${today()}" value="${today()}"></label>

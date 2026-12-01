@@ -2,6 +2,13 @@
 
 Newest first. One entry per change: date, what changed for users, files, and tests.
 
+## 2026-12-01: Less explaining on every screen: first-time tips and a "How usage works" sheet (D24)
+- Everyone: explanations that only matter the first time now show as a tip card with "Got it", once per person per feature. Once dismissed they stay gone on every device (saved on the phone and on the sign-in, no database change). Request (Luke, 2026-12-01).
+- Everyone: an "i" next to each usage heading (offer form, brief, group booking, booking link, review and sign, booking detail) opens "How usage works" in plain English.
+- Brands and talent: repeated or obvious lines cut and long field hints shortened. Legal, payment, cancellation, consent and ID wording stays inline. "Free" removed from the copy touched.
+- Files: `src/tips.js` (new), `src/main.js`, `src/style.css`, `src/views/brand.js`, `src/views/booking.js`, `src/views/contract.js`, `src/views/jobs.js`, `src/views/public.js`, `src/views/rates.js`, `src/views/roster.js`, `src/views/shoot.js`, `src/views/shootday.js`, `src/views/talent.js`, `scripts/dev-server.mjs`, `tests/e2e.test.mjs`, `DESIGN_RULES.md`, `docs/dev/first-time-tips.md`.
+- Tests: db 132, e2e 69 (two new: tip shows once across devices; usage info sheet).
+
 ## 2026-12-01: Brand snag list 3: no 12-month clause, one deposit for a group, Solo and Group bookings in one Bookings tab, brand logo, no brand Messages tab (D23)
 - Everyone: the booking agreement (v4) no longer has section 9 "Booking through Embr" (12 months). New 4e: a group booking's deposits can be paid in one card payment, each booking still settled on its own. Decision (Luke, 2026-12-01). Draft for BPP (questions 15 and 16).
 - Brands: one card payment for every deposit due on a group booking; each person's balance is charged at their own sign-off, and a problem with one person only holds their money. Decision (Luke, 2026-12-01).

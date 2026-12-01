@@ -11,6 +11,7 @@ import { ICON, RICON } from '../icons.js';
 import { thumb, calendar, groupBookings, bookingItem, linkCards } from './common.js';
 import { rateCard, refreshDates } from './rates.js';
 import { bookingsView, inboxView } from './brand.js';
+import { tip, infoBtn } from '../tips.js';
 
 const V = VIEWS.talent;
 const T = () => S.me.talent;
@@ -81,8 +82,7 @@ function statsRow(p, t) {
   const saved = live ? tile('Saved by brands', p.saves_total, p.saves_7d > 0 ? `${p.saves_7d} new this week` : 'in total')
     : tile('Saved by brands', 'Not live yet', 'Brands save profiles they like', false);
   const offers = tile('Offers', p.offers_total, p.offers_total ? 'on Embr' : 'Brands book you from your profile');
-  return `<section class="tiles mt24" aria-label="Seen and saved">${seen}${saved}${offers}</section>
-    <p class="xs g mt8">You see how many brands, never which. Brands make the first move.</p>`;
+  return `<section class="tiles mt24" aria-label="Seen and saved">${seen}${saved}${offers}</section>`;
 }
 function strengthPanel(t, p) {
   if (readiness(t).some((g) => !g[1])) return readyPanel(t);
@@ -118,8 +118,7 @@ function milestones(t, p) {
 function weekPanel(e) {
   if (!e) return '';
   const lines = weekLines(e);
-  return `<div class="panel"><h3>This week on Embr</h3>${lines.length ? `<ul class="pulse mt8">${lines.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '<p class="s mt8">Brands are being invited in now. Activity will appear here as it happens.</p>'}
-    <p class="xs g mt12">Anonymised totals from Embr. Let work find you: brands make the first move, so there's nothing to apply for.</p></div>`;
+  return `<div class="panel"><h3>This week on Embr</h3>${lines.length ? `<ul class="pulse mt8">${lines.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '<p class="s mt8">Brands are being invited in now. Activity will appear here as it happens.</p>'}</div>`;
 }
 function datesPanel(t, p) {
   if (!t.published || !p) return '';
@@ -156,9 +155,9 @@ V.today = async () => {
   </div><aside class="stack">
     ${weekPanel(ep)}
     ${datesPanel(t, pulse)}
-    <div class="panel"><h3>Let work find you</h3><p class="s g mt8">Brands search Embr and post briefs, and Embr shows them who fits. Keep your photos, rate and free dates up to date.</p><button class="btn sm mt12" data-tab="profile">Update profile</button></div>
-    ${t.handle ? `<div class="panel"><h3>Your Book-me page</h3><p class="s g mt8">Put it in your Instagram bio. Brands who find you there book you through Embr.</p><p class="s mt8"><b>${esc(appOrigin().replace(/^https?:\/\//, ''))}/@${esc(t.handle)}</b></p><div class="row mt12"><button class="btn sm" data-a="copy" data-text="${esc(appOrigin())}/@${esc(t.handle)}">Copy link</button><a class="btn sm quiet" href="/@${esc(t.handle)}" target="_blank" rel="noopener">Preview</a></div></div>` : ''}
-    <div class="panel"><h3>Got an enquiry on Instagram?</h3><p class="s g mt8">Send the brand a booking link and the job moves onto Embr: deposit paid up front, terms in writing, paid at sign-off.</p><button class="btn sm mt12" data-tab="invite">Create a booking link</button></div>
+    <div class="panel"><h3>Let work find you</h3><p class="s g mt8">Keep your photos, rate and dates up to date.</p><button class="btn sm mt12" data-tab="profile">Update profile</button></div>
+    ${t.handle ? `<div class="panel"><h3>Your Book-me page</h3><p class="s g mt8">Put it in your Instagram bio.</p><p class="s mt8"><b>${esc(appOrigin().replace(/^https?:\/\//, ''))}/@${esc(t.handle)}</b></p><div class="row mt12"><button class="btn sm" data-a="copy" data-text="${esc(appOrigin())}/@${esc(t.handle)}">Copy link</button><a class="btn sm quiet" href="/@${esc(t.handle)}" target="_blank" rel="noopener">Preview</a></div></div>` : ''}
+    <div class="panel"><h3>Got an enquiry on Instagram?</h3><p class="s g mt8">Send the brand a booking link.</p><button class="btn sm mt12" data-tab="invite">Create a booking link</button></div>
   </aside></div>`;
 };
 
@@ -183,7 +182,7 @@ V.wallet = async () => {
       ? `<p class="s g mt8"><span class="st ok">Set up</span> Embr pays you through Stripe, straight to your bank.</p><button class="btn sm mt12" data-a="stripe-dash">Open Stripe payouts</button>`
       : `<p class="s g mt8">${t.stripe_account ? 'Stripe needs a few more details before it can pay you.' : 'Embr pays you through Stripe. Add your bank details once and every booking is paid there.'}</p><button class="btn primary sm mt12" data-a="payouts">${t.stripe_account ? 'Finish payout setup' : 'Set up payouts'}</button>`}</div>
     <div class="panel"><h3>How you're paid</h3><p class="s g mt8">Brands pay a 50% deposit when you accept, which confirms the booking. After the shoot, mark it wrapped. The brand then has ${S.me.settings.auto_signoff_hours} hours to sign off or report a problem; if they do neither it signs off automatically. At sign-off you get the full fee. If a brand cancels later than ${cancelWindow(S.me.settings)}, you get ${pct(S.me.settings.late_cancel_share)} of the session fee.</p></div>
-    <div class="panel"><h3>Membership</h3><p class="s g mt8">Free for founding professionals during the pilot.</p></div>
+    <div class="panel"><h3>Membership</h3><p class="s g mt8">No membership fee for founding professionals during the pilot.</p></div>
   </aside></div>`;
 };
 A.payouts = async (el) => {
@@ -237,8 +236,8 @@ V.profile = async () => {
     <label class="field">Based in<select class="in" name="city">${opts(CITIES, t.city)}</select></label>
     <label class="field">How far you'll travel<select class="in" name="travel_range">${TRAVEL_RANGE.map(([k, l]) => `<option value="${k}" ${(t.travel_range || 'local') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
     <label class="field">Travel costs<select class="in" name="travel_costs">${TRAVEL_COSTS.map(([k, l]) => `<option value="${k}" ${(t.travel_costs || 'discuss') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-    <p class="hint span" style="margin-top:-8px">Your usual preference. You still decide on every offer, so you can say yes to a trip one week and no the next. ${nearby(t.city).length ? `"Around my region" from ${esc(t.city)} means ${esc(nearby(t.city).join(' and '))}.` : 'Brands in other cities see you if you travel beyond your city.'}</p>
-    <label class="field">Gender <span class="hint">Optional</span><select class="in" name="gender">${GENDERS.map(([k, l]) => `<option value="${k}" ${(t.gender || '') === k ? 'selected' : ''}>${l}</option>`).join('')}</select><span class="hint">Brands see it on your profile. It's only used when a brief casts a particular gender, which the law allows when the look of the role needs it. Leave it blank and you still show for every brief.</span></label>
+    <p class="hint span" style="margin-top:-8px">You still decide on every offer. ${nearby(t.city).length ? `"Around my region" from ${esc(t.city)} means ${esc(nearby(t.city).join(' and '))}.` : 'Brands in other cities see you if you travel beyond your city.'}</p>
+    <label class="field">Gender <span class="hint">Optional</span><select class="in" name="gender">${GENDERS.map(([k, l]) => `<option value="${k}" ${(t.gender || '') === k ? 'selected' : ''}>${l}</option>`).join('')}</select><span class="hint">Only used when a role's look needs it. Blank still shows you for every brief.</span></label>
     <label class="field">Book-me name<input class="in" name="handle" required pattern="[A-Za-z0-9_.]{2,30}" value="${esc(t.handle)}" placeholder="yourname"><span class="hint">Your page: ${esc(appOrigin().replace(/^https?:\/\//, ''))}/@${esc(t.handle || 'yourname')}</span></label>
     <label class="field">Instagram or TikTok<input class="in" name="instagram" value="${esc(t.instagram)}" placeholder="@handle"></label>
     <label class="field span">Bio<textarea class="in" name="bio" maxlength="1200" placeholder="Who you are, your experience, and what you love working on">${esc(t.bio)}</textarea></label>
@@ -292,7 +291,8 @@ function workHTML(t, rules, mo) {
   const links = t.links || [];
   const cover = photos[0]?.id;
   return `<h2 class="t-24">Your work</h2>
-  <p class="s g mt8 measure">A section for each thing you do. Brands see all of them on your profile, and Embr uses them to match you to briefs. Use work you have the rights to, and credit photographers in your bio.</p>
+  ${tip('talent-work', 'Your work', 'One section for each thing you do. Brands see them all, and Embr uses them to match you to briefs.')}
+  <p class="s g mt8 measure">Use work you have the rights to, and credit photographers in your bio.</p>
   ${roles.map((r) => {
     const rule = rules[r] || {};
     const gap = (t.gaps || []).find((g) => g.role === r);
@@ -401,8 +401,9 @@ V.invite = async () => {
   const links = await rpc('my_links');
   const t = T();
   const ready = t.verified && t.payouts_enabled;
-  return `<div class="row between top-al wrap"><div><h1 class="display t-48">Booking links</h1><p class="g measure mt8">Got an enquiry on Instagram, WhatsApp or email? Send the brand a link and the whole booking moves onto Embr: deposit paid up front, terms in writing, and payment at sign-off. The brand pays Embr's usual ${pct(S.me.settings.fee_first)} fee on top. You keep 100% of your fee.</p></div>
+  return `<div class="row between top-al wrap"><div><h1 class="display t-48">Booking links</h1><p class="g measure mt8">The brand pays Embr's usual ${pct(S.me.settings.fee_first)} fee on top. You keep 100% of your fee.</p></div>
     <button class="btn primary" data-a="linknew" ${ready ? '' : 'disabled'}>${ICON.plus}Create booking link</button></div>
+  ${tip('talent-links', 'Got an enquiry on Instagram?', 'Send the brand a link and the booking moves onto Embr: deposit up front, terms in writing, paid at sign-off.').replace('class="tip"', 'class="tip mt24"')}
   ${ready ? '' : `<div class="callout act mt24">Before you can send booking links, ${!t.verified ? '<button class="link" data-a="verify">verify your ID</button>' : ''}${!t.verified && !t.payouts_enabled ? ' and ' : ''}${!t.payouts_enabled ? '<button class="link" data-a="payouts">set up payouts</button>' : ''}.</div>`}
   ${links.length ? `<div class="list mt24">${links.map((l) => `<div class="item"><div class="grow"><div class="ttl">${esc(l.title)}</div><div class="meta"><span>${dMed(l.shoot_date)}</span><span>${pounds(l.day_rate)} a day</span><span>${esc(location.host)}/l/${esc(l.code)}</span></div></div>
     ${l.booking ? `<span class="st ok">Booked by ${esc(l.booking.brand.name)}</span><button class="btn sm" data-a="booking" data-id="${l.booking.id}">Open booking</button>`
@@ -420,8 +421,7 @@ A.linknew = () => openLayer({
     <label class="field">Day rate, £<input class="in" type="number" name="day_rate" min="5" step="5" required value="${T().day_rate || 200}"></label>
     <label class="field">Usage fee, £<input class="in" type="number" name="usage_fee" min="0" step="5" value="0"></label>
     <label class="field span">Note to the brand <span class="hint">Optional</span><textarea class="in" name="note" rows="2" placeholder="Lovely to hear from you! Here's the booking."></textarea></label></div>
-    <h3 class="mt32">What the brand can do with your photos</h3>
-    <p class="s g mt4">This goes into the booking agreement in plain English.</p>
+    <h3 class="mt32">What the brand can do with your photos ${infoBtn('usage')}</h3>
     <div class="mt12">${usagePicker(null, { who: 'talent' })}</div>
     <h3 class="mt32">Sign the terms</h3>
     <p class="s g mt4">You're signing the booking agreement now. It becomes binding when a brand books through the link.</p>

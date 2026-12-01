@@ -94,13 +94,12 @@ function tracker(s) {
         <button type="button" class="btn sm ink" data-a="booking" data-id="${p.id}">Sign off</button></div>`).join('')}
         <p class="xs g">Signing off opens the booking, with the balance shown before you pay. Something wrong? Report a problem there instead.</p></div>`;
     }
-    if (x.k === 'wrap' && dayDone) return `<div class="sd-now"><p class="s g">Each creative marks the booking wrapped after the shoot. Then you sign off.</p></div>`;
+    if (x.k === 'wrap' && dayDone) return `<div class="sd-now"><p class="s g">Waiting for everyone to mark it wrapped.</p></div>`;
     return '';
   };
   return `<ol class="sd-track" aria-label="After the shoot">${steps.map((x, i) => `<li class="${x.done ? 'done' : i === now ? (x.k === 'sign' ? 'now act' : 'now') : x.soon ? 'soon' : ''}">
       <span class="sd-dot" aria-hidden="true"></span><div class="grow"><div class="sd-l"><b>${x.l}</b>${x.done ? '<span class="st ok xs">Done</span>' : i === now ? `<span class="st ${x.k === 'sign' ? 'act' : 'wait'} xs">${x.k === 'sign' ? 'Needs you' : 'Next'}</span>` : x.soon ? '<span class="xs m">Not on Embr yet</span>' : ''}</div>
-      ${x.sub ? `<div class="xs g">${x.sub}</div>` : ''}${i === now ? card(x) : ''}</div></li>`).join('')}</ol>
-    <p class="xs g mt8">Embr doesn't track deliverables or reviews yet. Agree what's delivered in messages for now.</p>`;
+      ${x.sub ? `<div class="xs g">${x.sub}</div>` : ''}${i === now ? card(x) : ''}</div></li>`).join('')}</ol>`;
 }
 
 function hubLayer(s) {
@@ -124,7 +123,7 @@ function hubLayer(s) {
       ${pend.length ? `<details class="sd-pend"><summary class="s">${pend.length} more not confirmed yet</summary>${pend.map((p) => rosterRow(p, s)).join('')}</details>` : ''}
 
       <h3 class="rsec">Group chat</h3>
-      <div class="sd-chat">${msgs.length ? msgs.map((m) => `<div class="sd-msg"><b class="xs">${esc(m.who)}${m.all ? ' to everyone' : ''}</b><span class="s">${esc(m.body)}</span><span class="xs m">${ago(m.at)}</span></div>`).join('') : '<p class="s g">No messages yet. Running late, parking, what to bring: send it to everyone here.</p>'}
+      <div class="sd-chat">${msgs.length ? msgs.map((m) => `<div class="sd-msg"><b class="xs">${esc(m.who)}${m.all ? ' to everyone' : ''}</b><span class="s">${esc(m.body)}</span><span class="xs m">${ago(m.at)}</span></div>`).join('') : '<p class="s g">No messages yet.</p>'}
         ${on.length ? `<form id="f-daymsg" class="scompose" data-id="${s.id}"><input class="in" name="body" required maxlength="4000" autocomplete="off" aria-label="Message everyone" placeholder="Message everyone"><button class="btn ink" type="submit">Send</button></form>` : ''}
         <button type="button" class="btn quiet sd-thread" data-a="shoot" data-id="${s.id}">${RICON.chat}<span>Open each person's chat</span></button></div>
 

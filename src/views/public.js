@@ -25,7 +25,7 @@ VIEWS.public.bookme = async (app, handle) => {
   const role = S.me?.role;
   const act = role === 'brand' ? `<button class="btn primary full" data-a="pub-book" data-id="${t.id}">Book ${esc(first(t.name))}</button><p class="xs g mt8">Booking as ${esc(S.me.brand?.name || S.me.email)}.</p>`
     : role ? `<p class="s g">Brands see a button here to book ${esc(first(t.name))}.</p>`
-      : `<button class="btn primary full" data-a="pub-join" data-handle="${esc(t.handle)}">Book ${esc(first(t.name))}</button><p class="xs g mt8">You'll sign in with your email and set up a free brand account. No invite needed.</p>`;
+      : `<button class="btn primary full" data-a="pub-join" data-handle="${esc(t.handle)}">Book ${esc(first(t.name))}</button><p class="xs g mt8">You'll sign in with your email and set up a brand account. No invite needed.</p>`;
   app.innerHTML = frame(`<div class="cs-grid bm-grid">
     <div>${ph.length ? `<div class="gallery">${ph.slice(0, 6).map((u) => `<div style="background-image:url('${u}')"></div>`).join('')}</div>` : ''}
 </div>
@@ -56,7 +56,7 @@ VIEWS.public.link = async (app, code) => {
       <label class="check mt16"><input type="checkbox" name="agree" required> <span>I accept the Embr booking agreement for these terms, including the ${gbp(l.deposit_p)} deposit now and free cancellation until ${cancelWindow(S.me.settings)}.</span></label>
       <button class="btn primary full mt16" type="submit">Accept and pay ${gbp(l.deposit_p)} deposit</button></form><p class="xs g mt8">Booking as ${esc(S.me.brand?.name || S.me.email)}.</p>`;
   else if (role) act = '<p class="s g">Sign in with a brand account to book this.</p>';
-  else act = `<button class="btn primary full" data-a="pub-join" data-link="${esc(l.code)}">Book ${esc(first(t.name))}</button><p class="xs g mt8">Sign in with your email and set up a free brand account. No invite needed.</p>`;
+  else act = `<button class="btn primary full" data-a="pub-join" data-link="${esc(l.code)}">Book ${esc(first(t.name))}</button><p class="xs g mt8">Sign in with your email and set up a brand account. No invite needed.</p>`;
   app.innerHTML = frame(`<div class="cs-grid" style="margin-top:0"><div>
     <div class="row top-al" style="gap:20px"><div style="width:120px;flex-shrink:0;aspect-ratio:4/5;background:var(--backdrop) center/cover;${ph ? `background-image:url('${ph}')` : ''}"></div>
       <div><p class="s g">${esc(first(t.name))} has invited you to book through Embr</p><h1 class="pname mt8" style="font-size:40px">${esc(t.name)}${t.verified ? ICON.tick : ''}</h1><p class="s g mt8">${esc(rolesTxt(t))}, based in ${esc(t.city)}</p></div></div>

@@ -6,6 +6,7 @@
 import { A, C, F, S } from '../state.js';
 import { rpc } from '../api.js';
 import { $, esc, gbp, pounds, dMed, dLong, tShort, openLayer, closeLayer, toast, first, dRangeLong, andList, cancelWindow } from '../ui.js';
+import { infoBtn } from '../tips.js';
 
 // keep in step with _usage_label() and _usage_area() in the database
 export const USAGE_WHERE = [
@@ -124,7 +125,7 @@ export function reviewSheet(b) {
     kind: 'sheet', label: 'Review and sign',
     head: `<div class="grow s g">${esc(b.ref)} · ${esc(b.brand.name)}</div>`,
     body: `<h2 class="display t-48">Review and sign</h2>
-    <p class="s g mt8 measure">This is your booking agreement with ${esc(b.brand.name)}. Check the summary, open the full terms if you want them, then sign with your name.</p>
+    <p class="s g mt8 measure">Your booking agreement with ${esc(b.brand.name)}. Check the summary, then sign with your name.</p>
     <div class="sign-sum mt24">
       <section class="cs-sec"><h4>What you're paid</h4><p class="t-24 money">${gbp(b.talent_fee_p)}</p>
         <p class="s g">${b.days} day${b.days > 1 ? 's' : ''} at ${pounds(b.day_rate)}${b.usage_fee ? ' for your time, plus a ' + pounds(b.usage_fee) + ' usage fee for the photos' : ''}. Paid in full at sign-off, or automatically ${st.auto_signoff_hours} hours after you mark it wrapped.</p></section>
@@ -136,7 +137,7 @@ export function reviewSheet(b) {
         ['Call time', esc(b.call_time) || 'To confirm in messages'],
         ['You\'ll be asked to', esc(b.content_agreed) || 'What\'s described in the job. Nothing else can be asked on the day.'],
       ])}</section>
-      <section class="cs-sec"><h4>What ${esc(b.brand.name)} can do with your photos</h4>
+      <section class="cs-sec"><h4>What ${esc(b.brand.name)} can do with your photos ${infoBtn('usage')}</h4>
         ${lines.length ? `<ul class="plain-list">${lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : `<p class="s">${esc(b.usage || 'Nothing beyond their own internal use.')}</p><p class="xs g mt4">Anything else needs a new booking through Embr.</p>`}</section>
       <section class="cs-sec"><h4>If plans change</h4><p class="s">If ${esc(b.brand.name)} cancels at least ${cancelWindow(st)} begins, nothing is owed. Closer to the day, you're paid ${gbp(b.late_cancel_p)} of the session fee. You can pull out before the deposit is paid.</p></section>
     </div>

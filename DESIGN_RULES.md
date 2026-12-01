@@ -153,6 +153,22 @@ Screen key used below (all iOS, open on Mobbin):
 - Matches the pattern: white and grey surfaces, black primary actions, one accent (`--embr`).
 - No full-screen black viewer exists yet for photos, reels or audio (rule 4.5). Add one when talent media beyond photos is built.
 
+## 5. First-time tips and info sheets
+
+**What the apps do (Mobbin, iOS, checked 2026-12-01; links in docs/dev/first-time-tips.md)**
+- A feature is explained once, in a small dark card with a short title, one line and "Got it": Medium, Headspace, Mesh, Binance.
+- Guidance people may want again sits behind an info or ? button and opens a bottom sheet with short headed points and one close button: Deliveroo "How Rewards works", Trainline "Conductor's Tips", Noom.
+
+**Rules**
+
+5.1 Screens carry labels, values and actions, not paragraphs. An explanation that only matters the first time becomes a tip: `tip(key, title, body)` in `src/tips.js`. Title of a few words, body of one or two short lines, "Got it" at 48px. Once dismissed it never shows again for that person, on any device.
+
+5.2 Guidance that people need again (usage above all) goes behind an "i" button, `infoBtn(key)`, opening a bottom sheet (rule 3.1) with short headed points and "Got it".
+
+5.3 Never move legal, payment, consent or safety wording into a tip or sheet: agreement and signing text, fees and totals, deposits, refunds and cancellation, the agency declaration, the 18+ check, and privacy notes stay on the screen where they apply.
+
+5.4 Tips are black cards (rule 4.2), never orange: they don't "need you".
+
 ---
 
 ## How agents use this file
