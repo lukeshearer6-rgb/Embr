@@ -22,7 +22,6 @@ import { ICON } from '../icons.js';
 import { comp, bookingItem } from './common.js';
 import { rosterForBrief } from './roster.js';
 import { tip, infoBtn } from '../tips.js';
-import { checkLine } from './checks.js';
 
 const V = VIEWS.brand;
 const ON_CAMERA = ['Model', 'Actor', 'UGC creator', 'Content creator'];
@@ -205,11 +204,11 @@ function roleSection(r, j) {
     ${nextPrompt(r, j)}
     ${opts.length ? `<h4 class="s mt16 mb8">Your options</h4><div class="optlist">${opts.map((o, i) => optionRow(o, i, r, j, opts)).join('')}</div>` : ''}
     <h4 class="s mt24 mb8">Best fit</h4>
+    <p class="xs g mb8">Everyone here is free on your dates.</p>
     ${tip('brand-options', 'Options are your backups', `Option up to 3 people for each place, in order. They only see they're optioned, never their number. If your 1st can't do it, Embr asks you before moving on.`)}
     <p class="xs g mb12">${j.only_in_range ? `Only people charging ${rangeTxt(r)} a day. ` : 'In your range first, then others who fit. '}Option up to ${3 * r.spots}.</p>
     ${r.ranked.length ? `<div class="comps fitgrid">${r.ranked.map((t) => `<div data-match="${t.id}">${comp(t, { save: false }).replace('data-a="talent"', `data-a="talent" data-brief="${j.id}" data-role="${r.id}"`)}${fitLines(t, j, r)}
-        ${checkLine(t.check)}
-        ${t.offered ? '<p class="xs g mt4">Offer sent</p>' : t.optioned ? '<p class="xs g mt4">On your options</p>' : `${!t.check && j.status === 'open' ? `<button class="btn sm full mt8 chk-btn" data-a="check-avail" data-brief="${j.id}" data-role="${r.id}" data-id="${t.id}" data-name="${esc(t.name)}" data-gender="${esc(t.gender || '')}">Check availability</button>` : ''}<div class="row mt8 fitacts">${room ? `<button class="btn sm" data-a="option-add" data-role="${r.id}" data-id="${t.id}" data-brief="${j.id}">Option</button>` : ''}<button class="btn sm ${room ? 'quiet' : 'full'}" data-a="offer" data-id="${t.id}" data-brief="${j.id}" data-role="${r.id}">Send offer</button></div>`}</div>`).join('')}</div>`
+        ${t.offered ? '<p class="xs g mt4">Offer sent</p>' : t.optioned ? '<p class="xs g mt4">On your options</p>' : `<div class="row mt8 fitacts">${room ? `<button class="btn sm" data-a="option-add" data-role="${r.id}" data-id="${t.id}" data-brief="${j.id}">Option</button>` : ''}<button class="btn sm ${room ? 'quiet' : 'full'}" data-a="offer" data-id="${t.id}" data-brief="${j.id}" data-role="${r.id}">Send offer</button></div>`}</div>`).join('')}</div>`
       : `<div class="empty">No one free fits this role yet.${j.only_in_range ? ' Try turning off "only within range" in Edit.' : ' Try another date, or search the board.'}</div>`}
   </section>`;
 }
@@ -230,8 +229,6 @@ async function refreshJob(id, j) {
   if (topLayer()?.job === id) refreshTop(jobLayer(j)); else openLayer(jobLayer(j));
 }
 A.job = async (el) => refreshJob(el.dataset.id);
-// an availability check was sent from this brief (checks.js): show the new "Asked" on its ranked list
-document.addEventListener('embr:checked', (e) => { if (topLayer()?.job === e.detail.brief) e.detail.wait.push(refreshJob(e.detail.brief).catch(() => {})); });
 A.closejob = async (el) => {
   const ok = await confirmDialog({ title: 'Close this brief?', body: 'Anyone you\'ve optioned is released and told their dates are free. Offers already sent stay as they are.', yes: 'Close brief' });
   if (!ok) return;
