@@ -1067,6 +1067,44 @@ try {
   }
 
   {
+    // a group booking sent with one person reads as a solo booking everywhere (Luke, 2026-12-02)
+    const [{ id: soloShoot }] = await sql(`insert into shoots (brand_id, title, shoot_date, location, call_time)
+      select id, 'Summer 27', current_date + 8, 'Sexy Fish', '10am' from brands where name = 'Rivet Studio' returning id`);
+    const [{ id: soloB }] = await sql(`insert into bookings (ref, brand_id, talent_id, shoot_id, title, shoot_date, location, call_time, day_rate, fee_rate, fee_label, session_p, talent_fee_p, embr_fee_p, total_p, deposit_p, balance_p, agreement_version, agreement_text, status)
+      select 'EMB-SOLO01', b.id, t.id, $1, 'Summer 27', current_date + 8, 'Sexy Fish', '10am', 200, .1, 'x', 20000, 20000, 2000, 22000, 11000, 11000, 'v', 'text', 'confirmed'
+      from brands b, talents t where b.name = 'Rivet Studio' and t.name = 'Jade Park' returning id`, [soloShoot]);
+    const phone = await person('rivet-solo', true);
+    await phone.goto(`${BASE}/signin`);
+    await signIn(phone, 'sam@rivet.test', '12345678');
+    await phone.waitForSelector('.feed .cc');
+    await phone.goto(`${BASE}/bookings`);
+    await phone.waitForSelector('h2:has-text("Solo bookings") + .list .item >> text=Summer 27');
+    assert.equal(await phone.locator('h2:has-text("Group bookings") + .list .item:has-text("Summer 27")').count(), 0);
+    const row = await phone.textContent('.list .item:has-text("Summer 27")');
+    assert.match(row, /Solo · Jade Park/); assert.doesNotMatch(row, /Group|1 person/);
+    await phone.click('.list .item:has-text("Summer 27")');
+    await phone.waitForSelector('.sheet.shootday');
+    const hub = await phone.textContent('.shootday .bd');
+    assert.match(hub, /Chat with Jade/); assert.match(hub, /Open the full chat/);
+    assert.match(hub, /Not marked wrapped by Jade yet/); assert.match(hub, /Not signed off yet\. Jade is paid in full/);
+    assert.doesNotMatch(hub, /Group chat|each person|everyone|1 confirmed|of 1/i);
+    assert.equal(await phone.getAttribute('#f-daymsg .in', 'placeholder'), 'Message Jade');
+    await shot(phone, '24-solo-shoot-day-phone');
+    // the chat opens straight on her conversation, with no "Everyone" switcher
+    await phone.click('.shootday .sd-thread');
+    await phone.waitForSelector('.sheet.shootthread');
+    assert.match(await phone.textContent('.shootthread .st-hd'), /Solo booking/);
+    assert.equal(await phone.locator('.shootthread .pchip').count(), 0);
+    assert.equal(await phone.getAttribute('#f-shootmsg .in', 'placeholder'), 'Message Jade');
+    // her booking says Solo booking too
+    await phone.goto(`${BASE}/booking/${soloB}`);
+    await phone.waitForSelector('.sheet .s.g >> text=Solo booking');
+    assert.doesNotMatch(await phone.textContent('.sheet'), /Group booking|group booking/);
+    await phone.close();
+    ok('a one-person group booking uses solo wording: Solo bookings list, "Chat with Jade", no Everyone switcher, no "0 of 1"');
+  }
+
+  {
     // Brand snag list 2: a brief with several roles and day-rate ranges, options 1-2-3 with Embr asking before
     // it moves on, talent only ever "Optioned", editing a brief, a roster from the job, and a Shoots section
     const mia = '00000000-0000-4000-8000-00000000aa02';
