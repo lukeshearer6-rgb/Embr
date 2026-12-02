@@ -18,6 +18,7 @@
 - Talent can't read briefs or create offers. The app is invite-only; brands can also join from a booking link or a Book-me page.
 - Fee tiers per brand–talent pair, automatic sign-off, and cancellation terms (see `docs/decisions.md`).
 - Multi-role profiles: `role_rules()` in migration 2. Model measurements: migration 3.
+- Availability checks (D19, migration 20261202000001): a brand asks people in its own brief's ranked matches through `check_availability`. Talent see only role, date, days and city through `my_checks` and can only answer with `answer_check`. The `availability_checks` table has no direct access.
 
 ## Why this stack
 - It's already built, with passing tests, so rebuilding it would cost time for no gain.
