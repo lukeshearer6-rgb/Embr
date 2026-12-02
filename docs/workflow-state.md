@@ -48,6 +48,7 @@ Get the pilot online in Stripe test mode, run five full test bookings, then open
 | R5 | Brand interview kit: Manchester independent brand target list and interview script | researcher | done | 14 brands, Tier A Manchester links re-read on their own sites 2026-11-27; docs/research/r5-brand-interview-kit.md | Draft only; Luke chooses who to contact |
 | R7 | Book now, pay later: how talent get paid at sign-off before the brand pays. Cover credit risk and who carries it, Embr's cash position (zero), UK B2B pay-later and invoice-finance partners (e.g. Kriya, Two) and their terms, fit with Stripe Connect, whether it's FCA-regulated, and partner fees and who absorbs them | researcher | done | Every quote re-read on Stripe, provider, FCA and legislation.gov.uk pages 2026-11-28; docs/research/r7-book-now-pay-later.md | Luke picks a partner to approach (Waiting on Luke) |
 | R10 | What to call the people on Embr: the word each of the ten roles uses for itself (incl. hair stylists, nail technicians, stylists), how UK platforms for these freelancers address them, and what brands call who they book | researcher | done | Main quotes re-read on live pages 2026-11-30 (two corrected); docs/research/r10-people-word.md | Luke picks the word (recommendation: role names first, "professionals" fallback, "talent" brand-side) |
+| R11 | Mobbin flow audit: compare all 19 Embr flows (sign-up, ID, payouts, search, availability, offers, group booking, checkout, agreement, usage, shoot day, sign-off, rates, brand account, briefs, tips) with top apps; prioritised improvements | researcher | done | 21 Mobbin searches 2026-12-02, every reference linked; Embr side read from code on main after PR 62; docs/research/r11-mobbin-flow-audit.md | Luke picks which improvements go into the next final UI round; decide whether offers expire (item 2) and whether to add private reviews (item 7) |
 | R6 | CAP Code checklist for launch claims ("0% of your earnings", fee claims) | researcher | done | Rule numbers and quotes re-read on asa.org.uk 2026-11-25; docs/research/r6-cap-code-checklist.md | Marketer uses the checklist for M1-M5 |
 
 ### Development
@@ -104,6 +105,7 @@ Get the pilot online in Stripe test mode, run five full test bookings, then open
 
 ## Session log
 
+- 2026-12-02 orchestrator: R11 Mobbin flow audit done (docs/research/r11-mobbin-flow-audit.md, also a Claude Doc); 19 flows compared, 15 ranked improvements; no code changed.
 - 2026-12-02 orchestrator: D25 Atelier redesign direction from Mobbin research (ZARA, Doji, Places, Apple Music, Fresha); preview published; DESIGN_RULES section 6 added; waiting on Luke's go.
 - 2026-12-02 developer: D25 Luke said go; Atelier layer in src/style.css across every screen, landing page restyled and screenshots retaken; tests green; not deployed.
 - 2026-12-02 marketer: M7 landing page for embronline.co.uk designed from Mobbin research (marketing/landing/mobbin-landing-research.md) with real app screens; e2e 69 checks pass on the screens' build; private preview published; deploy waits on Luke.
