@@ -35,7 +35,7 @@ Post one brief with every role for your shoot. Embr ranks the talent who fit eac
 The agreement, the deposit and the usage sit in one place, and you see the fee before you book.
 
 - **Embr ranks. You choose.** Up to three options per spot, ranked by you.
-- **Booked properly.** A written agreement on every booking. *[LUKE OK: money and terms claim, see notes 6 and 7]*
+- **Every booking in writing.** Rate, dates and usage agreed before the shoot. *[Approved: Luke, 2026-12-02]*
 - **One fee, shown before you book.** *[Approved: Luke, 2026-12-01, card 6]*
 - **Book today. Pay in 30 days. A pay-later charge applies.** *[Approved: Luke, 2026-12-01, card 6. Still gated: The charge and its amount are shown before you choose it. Do not publish until pay later is built and the charge is set.]*
 
@@ -72,7 +72,7 @@ Brands search the board and send offers. Keep your profile full and your dates u
 
 1. **Post a brief.** Add every role for your shoot: how many people, which days, a day-rate range, usage, travel and casting.
 2. **See who fits.** Embr ranks the talent for each role against your brief. Pick up to three options per spot.
-3. **Make the offer.** You choose who gets an offer. The written agreement, the deposit and the usage are agreed in one place. *[LUKE OK: deposit wording, see note 7]*
+3. **Make the offer.** You choose who gets an offer. The written agreement, the deposit and the usage are agreed in one place. *[Approved as written: Luke, 2026-12-02]*
 
 ---
 
@@ -130,8 +130,8 @@ Embr is invite-only and starting in Manchester. Request an invite above, and we'
 **3. How does a brand book someone?**
 Post a brief, and Embr ranks the talent who fit each role. You choose who gets an offer. Each booking has a written agreement.
 
-**4. How does payment work?** *[LUKE OK: money and terms claim]*
-Brands pay a 50% deposit, held through Stripe, and the balance on completion. Professionals are paid on completion, after sign-off. Bookings are signed off automatically 72 hours after wrap, unless a problem is reported.
+**4. How does payment work?** *[Approved: Luke, 2026-12-02]*
+Book with a 50% deposit. Pay the rest when it's done. Sign-off is automatic 72 hours after the shoot (unless a problem is reported), then the professional is paid.
 
 **5. What does it cost?** *[LUKE OK: fee and pricing wording]*
 Brands pay one Embr fee on top of the talent's fee, and you see it before you book. Founding pilot brands pay no Embr fee on their first booking. *(Second sentence gated: founding offer.)* Professionals keep 100% of their session fee. *(Held back unless Luke asks for it. See note 5.)*
@@ -161,7 +161,7 @@ No. Brands search the board and send offers. Professionals keep their profile an
 1. Brand fee: "One fee, shown before you book." (hero section 2, FAQ 5)
 2. Founding brands: "No Embr fee on your first booking, for founding pilot brands." (section 2, FAQ 5)
 3. Pay later: "Book today. Pay in 30 days. A pay-later charge applies." (section 2, optional FAQ 7)
-4. Booked properly and payment terms: the 50% deposit through Stripe, balance on completion, 72-hour sign-off (section 2, step 3, FAQ 4)
+4. APPROVED 2026-12-02 (Luke): "Every booking in writing" line, step 3 as written, and the three-step FAQ 4. Still unpublished until test bookings pass (B4) and live payments run.
 5. FAQ 5 as a whole, including "Professionals keep 100% of their session fee" if Luke wants it back.
 
 ---
