@@ -869,6 +869,90 @@ async function main() {
   const ob = await call(ops, 'ops_briefs'); assert.ok(ob.length >= 4);
   await fails(call(rivet, 'ops_people'), /not allowed/i); ok('admin view is for Embr staff only');
 
+  // --- brand invite links (Luke, 2026-12-02): a brand invites someone who isn't on Embr to a brief or a booking
+  {
+    const usage = { where: ['social'], months: 12, area: 'uk' };
+    const ib = await call(rivet, 'create_brief', { title: 'Invite brief', city: 'Manchester', shoot_date: today(160), days: 2, usage_terms: usage,
+      description: 'Private brief text', roles: [{ category: 'Model', days: 2, rate_min: 200, rate_max: 300, usage_fee: 150, travel: 'local' }] });
+    const role = (await call(rivet, 'brief_detail', ib)).roles[0];
+    await fails(call(amara, 'create_talent_invite', { brief_id: ib, role_id: role.id, day_rate: 250, agree: true }), /not allowed/i);
+    await fails(call(walkin, 'create_talent_invite', { brief_id: ib, role_id: role.id, day_rate: 250, agree: true }), /Brief not found|brand name/);
+    await fails(call(rivet, 'create_talent_invite', { brief_id: ib, role_id: role.id, day_rate: 250 }), /booking agreement/);
+    ok('only the brief\'s own brand can make an invite link, and it must accept the booking agreement');
+
+    const li = await call(rivet, 'create_talent_invite', { brief_id: ib, role_id: role.id, day_rate: 250, label: '@newface on Instagram', agree: true });
+    assert.match(li.code, /^J-[A-Z2-9]{10}$/); assert.equal(li.closes_on, today(160));
+    const pub = await call('anon', 'public_invite', li.code);
+    assert.equal(pub.open, true); assert.equal(pub.brand.name, 'Rivet Studio'); assert.equal(pub.role, 'Model'); assert.equal(pub.days, 2);
+    assert.equal(pub.talent_fee_p, (250 * 2 + 150) * 100);
+    assert.doesNotMatch(JSON.stringify(pub), /newface|Private brief text/);
+    ok('anyone with the link sees the brand and the offer, never the brand\'s private label or the brief text');
+
+    const nf = await user('newface@test.com');
+    assert.equal((await call(nf, 'check_invite', li.code)).ok, true);
+    await fails(call(nf, 'create_profile', 'brand', li.code, null, null, { name: 'X' }), /professional account/);
+    const meNf = await call(nf, 'create_profile', 'talent', li.code, null, null, { name: 'Nia Face', dob: '2000-01-01', roles: ['Model'], agency: 'yes' });
+    assert.equal(meNf.role, 'talent');
+    const nb = (await db.query('select * from bookings where talent_id = $1', [nf.id])).rows;
+    assert.equal(nb.length, 1); assert.equal(nb[0].status, 'offer'); assert.equal(nb[0].brand_id, rivet.id); assert.equal(nb[0].brief_id, ib);
+    assert.equal(nb[0].day_rate, 250); assert.equal(nb[0].days, 2); assert.equal(nb[0].usage_fee, 150); assert.equal(+nb[0].fee_rate, 0.1);
+    assert.deepEqual(nb[0].roles, ['Model']);
+    ok('joining through the link needs no other invite code and lands the person on the brand\'s offer, with the flat 10% brand fee');
+
+    assert.equal(await call(nf, 'claim_invite', li.code), nb[0].id);
+    const st = (await call(rivet, 'my_talent_invites', ib, null))[0];
+    assert.equal(st.status, 'joined'); assert.equal(st.talent.name, 'Nia Face'); assert.equal(st.booking_id, nb[0].id);
+    assert.match((await notesOf(rivet)).join(' '), /joined Embr from your invite link \(@newface on Instagram\)/);
+    assert.match((await notesOf(nf)).join(' '), /Your offer from Rivet Studio is waiting/);
+    ok('opening the link again finds the same offer; the brand is told who joined and sees it on the brief');
+
+    await fails(call(nf, 'respond_offer', nb[0].id, true, true, null, 'Nia Face'), /Verify your ID/);
+    ok('the person still verifies their ID and sets up payouts before accepting');
+
+    const other = await user('other@test.com');
+    assert.equal((await call(other, 'check_invite', li.code)).ok, false);
+    await fails(call(other, 'create_profile', 'talent', li.code, null, null, { name: 'O', dob: '2000-01-01', roles: ['Model'], agency: 'yes' }), /isn't valid or has been used/);
+    await fails(call(jay, 'claim_invite', li.code), /already been used/);
+    ok('a link works once: a second person can\'t use it');
+
+    // withdrawn and closed links
+    const l2 = await call(rivet, 'create_talent_invite', { brief_id: ib, role_id: role.id, day_rate: 300, agree: true });
+    await fails(call(walkin, 'withdraw_talent_invite', l2.code), /not found|not allowed/i);
+    assert.equal((await call(rivet, 'withdraw_talent_invite', l2.code)).status, 'withdrawn');
+    assert.equal((await call('anon', 'public_invite', l2.code)).status, 'withdrawn');
+    await fails(call(other, 'create_profile', 'talent', l2.code, null, null, { name: 'O', dob: '2000-01-01', roles: ['Model'], agency: 'yes' }), /closed/);
+    await fails(call(rivet, 'withdraw_talent_invite', li.code), /already joined/);
+    const l3 = await call(rivet, 'create_talent_invite', { brief_id: ib, role_id: role.id, day_rate: 300, agree: true });
+    await call(rivet, 'close_brief', ib);
+    assert.equal((await call('anon', 'public_invite', l3.code)).open, false);
+    await fails(call(rivet, 'create_talent_invite', { brief_id: ib, role_id: role.id, day_rate: 300, agree: true }), /closed/);
+    ok('a withdrawn link, or one on a closed brief, can\'t be used');
+
+    // a group booking: the brand picks the role, the days inside the shoot and the usage fee
+    const sh = await call(rivet, 'create_shoot', { title: 'Invite shoot', shoot_date: today(170), days: 3, usage_terms: usage, location: 'Ancoats' });
+    await fails(call(rivet, 'create_talent_invite', { shoot_id: sh, role: 'Model', start_day: 2, days: 2, day_rate: 200, agree: true }), /inside the shoot/);
+    await fails(call(rivet, 'create_talent_invite', { shoot_id: sh, role: 'Juggler', day_rate: 200, agree: true }), /role/);
+    const l4 = await call(rivet, 'create_talent_invite', { shoot_id: sh, role: 'Hair stylist', start_day: 1, days: 2, day_rate: 180, usage_fee: 0, agree: true });
+    await fails(call(nf, 'create_talent_invite', { shoot_id: sh, role: 'Model', day_rate: 200, agree: true }), /not allowed/i);
+    const sb = await call(nf, 'claim_invite', l4.code);
+    const sbr = (await db.query('select * from bookings where id = $1', [sb])).rows[0];
+    assert.equal(sbr.shoot_id, sh); assert.equal(sbr.days, 2); assert.equal(sbr.location, 'Ancoats');
+    assert.equal(sbr.shoot_date.toISOString().slice(0, 10) <= today(171), true);
+    assert.equal((await call(rivet, 'shoot_detail', sh)).people.length, 1);
+    ok('a link on a group booking adds the person to that booking, on the days the brand chose');
+
+    // someone not free on those dates (blocked out, or already booked) can't take it
+    const l5 = await call(rivet, 'create_talent_invite', { shoot_id: sh, role: 'Model', start_day: 0, days: 1, day_rate: 200, agree: true });
+    await db.query('insert into talent_off_days (talent_id, day) values ($1, $2)', [nf.id, today(170)]);
+    await fails(call(nf, 'claim_invite', l5.code), /aren't free on those dates/);
+    await fails(call(rivet, 'claim_invite', l5.code), /not allowed/i);
+    ok('a link can\'t double-book someone, and brand accounts can\'t claim it');
+
+    // tidy up: these extra people and offers would change the staff counts above on a re-run
+    await db.query('delete from bookings where talent_id = $1', [nf.id]);
+    await db.query('delete from talent_off_days where talent_id = $1', [nf.id]);
+  }
+
   console.log(`\n${passed} checks passed`);
   await db.end();
 }

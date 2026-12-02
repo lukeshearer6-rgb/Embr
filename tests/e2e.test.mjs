@@ -1602,6 +1602,78 @@ try {
     ok('talent get no availability check card on Today');
   }
 
+  // ---------------------------------------------------------------- brand invite links (Luke, 2026-12-02)
+  {
+    const [{ id: rv }] = await sql("select id from brands where name = 'Rivet Studio'");
+    const [{ id: ib }] = await sql(`insert into briefs (brand_id, title, category, city, shoot_date, days, day_rate, spots, usage_terms, description)
+      values ($1, 'Knitwear lookbook', 'Model', 'Manchester', $2, 1, 350, 1, '{"where":["social"],"months":12,"area":"uk"}', 'Private brief notes') returning id`, [rv, iso(61)]);
+    await sql(`insert into brief_roles (brief_id, category, days, rate_min, rate_max, usage_fee) values ($1, 'Model', 1, 250, 350, 0)`, [ib]);
+    const phone = await person('rivet-invite', true);
+    await phone.goto(`${BASE}/signin`);
+    await signIn(phone, 'sam@rivet.test', '12345678');
+    await phone.waitForSelector('.feed .cc');
+    await phone.goto(`${BASE}/bookings?view=briefs`);
+    await phone.click('.job:has-text("Knitwear lookbook")');
+    await phone.waitForSelector('.sheet .invbox >> text=Someone not on Embr yet?');
+    assert.ok((await phone.locator('.sheet [data-a=job-invite]').boundingBox()).height >= 48);
+    await phone.click('.sheet [data-a=job-invite]');
+    await phone.waitForSelector('#f-invite');
+    await phone.fill('#f-invite [name=label]', '@nia.face on Instagram');
+    await phone.fill('#f-invite [name=day_rate]', '300');
+    await phone.waitForFunction(() => /Total\s*£330/.test(document.querySelector('#iq')?.textContent || ''));
+    await phone.click('button[form=f-invite]');
+    await phone.waitForTimeout(200);
+    assert.equal(await phone.isVisible('text=Your invite link'), false);
+    await phone.check('#f-invite [name=agree]');
+    await roundShot(phone, 'invite-make-phone');
+    await phone.click('button[form=f-invite]');
+    await phone.waitForSelector('.sheet h2:has-text("Your invite link")');
+    const link = await phone.inputValue('.linkbox input');
+    assert.match(link, /\/i\/J-[A-Z2-9]{10}$/);
+    const shareTxt = await phone.locator('.sheet').last().textContent();
+    assert.match(shareTxt, /Works once, for one person.*Embr doesn't contact them/s);
+    assert.doesNotMatch(shareTxt, /\bfree\b/i);
+    await roundShot(phone, 'invite-share-phone');
+    ok('a brand makes an invite link from a brief role, with the offer, the fee and the agreement, then copies or shares it itself');
+    await phone.keyboard.press('Escape');
+    await phone.waitForSelector('.sheet .invrow:has-text("@nia.face on Instagram") >> text=Waiting for them to join');
+    ok('the link shows on the brief role as waiting for them to join');
+
+    const nia = await person('nia', true);
+    await nia.goto(link);
+    await nia.waitForSelector('text=Rivet Studio has invited you to a booking on Embr');
+    const page = await nia.textContent('.invpage');
+    assert.match(page, /Knitwear lookbook.*Booked as\s*Model.*£300.*Paid to you.*£300.*Verify your ID.*Set up payouts/s);
+    assert.doesNotMatch(page, /nia\.face|Private brief notes|\bfree\b|apply|find work/i);
+    await roundShot(nia, 'invite-landing-phone');
+    ok('the invite page shows who invited them and the offer, never the brand\'s label or the brief, and the steps to accept');
+    await nia.click('[data-a=inv-join] >> nth=0');
+    await signIn(nia, 'nia@test.com');
+    await nia.waitForSelector('#f-onboard[data-role=talent]');
+    assert.match(await nia.textContent('#f-onboard'), /joining from Rivet Studio's invite/);
+    assert.equal(await nia.getAttribute('#f-onboard [data-role=Model]', 'aria-pressed'), 'true');
+    assert.equal(await nia.locator('#f-onboard input[name=invite][type=hidden]').count(), 1);
+    await nia.fill('#f-onboard [name=name]', 'Nia Face');
+    await nia.fill('#f-onboard [name=dob]', '2000-01-01');
+    await nia.check('#f-onboard [name=agency]');
+    await nia.click('#f-onboard button[type=submit]');
+    await nia.waitForURL(/\/booking\//);
+    await nia.waitForSelector('.sheet .accsteps >> text=Before you can accept');
+    assert.match(await nia.textContent('.sheet .accsteps'), /Verify your ID \(18\+\).*Set up payouts.*Read the agreement, then accept and sign/s);
+    assert.match(await nia.locator('.sheet').last().textContent(), /Knitwear lookbook/);
+    await roundShot(nia, 'invite-offer-steps-phone');
+    const [nb] = await sql("select b.status, b.fee_rate, b.brief_id, b.day_rate from bookings b join talents t on t.id = b.talent_id where t.name = 'Nia Face'");
+    assert.equal(nb.status, 'offer'); assert.equal(Number(nb.fee_rate), 0.10); assert.equal(nb.brief_id, ib); assert.equal(nb.day_rate, 300);
+    ok('they join as a professional with no invite code and land on the offer, with ID and payouts listed before they can accept');
+
+    await phone.goto(`${BASE}/bookings?view=briefs`);
+    await phone.click('.job:has-text("Knitwear lookbook")');
+    await phone.waitForSelector('.sheet .invrow:has-text("Nia Face") >> text=Joined');
+    await phone.waitForSelector('.sheet .invrow:has-text("Nia Face") [data-a=booking]');
+    ok('the brand sees who joined from the link, with their offer');
+    await phone.close(); await nia.close();
+  }
+
   if (errors.length) { console.log('\nBrowser errors:\n' + errors.join('\n')); throw new Error(errors.length + ' browser errors'); }
   console.log(`\n${passed} checks passed. Screenshots in ${SHOTS}`);
 } catch (e) {

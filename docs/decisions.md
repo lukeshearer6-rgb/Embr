@@ -106,3 +106,7 @@ Luke asked for these on 2026-12-01 at 18:08 UTC; Claude made the detailed calls 
 ## Private reviews (2026-12-02)
 
 - Build private star reviews now. Brands rate after sign-off; talent never see stars; ratings only feed ranking. Decision (Luke, 2026-12-02). Built as three 1-5 ratings (punctuality, communication, "as on their profile") plus an optional private note to Embr, once per completed booking. Ranking threshold and weight (3 reviews; a nudge of round((average - 3) x 2), at most 4 either way, on the portfolio-depth tie-breaker) were Claude's call in the build, documented in migration 20261202000003_private_reviews.sql; Luke can change them. This supersedes the earlier card note that a public star rating would show once real reviews exist: stars are never shown to brands or talent.
+
+## Brand invite links (2026-12-02)
+
+- Brands can send a link to someone they've seen (on Instagram, say) who isn't on Embr yet, to add them to a brief or booking that's already on Embr. Decision (Luke, 2026-12-02). The person joins as a professional through the link, finishes the ID check and payouts, and answers the brand's offer. Embr never contacts outside people: the brand copies or shares the link itself. One link, one person; it closes when used, withdrawn, the brief closes or the shoot date passes. Talent still can't browse, apply or flag interest, and the brand books and pays through Embr at the usual fee. These details were Claude's calls in the build (docs/dev/brand-invite-links.md); Luke can change them.

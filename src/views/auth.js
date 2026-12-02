@@ -214,9 +214,11 @@ function obForm(as, v) {
       <label class="field">City<select class="in" name="city">${opts(CITIES, 'Manchester')}</select></label></div>
       <button class="btn primary full mt24" type="submit">Create brand account</button></form>`;
   }
-  return `<form id="f-onboard" data-role="talent"><div class="fgrid">${invite}
+  // from a brand's invite link: the code is filled in for them and the role they were invited for is picked
+  const fromBrand = v.from && v.invite ? `<div class="callout span">You're joining from ${esc(v.from)}'s invite. Your offer will be waiting once your account is set up.</div><input type="hidden" name="invite" value="${esc(v.invite)}">` : '';
+  return `<form id="f-onboard" data-role="talent"><div class="fgrid">${fromBrand || invite}
     <label class="field span">Your name<input class="in" name="name" required autocomplete="name"></label>
-    ${roleChips([], 'What do you do?')}
+    ${roleChips(v.from && v.role ? [v.role] : [], 'What do you do?')}
     <label class="field span">Based in<select class="in" name="city">${opts(CITIES, 'Manchester')}</select></label>
     <label class="field span">Date of birth<input class="in" type="date" name="dob" required max="${new Date(Date.now() - 18 * 365.25 * 864e5).toISOString().slice(0, 10)}">
       <span class="hint">Embr is for professionals aged 18 and over. You'll confirm it with a quick ID check before your first booking.</span></label>
@@ -235,8 +237,9 @@ F['f-onboard'] = async (form) => {
   const d = formData(form);
   const v = via();
   let role = form.dataset.role;
+  let inv = null;
   if (d.invite && role !== 'ops') {
-    const inv = await rpc('check_invite', { p_code: d.invite });
+    inv = await rpc('check_invite', { p_code: d.invite });
     if (inv.ok && inv.role === 'ops') { setVia({ invite: d.invite, as: 'ops' }); return VIEWS.auth.onboarding2($('#app')); }
   }
   if (role === 'talent') {
@@ -250,6 +253,11 @@ F['f-onboard'] = async (form) => {
   });
   const back = v.back;
   setVia({});
+  // a brand's invite link: the offer was made with the account, so open it (finish ID and payouts from there)
+  if (role === 'talent' && inv?.brand_link) {
+    const id = await rpc('claim_invite', { p_code: d.invite }).catch(() => null);
+    if (id) { toast('Welcome to Embr. Your offer is here.'); return go('/booking/' + id, { replace: true }); }
+  }
   toast(role === 'talent' ? 'Welcome to Embr. Next: your profile.' : 'Welcome to Embr.');
   if (role === 'ops') return go('/overview', { replace: true });
   go(back || (role === 'talent' ? '/profile' : '/'), { replace: true });

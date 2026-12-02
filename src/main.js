@@ -20,7 +20,7 @@ import './views/booking.js';
 import { renderRosterBar } from './views/roster.js';
 // the app never loads the staff screens; the admin site never loads the talent or public ones
 if (SITE === 'admin') await import('./views/ops.js');
-else await Promise.all([import('./views/talent.js'), import('./views/public.js')]);
+else await Promise.all([import('./views/talent.js'), import('./views/public.js'), import('./views/invite.js')]);
 
 const app = $('#app');
 
@@ -53,6 +53,7 @@ async function render() {
     // public pages work signed in or out
     if (parts[0]?.startsWith('@')) return VIEWS.public.bookme(app, parts[0].slice(1));
     if (parts[0] === 'l' && parts[1]) return VIEWS.public.link(app, parts[1]);
+    if (parts[0] === 'i' && parts[1]) return VIEWS.public.invite(app, parts[1]);
   }
   if (parts[0] === 'signin' || parts[0] === 'join') return VIEWS.auth.signin(app);
   if (!S.session) return SITE === 'admin' ? VIEWS.auth.signin(app) : VIEWS.auth.welcome(app);
