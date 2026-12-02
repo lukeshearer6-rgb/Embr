@@ -114,3 +114,4 @@ Luke asked for these on 2026-12-01 at 18:08 UTC; Claude made the detailed calls 
 ## Landing page (2026-12-02)
 
 - Keep the embronline.co.uk landing page a private preview for now: not deployed to the domain, and the invite form collects no emails. Decision (Luke, 2026-12-02, morning brief card 2). Ask again when the pilot is close to opening.
+- Landing draft payment lines approved (Luke, 2026-12-02): brand line "Every booking in writing. Rate, dates and usage agreed before the shoot."; step 3 kept as written; FAQ "How does payment work?" is "Book with a 50% deposit. Pay the rest when it's done. Sign-off is automatic 72 hours after the shoot (unless a problem is reported), then the professional is paid." Still not public until the test bookings pass and live payments run.
