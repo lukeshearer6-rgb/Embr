@@ -33,6 +33,7 @@ Get the pilot online in Stripe test mode, run five full test bookings, then open
 | R8 | (Answered 2026-11-30: availability checks only, D19) Decide how much of the live briefs talent see (docs/research/r8-talent-brief-visibility.md): keep as is, free anonymised Demand view with no apply (recommended), or a full job board | Agency position and talent-facing product are Luke's calls; specialist opinion still needed before talent pay |
 | M3 | OK the remaining [LUKE OK] lines in the landing draft (deposit, sign-off, payment and cost FAQ); fee lines approved 2026-12-01 | Public copy is Luke's call |
 | D4 | Send the enquiry to BPP's free online business clinic (draft: docs/dev/bpp-enquiry-draft.md; agreement v4 questions 15 (one payment for a group's deposits) and 16 (12-month clause removed) added 2026-12-01; add the shoot-thread offers rule from 2026-11-30, the shoot checkout wording and whether one combined shoot payment is fine (Luke, 2026-12-01), where talent may counter below their advertised day rate; form linked in docs/research/r3-agreement-review-shortlist.md) | Contacting BPP is Luke's to do |
+| M7 | Approve the landing page for embronline.co.uk (preview https://claude.ai/artifact/1VgonJBkpc6x3ftCA9kb4R, files marketing/landing/site/) and say go to deploy it on the domain; decide whether the invite form should collect emails (needs a GDPR/PECR check) or stay a preview | Going public and collecting emails are Luke's calls |
 
 ## Backlog
 
@@ -104,6 +105,7 @@ Get the pilot online in Stripe test mode, run five full test bookings, then open
 ## Session log
 
 - 2026-12-02 orchestrator: D25 Atelier redesign direction from Mobbin research (ZARA, Doji, Places, Apple Music, Fresha); preview published; DESIGN_RULES section 6 added; waiting on Luke's go.
+- 2026-12-02 marketer: M7 landing page for embronline.co.uk designed from Mobbin research (marketing/landing/mobbin-landing-research.md) with real app screens; e2e 69 checks pass on the screens' build; private preview published; deploy waits on Luke.
 - 2026-12-01 developer: D24 first-time tips and usage info sheet built from Mobbin research (Medium, Headspace, Deliveroo, Trainline); explainer copy cut across brand and talent screens; db 132, e2e 69.
 - 2026-12-01 developer: D23 brand snag list 3 built (agreement v4 without the 12-month clause, one group deposit payment with per-person balances and problems, Solo/Group naming from Mobbin, one brand Bookings tab, brand logo, brand Messages tab removed); all suites pass; db push waits on Luke.
 - 2026-12-01 orchestrator: D19 live. Luke pushed the brand-fee migration from his Mac about 17:50 UK and the test site redeployed from main 30ed07d; flat 10% and the founding-brand first booking are live on the test site.
