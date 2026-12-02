@@ -10,7 +10,7 @@ import { creativeCard, videoHost } from './card.js';
 import { packagesOf, pkgOf, hoursTxt, pkgNote } from './rates.js';
 import { renderRosterBar, rosterList, newRoster } from './roster.js';
 import './jobs.js';
-import { groupRow, groupIsPast, groupNeedsYou, afterGroupPay } from './shoot.js';
+import { groupRow, isSolo, groupIsPast, groupNeedsYou, afterGroupPay } from './shoot.js';
 import { briefsList } from './jobs.js';
 import { comp, thumb, bookingItem, groupBookings, calendar, gallery, stHTML, workByRole } from './common.js';
 import { tip, infoBtn, tipsRow } from '../tips.js';
@@ -481,7 +481,8 @@ async function brandBookings() {
   const sec = (t, html) => (html ? `<h2 class="sec mt32">${t}</h2><div class="list">${html}</div>` : '');
   if (view === 'past') {
     const gp = groups.filter(groupIsPast);
-    const body = sec('Group bookings', gp.map(groupRow).join('')) + sec('Solo bookings', solo.past.map(bookingItem).join(''));
+    const body = sec('Group bookings', gp.filter((s) => !isSolo(s)).map(groupRow).join(''))
+      + sec('Solo bookings', gp.filter(isSolo).map(groupRow).join('') + solo.past.map(bookingItem).join(''));
     return head + (body || '<div class="empty">Finished and cancelled bookings show here.</div>');
   }
   const live = groups.filter((s) => !groupIsPast(s));
@@ -491,8 +492,8 @@ async function brandBookings() {
       <div class="meta"><span>Group · ${people(s.crew.length)}</span><span>${s.date ? dRange(s.date, s.days) : 'No date yet'}</span>${s.brief_id ? '<span>From a brief</span>' : ''}</div></div><span class="st off">Not sent yet</span></button>`).join('');
   const needs = live.filter(groupNeedsYou).map(groupRow).join('') + solo.needs.map(bookingItem).join('');
   const body = sec('Needs you', needs)
-    + sec('Group bookings', live.filter((s) => !groupNeedsYou(s)).map(groupRow).join('') + draftRows)
-    + sec('Solo bookings', solo.upcoming.map(bookingItem).join(''));
+    + sec('Group bookings', live.filter((s) => !groupNeedsYou(s) && !isSolo(s)).map(groupRow).join('') + draftRows)
+    + sec('Solo bookings', live.filter((s) => !groupNeedsYou(s) && isSolo(s)).map(groupRow).join('') + solo.upcoming.map(bookingItem).join(''));
   return head + (body || emptyState({ cls: 'left', icon: RICON.people, title: 'Nothing booked yet',
     body: 'Book one person straight from the board, or a group for the same shoot. Or post a brief and Embr ranks who fits.',
     actions: [{ label: 'Find talent', tab: 'board', primary: true }, { label: 'Start a group booking', a: 'roster-new' }, { label: 'Post a brief', a: 'postjob' }] }));

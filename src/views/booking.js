@@ -107,12 +107,12 @@ function sheet(b, sh = null, rv = null) {
 
   return {
     kind: 'sheet', label: b.title, bookingId: b.id,
-    head: `<div class="grow row" style="gap:10px"><span class="st ${stc}">${esc(stl)}</span><span class="s g">${esc(b.ref)}${r !== 'talent' ? (b.shoot_id ? ' · Group booking' : ' · Solo booking') : ''}</span></div>`,
+    head: `<div class="grow row" style="gap:10px"><span class="st ${stc}">${esc(stl)}</span><span class="s g">${esc(b.ref)}${r !== 'talent' ? (b.shoot_id && !sh?.solo ? ' · Group booking' : ' · Solo booking') : ''}</span></div>`,
     body: `${notes.length ? `<div class="stack mb24">${notes.join('')}</div>` : ''}
     <div class="cs-head"><div><p class="s g">${r === 'talent' ? esc(br.name) : r === 'ops' ? esc(br.name) + ' booking ' + esc(t.name) : 'Booking ' + esc(t.name)}</p><h2 class="display t-48 mt8">${esc(b.title)}</h2></div>
       <div class="cs-date"><div class="d">${dShort(b.shoot_date)}${b.days > 1 ? ' – ' + dShort(addDays(b.days - 1, b.shoot_date)) : ''}</div><div class="s g">${dWeekday(b.shoot_date)}${b.days > 1 ? ' to ' + dWeekday(addDays(b.days - 1, b.shoot_date)) + ', ' + b.days + ' days' : ''}</div></div></div>
     <div class="cs-grid"><div>
-      ${sh?.shoot && r === 'brand' ? `<div class="cs-sec"><button class="btn sm" data-a="shoot" data-id="${sh.shoot.id}" data-who="${b.id}">Open the group booking</button></div>` : ''}
+      ${sh?.shoot && r === 'brand' ? `<div class="cs-sec"><button class="btn sm" data-a="shoot" data-id="${sh.shoot.id}" data-who="${b.id}">${sh.solo ? 'Open the brief and chat' : 'Open the group booking'}</button></div>` : ''}
       ${r === 'talent' ? talentShootSec(b, sh) : ''}
       ${r === 'talent' && usageCards(b) ? `<div class="cs-sec usage-sum"><h4>What you're being paid for ${infoBtn('usage')}</h4>${usageCards(b)}</div>` : ''}
       <div class="cs-sec"><h4>The day</h4><dl class="kv"><dt>Where</dt><dd>${esc(b.location) || '<span class="g">To confirm in messages</span>'}</dd><dt>Call time</dt><dd>${esc(b.call_time) || '<span class="g">To confirm in messages</span>'}</dd>${b.day_hours ? `<dt>Hours</dt><dd>Up to ${b.day_hours} a day, including breaks</dd>` : ''}${usageLines(b.usage_terms).length ? `<dt>Photo use ${infoBtn('usage')}</dt><dd><ul class="plain-list">${usageLines(b.usage_terms).slice(0, 3).map((l) => `<li>${esc(l)}</li>`).join('')}</ul>${b.usage_fee ? `<span class="s g">Usage fee ${pounds(b.usage_fee)}. </span>` : ''}<button class="link s" data-a="agreement" data-id="${b.id}">All the terms</button></dd>` : b.usage ? `<dt>Usage</dt><dd>${esc(b.usage)}${b.usage_fee ? ' (' + pounds(b.usage_fee) + ')' : ''}</dd>` : ''}${b.content_agreed ? `<dt>Content agreed</dt><dd>${esc(b.content_agreed)}</dd>` : ''}${b.notes ? `<dt>Notes</dt><dd style="white-space:pre-wrap">${esc(b.notes)}</dd>` : ''}</dl>${['accepted', 'confirmed', 'wrapped'].includes(b.status) ? `<div class="mt12">${dirBtn(b.location, 'sm')}</div>` : ''}</div>
@@ -141,6 +141,8 @@ export async function openBooking(id, { replace = false } = {}) {
   const [b, sh] = await Promise.all([rpc('booking_detail', { p_id: id }), rpc('booking_shoot', { p_booking: id }).catch(() => null)]);
   const rv = await reviewState(b);
   b.rate_due = !!rv?.can_rate;
+  // a group booking sent with one person reads as a solo booking (Luke, 2026-12-02)
+  if (sh?.shoot && S.me.role === 'brand') sh.solo = ((await rpc('shoot_detail', { p_id: sh.shoot.id }).catch(() => null))?.people || []).length === 1;
   const top = topLayer();
   if (replace && top?.bookingId === id) refreshTop(sheet(b, sh, rv)); else openLayer(sheet(b, sh, rv));
   return b;

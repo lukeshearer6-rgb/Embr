@@ -32,6 +32,9 @@ const LIVE = (p) => !['declined', 'withdrawn', 'cancelled'].includes(p.status);
 const due = (s) => s.people.filter((p) => p.status === 'accepted' && !p.busy);
 const openChange = (p) => p.changes.find((c) => c.status === 'open' && p.status === 'offer');
 const callTxt = (x) => [x.location, x.call_time ? x.call_time + ' call' : ''].filter(Boolean).join(' · ');
+// a group booking sent with one person in it reads as a solo booking everywhere (Luke, 2026-12-02)
+export const isSolo = (s) => (s.people || []).length === 1;
+export const bookingKind = (s) => (isSolo(s) ? 'Solo booking' : 'Group booking');
 const DRAFT = 'Draft terms for the invite-only pilot, taken from the Embr booking agreement. They are waiting for solicitor review and may change.';
 
 // ---------------------------------------------------------------- moodboard strip (brand and talent)
@@ -126,6 +129,8 @@ function chip(p, s, who) {
 }
 
 function shootLayer(s, who) {
+  const solo = isSolo(s);
+  if (solo) who = s.people[0].id; // one person: their chat, no "Everyone" switcher
   const p = who !== 'all' && s.people.find((x) => x.id === who);
   if (!p) who = 'all';
   const d = due(s);
@@ -133,12 +138,12 @@ function shootLayer(s, who) {
   const canMsg = who === 'all' ? s.people.some(LIVE) : p && !['declined', 'withdrawn'].includes(p.status);
   return {
     kind: 'sheet', cls: 'shootthread', shoot: s.id, who, label: s.title,
-    head: `<div class="grow st-hd"><b class="st-ttl">${esc(s.title)}</b><span class="xs g">Group booking · ${dRange(s.shoot_date, s.days)}${callTxt(s) ? ' · ' + esc(callTxt(s)) : ''}</span></div>`,
-    body: `${hasDay(s) ? `<button type="button" class="sdlink" data-a="shootday" data-id="${s.id}"><span class="grow"><b>Shoot day</b><span class="xs g">Call times, directions, group chat and sign-off</span></span><span aria-hidden="true">›</span></button>` : ''}
+    head: `<div class="grow st-hd"><b class="st-ttl">${esc(s.title)}</b><span class="xs g">${bookingKind(s)} · ${dRange(s.shoot_date, s.days)}${callTxt(s) ? ' · ' + esc(callTxt(s)) : ''}</span></div>`,
+    body: `${hasDay(s) ? `<button type="button" class="sdlink" data-a="shootday" data-id="${s.id}"><span class="grow"><b>Shoot day</b><span class="xs g">${solo ? 'Call time, directions, chat and sign-off' : 'Call times, directions, group chat and sign-off'}</span></span><span aria-hidden="true">›</span></button>` : ''}
       ${briefCard(s)}
-      <nav class="speople" aria-label="Who you're talking to">
+      ${solo ? '' : `<nav class="speople" aria-label="Who you're talking to">
         <button type="button" class="pchip all" data-a="shoot-who" data-id="${s.id}" data-who="all" aria-pressed="${who === 'all'}"><span class="pc-av pc-stack">${s.people.slice(0, 3).map((x) => thumb(x.talent)).join('')}</span><span class="pc-nm">Everyone</span></button>
-        ${s.people.map((x) => chip(x, s, who)).join('')}</nav>
+        ${s.people.map((x) => chip(x, s, who)).join('')}</nav>`}
       ${who === 'all' ? everyone(s) : personThread(p, s)}`,
     foot: `${d.length ? `<button type="button" class="paybar" data-a="shoot-pay" data-id="${s.id}"><span class="grow"><b>Pay ${d.length === 1 ? 'the deposit' : plural(d.length, 'deposit')}</b><span>${d.map((x) => esc(first(x.talent.name))).join(', ')} accepted</span></span><b class="money">${gbp(dueP)}</b><span aria-hidden="true">›</span></button>` : ''}
       ${canMsg ? `<form id="f-shootmsg" class="scompose" data-id="${s.id}" data-who="${who}"><input class="in" name="body" required maxlength="4000" autocomplete="off" aria-label="Message" placeholder="${who === 'all' ? 'Message everyone' : 'Message ' + esc(first(p.talent.name))}"><button class="btn ink" type="submit">Send</button></form>` : ''}`,
@@ -197,8 +202,8 @@ A['shoot-edit'] = async (el) => {
   openLayer({ kind: 'dialog', cls: 'fsheet', head: '<h2 class="t-24">Moodboard and notes</h2>',
     body: `<form id="f-shootedit" data-id="${s.id}">${moodEditor(s.moodboard, 'shoot-mood')}
       <label class="field mt16">Moodboard link <span class="hint">Pinterest, Drive or similar, optional</span><input class="in" name="board_link" type="url" placeholder="https://" value="${esc(s.board_link)}"></label>
-      <label class="field mt16">Notes for everyone<textarea class="in" name="brief" rows="4">${esc(s.brief)}</textarea></label>
-      <p class="xs g mt12">The date, place and call time are part of each booking agreement. To change one, message everyone.</p></form>`,
+      <label class="field mt16">${isSolo(s) ? 'Notes for ' + esc(first(s.people[0].talent.name)) : 'Notes for everyone'}<textarea class="in" name="brief" rows="4">${esc(s.brief)}</textarea></label>
+      <p class="xs g mt12">The date, place and call time are part of each booking agreement. To change one, ${isSolo(s) ? 'message ' + esc(first(s.people[0].talent.name)) : 'message everyone'}.</p></form>`,
     foot: `<button class="btn quiet" data-a="close">Cancel</button><button class="btn ink" type="submit" form="f-shootedit">Save</button>` });
 };
 F['f-shootedit'] = async (form) => {
@@ -225,7 +230,7 @@ function checkoutLayer(s) {
   const row = (p, right, sub) => `<div class="ck-row">${thumb(p.talent)}<div class="grow"><div class="oc-nm">${esc(p.talent.name)}</div><div class="xs g">${esc(p.role || '')}${sub ? ' · ' + sub : ''}</div></div>${right}</div>`;
   return {
     kind: 'sheet', cls: 'scheck', checkout: s.id, label: 'Pay for ' + s.title,
-    head: `<div class="grow st-hd"><b class="st-ttl">Pay for ${esc(s.title)}</b><span class="xs g">Group booking · ${dRange(s.shoot_date, s.days)}${s.location ? ' · ' + esc(s.location) : ''}</span></div>`,
+    head: `<div class="grow st-hd"><b class="st-ttl">Pay for ${esc(s.title)}</b><span class="xs g">${bookingKind(s)} · ${dRange(s.shoot_date, s.days)}${s.location ? ' · ' + esc(s.location) : ''}</span></div>`,
     body: `<h3 class="rsec" style="margin-top:0">Due now</h3>
       ${d.length ? d.map((p) => row(p, `<b class="money">${gbp(p.deposit_p)}</b>`, '50% deposit')).join('') : '<p class="s g">Nothing is due right now.</p>'}
       ${paid.length ? `<h3 class="rsec">Paid</h3>${paid.map((p) => row(p, '<span class="st ok">Deposit paid</span>', '')).join('')}` : ''}
@@ -235,8 +240,8 @@ function checkoutLayer(s) {
         <div class="r t" style="border:0;margin:0;padding-top:0"><span>One payment now</span><span>${gbp(dueP)}</span></div>
         <div class="r sub"><span>Balances, person by person<span class="when">Each one is charged to the same card when you sign off that person after the shoot</span></span><span>${gbp(later)}</span></div></div></div>` : ''}
 
-      <h3 class="rsec">Each person is settled on their own</h3>
-      <p class="s g">You pay the deposits together, but every booking stays separate. If someone doesn't turn up, is very late or isn't as their profile shows, report a problem on their booking. Only their money is held while Embr looks into it. Everyone else is signed off and paid as normal.</p>
+      ${isSolo(s) ? '' : `<h3 class="rsec">Each person is settled on their own</h3>
+      <p class="s g">You pay the deposits together, but every booking stays separate. If someone doesn't turn up, is very late or isn't as their profile shows, report a problem on their booking. Only their money is held while Embr looks into it. Everyone else is signed off and paid as normal.</p>`}
 
       <h3 class="rsec">If plans change</h3>
       <ol class="cxl" aria-label="Cancellation timeline">
@@ -253,7 +258,7 @@ function checkoutLayer(s) {
       <p class="xs draftnote mt16">${DRAFT}</p>`,
     foot: d.length ? `<div class="grow rfoot"><b class="money">${gbp(dueP)}</b><span class="xs g">${d.length === 1 ? '1 deposit' : `${d.length} deposits in one payment`} · balances at each sign-off</span></div>
       <button class="btn primary" data-a="shoot-pay-go" data-id="${s.id}">Pay ${gbp(dueP)}</button>`
-      : `<span class="grow"></span><button class="btn ink" data-a="shoot" data-id="${s.id}">Back to the group booking</button>`,
+      : `<span class="grow"></span><button class="btn ink" data-a="shoot" data-id="${s.id}">Back to the ${isSolo(s) ? 'booking' : 'group booking'}</button>`,
   };
 }
 export async function openCheckout(id) {
@@ -288,14 +293,15 @@ const ACTIVE = ['offer', 'accepted', 'confirmed', 'wrapped', 'disputed'];
 export const groupIsPast = (s) => !s.people.some((p) => ACTIVE.includes(p.status));
 export const groupNeedsYou = (s) => !!(s.to_pay || s.changes || s.people.some((p) => p.status === 'wrapped'));
 export function groupRow(s) {
+  const solo = isSolo(s);
   const live = s.people.filter(LIVE);
   const wrapped = s.people.filter((p) => p.status === 'wrapped').length;
   const done = live.length && live.every((p) => p.status === 'completed');
   const tag = s.to_pay ? `<span class="st act">Pay ${s.to_pay === 1 ? 'deposit' : s.to_pay + ' deposits'}</span>` : s.changes ? `<span class="st act">${plural(s.changes, 'change')} asked</span>`
-    : wrapped ? `<span class="st act">Sign off ${wrapped === 1 ? '1 person' : wrapped + ' people'}</span>` : s.unread ? '<span class="st act">New message</span>'
-    : done ? '<span class="st ok">Completed</span>' : !live.length ? '<span class="st off">Cancelled</span>' : `<span class="st wait">${live.filter((p) => p.status !== 'offer').length} of ${live.length} accepted</span>`;
+    : wrapped ? `<span class="st act">Sign off${solo ? '' : wrapped === 1 ? ' 1 person' : ' ' + wrapped + ' people'}</span>` : s.unread ? '<span class="st act">New message</span>'
+    : done ? '<span class="st ok">Completed</span>' : !live.length ? '<span class="st off">Cancelled</span>' : solo ? `<span class="st ${status(s.people[0], 'brand')[1]}">${esc(status(s.people[0], 'brand')[0])}</span>` : `<span class="st wait">${live.filter((p) => p.status !== 'offer').length} of ${live.length} accepted</span>`;
   return `<button class="item" data-a="${hasDay(s) ? 'shootday' : 'shoot'}" data-id="${s.id}"><span class="pc-stack sh-faces" aria-hidden="true">${s.people.slice(0, 3).map((p) => thumb(p)).join('')}</span>
-      <div class="grow"><div class="ttl">${esc(s.title)}</div><div class="meta"><span>Group · ${people(s.people.length)}</span><span>${dRange(s.shoot_date, s.days)}</span>${s.location ? `<span>${esc(s.location)}</span>` : ''}</div></div>
+      <div class="grow"><div class="ttl">${esc(s.title)}</div><div class="meta"><span>${solo ? 'Solo · ' + esc(s.people[0].name) : 'Group · ' + people(s.people.length)}</span><span>${dRange(s.shoot_date, s.days)}</span>${s.location ? `<span>${esc(s.location)}</span>` : ''}</div></div>
       <div class="amt">${tag}</div></button>`;
 }
 

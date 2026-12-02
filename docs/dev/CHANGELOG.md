@@ -53,6 +53,11 @@ This is a separate commit that can be dropped. The "Offer sent" sheet works with
 - No database, money logic or migration changes. Nothing deployed.
 - Files: `src/views/auth.js`, `src/views/talent.js`, `src/views/booking.js`, `src/views/contract.js`, `src/views/shoot.js`, `src/views/shootday.js`, `src/views/brand.js`, `src/views/common.js`, `src/ui.js` (`untilTxt`), `src/style.css` (round 1 block at the end), `tests/e2e.test.mjs`.
 - Tests: e2e 75 (six new: code sign-in boxes, focus and countdown; ID intro and waiting state; review-and-sign bar; earnings on the way; exact sign-off deadline and footer at phone width; group signed count; plus payouts card and paid-list checks), db 132, payments 17, agreement 9.
+## 2026-12-02: one-person bookings use solo wording
+- Brands: a group booking sent with only one person now reads as a solo booking everywhere. It sits under "Solo bookings" as "Solo · Gary Shearer", the shoot day says "Chat with Gary", "Message Gary" and "Open the full chat", the tracker says "Not marked wrapped by Gary yet" instead of "0 of 1", and the chat opens on that person with no "Everyone" switcher. Checkout, notes and the booking sheet say "Solo booking" too. Reported by Luke, 2026-12-02 (screenshot of "Summer 27").
+- The data was right (the booking was sent through the group flow); only the labels counted it as a group. No database change.
+- Files: `src/views/shoot.js`, `src/views/shootday.js`, `src/views/brand.js`, `src/views/booking.js`, `tests/e2e.test.mjs`.
+- Tests: new e2e check for a one-person group booking. db 132 and e2e 70 pass locally.
 
 ## 2026-12-02: Atelier: a premium new look for the app and the landing page (D25)
 - Everyone: one design system across the app and the landing page. Bodoni Moda for names, titles and totals; Archivo at normal width for everything else. White, stone and ink colours with fine hairlines; the Embr orange is kept for things that need you, saved hearts and one word on the landing page. Decision (Luke, 2026-12-02: "Yes, roll it out").

@@ -75,6 +75,8 @@ function rosterRow(p, s) {
 
 // the post-shoot tracker. Every live step is read from the existing booking statuses.
 function tracker(s) {
+  const solo = s.people.length === 1;
+  const nm = solo ? esc(first(s.people[0].talent.name)) : '';
   const on = s.people.filter((p) => ON.includes(p.status));
   const wrapped = on.filter((p) => ['wrapped', 'completed'].includes(p.status));
   const signed = on.filter((p) => p.status === 'completed');
@@ -82,8 +84,8 @@ function tracker(s) {
   const dayDone = s.shoot_date < today() || wrapped.length > 0;
   const steps = [
     { k: 'day', l: 'Shoot day', done: dayDone, sub: dMed(s.shoot_date) },
-    { k: 'wrap', l: 'Wrapped', done: on.length > 0 && wrapped.length === on.length, sub: `${wrapped.length} of ${on.length} marked wrapped by the creative` },
-    { k: 'sign', l: 'Signed off and paid', done: on.length > 0 && signed.length === on.length, sub: `${signed.length} of ${on.length} signed off. Each creative is paid in full when you sign off.` },
+    { k: 'wrap', l: 'Wrapped', done: on.length > 0 && wrapped.length === on.length, sub: solo ? (wrapped.length ? `Marked wrapped by ${nm}` : `Not marked wrapped by ${nm} yet`) : `${wrapped.length} of ${on.length} marked wrapped by the creative` },
+    { k: 'sign', l: 'Signed off and paid', done: on.length > 0 && signed.length === on.length, sub: solo ? (signed.length ? `Signed off. ${nm} has been paid.` : `Not signed off yet. ${nm} is paid in full when you sign off.`) : `${signed.length} of ${on.length} signed off. Each creative is paid in full when you sign off.` },
     { k: 'files', l: 'Deliverables', soon: true },
   ];
   // anyone waiting for sign-off makes that the step that needs the brand, even if others haven't wrapped
@@ -94,7 +96,7 @@ function tracker(s) {
         <button type="button" class="btn sm ink" data-a="booking" data-id="${p.id}">Sign off</button></div>`).join('')}
         <p class="xs g">Signing off opens the booking, with the balance shown before you pay. Each deposit is held by Stripe until you sign off. Something wrong? Report a problem there instead.</p></div>`;
     }
-    if (x.k === 'wrap' && dayDone) return `<div class="sd-now"><p class="s g">Waiting for everyone to mark it wrapped.</p></div>`;
+    if (x.k === 'wrap' && dayDone) return `<div class="sd-now"><p class="s g">Waiting for ${solo ? nm : 'everyone'} to mark it wrapped.</p></div>`;
     return '';
   };
   return `<ol class="sd-track" aria-label="After the shoot">${steps.map((x, i) => `<li class="${x.done ? 'done' : i === now ? (x.k === 'sign' ? 'now act' : 'now') : x.soon ? 'soon' : ''}">
@@ -124,14 +126,21 @@ function changeBlock(s, on) {
   const lastDay = live.map((p) => p.free_cancel_until).sort()[0];
   const same = live.every((p) => p.free_cancel_until === lastDay);
   const open = lastDay >= today();
+  // one person: solo wording (Luke, 2026-12-02)
+  const solo = s.people.length === 1;
+  const nm = solo ? esc(first(s.people[0].talent.name)) : '';
+  const who = solo ? nm : 'anyone', they = 'their';
   return `<section class="sd-change"><h3 class="rsec">Need to make a change?</h3>
     <p class="s">${open
-      ? `Cancel anyone until 11:59pm on ${dMed(lastDay)}${same ? '' : ' (the earliest of their dates)'} and their deposit is refunded in full. That's ${cancelWindow(st)}. After that, they're paid part of their session fee from the deposit and the rest is refunded.`
-      : `It's past the no-cost cancellation time (${cancelWindow(st)}). If you cancel someone now, they're paid part of their session fee from the deposit and the rest is refunded.`}</p>
-    <p class="xs g mt8">Cancel from each person's booking, where the amounts are shown before you confirm.</p></section>`;
+      ? `Cancel ${who} until 11:59pm on ${dMed(lastDay)}${same ? '' : ' (the earliest of their dates)'} and ${they} deposit is refunded in full. That's ${cancelWindow(st)}. After that, they're paid part of their session fee from the deposit and the rest is refunded.`
+      : `It's past the no-cost cancellation time (${cancelWindow(st)}). If you cancel ${solo ? nm : 'someone'} now, they're paid part of their session fee from the deposit and the rest is refunded.`}</p>
+    <p class="xs g mt8">${solo ? `Cancel from ${nm}'s booking` : "Cancel from each person's booking"}, where the amounts are shown before you confirm.</p></section>`;
 }
 
 function hubLayer(s) {
+  // one person: solo wording, a chat with them rather than a group chat (Luke, 2026-12-02)
+  const solo = s.people.length === 1;
+  const nm = solo ? esc(first(s.people[0].talent.name)) : '';
   const on = s.people.filter((p) => ON.includes(p.status));
   const pend = s.people.filter((p) => PENDING.includes(p.status));
   const msgs = latest(s);
@@ -147,14 +156,14 @@ function hubLayer(s) {
         ${s.location ? `<div class="sd-acts">${dirBtn(s.location, 'onblack')}<button type="button" class="btn quiet onblack" data-a="copy-place" data-place="${esc(s.location)}">Copy address</button></div>` : ''}
       </section>`}
 
-      <h3 class="rsec">On set <span class="g">· ${on.length} confirmed</span></h3>
+      <h3 class="rsec">On set${solo ? '' : ` <span class="g">· ${on.length} confirmed</span>`}</h3>
       <div class="sd-roster">${on.map((p) => rosterRow(p, s)).join('') || '<p class="s g">No one is confirmed yet.</p>'}</div>
       ${pend.length ? `<details class="sd-pend"><summary class="s">${pend.length} more not confirmed yet</summary>${pend.map((p) => rosterRow(p, s)).join('')}</details>` : ''}
 
-      <h3 class="rsec">Group chat</h3>
+      <h3 class="rsec">${solo ? 'Chat with ' + nm : 'Group chat'}</h3>
       <div class="sd-chat">${msgs.length ? msgs.map((m) => `<div class="sd-msg"><b class="xs">${esc(m.who)}${m.all ? ' to everyone' : ''}</b><span class="s">${esc(m.body)}</span><span class="xs m">${ago(m.at)}</span></div>`).join('') : '<p class="s g">No messages yet.</p>'}
-        ${on.length ? `<form id="f-daymsg" class="scompose" data-id="${s.id}"><input class="in" name="body" required maxlength="4000" autocomplete="off" aria-label="Message everyone" placeholder="Message everyone"><button class="btn ink" type="submit">Send</button></form>` : ''}
-        <button type="button" class="btn quiet sd-thread" data-a="shoot" data-id="${s.id}">${RICON.chat}<span>Open each person's chat</span></button></div>
+        ${on.length ? `<form id="f-daymsg" class="scompose" data-id="${s.id}"><input class="in" name="body" required maxlength="4000" autocomplete="off" aria-label="${solo ? 'Message ' + nm : 'Message everyone'}" placeholder="${solo ? 'Message ' + nm : 'Message everyone'}"><button class="btn ink" type="submit">Send</button></form>` : ''}
+        <button type="button" class="btn quiet sd-thread" data-a="shoot" data-id="${s.id}">${RICON.chat}<span>${solo ? 'Open the full chat' : 'Open each person\'s chat'}</span></button></div>
 
       <h3 class="rsec">Deliverables and review</h3>
       ${tracker(s)}
@@ -179,6 +188,6 @@ A['copy-place'] = async (el) => {
 // a message to everyone confirmed or still answering, each into their own booking chat (shoot_message_all)
 F['f-daymsg'] = async (form) => {
   const n = await rpc('shoot_message_all', { p_id: form.dataset.id, p_body: formData(form).body });
-  toast(`Sent to ${n === 1 ? '1 person' : n + ' people'}, each in their own chat`);
+  toast(n === 1 ? 'Sent' : `Sent to ${n} people, each in their own chat`);
   await openShootDay(form.dataset.id);
 };
