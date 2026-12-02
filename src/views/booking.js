@@ -98,8 +98,18 @@ function sheet(b, sh = null, rv = null) {
   if (r === 'talent' && b.status === 'offer') {
     // optional reply window (settings.offer_reply_hours): the offer lapses if it isn't accepted in time
     if (leftTxt(b.reply_by)) notes.push(`<p class="s reply-left">You have ${leftTxt(b.reply_by)} to reply, until ${untilTxt(b.reply_by)}. After that the offer lapses.</p>`);
-    if (!S.me.talent?.verified) notes.push(`<div class="callout act">Before you can accept, <button class="link" data-a="verify">verify your ID (18+)</button>.</div>`);
-    else if (!S.me.talent?.payouts_enabled) notes.push(`<div class="callout act">Before you can accept, <button class="link" data-a="payouts">set up payouts</button> so Embr can pay you through Stripe.</div>`);
+    // the steps before accepting, numbered (Aave's "share, sign up, verify" list), so someone who joined from a
+    // brand's invite link sees the whole way to the offer, not one prompt at a time
+    const tt = S.me.talent || {};
+    if (!tt.verified || !tt.payouts_enabled) {
+      const idState = tt.verified ? '<span class="st ok">Done</span>' : ['processing', 'review'].includes(tt.identity_status) ? '<span class="st wait">Being checked</span>'
+        : '<button type="button" class="btn sm primary" data-a="verify">Verify ID</button>';
+      const payState = tt.payouts_enabled ? '<span class="st ok">Done</span>' : `<button type="button" class="btn sm ${tt.verified ? 'primary' : ''}" data-a="payouts">Set up payouts</button>`;
+      notes.push(`<div class="accsteps"><h3>Before you can accept</h3><ol class="invsteps">
+        <li class="${tt.verified ? 'done' : ''}"><span class="grow"><b>Verify your ID (18+)</b><span class="s g">Stripe checks your ID and a selfie.</span></span>${idState}</li>
+        <li class="${tt.payouts_enabled ? 'done' : ''}"><span class="grow"><b>Set up payouts</b><span class="s g">So Embr can pay you through Stripe.</span></span>${payState}</li>
+        <li><span class="grow"><b>Read the agreement, then accept and sign</b><span class="s g">Below, once the steps above are done.</span></span></li></ol></div>`);
+    }
   }
   if (b.status === 'disputed') notes.push(`<div class="callout bad"><b>Problem reported.</b> ${esc(b.dispute_reason)}<div class="s mt4">Payments are paused. Embr will talk to both sides and decide how the money held is split, in line with the agreement.</div></div>`);
   if (b.status === 'cancelled' || b.status === 'withdrawn' || b.status === 'declined') notes.push(`<div class="callout">${stl}${b.cancel_reason ? ': ' + esc(b.cancel_reason) : '.'}${b.refunded_p ? ` ${gbp(b.refunded_p)} refunded to the brand.` : ''}${b.paid_to_talent_p && b.status === 'cancelled' ? ` ${gbp(b.paid_to_talent_p)} paid to the talent.` : ''}</div>`);

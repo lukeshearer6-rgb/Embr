@@ -22,6 +22,7 @@ import { ICON } from '../icons.js';
 import { comp, bookingItem } from './common.js';
 import { rosterForBrief } from './roster.js';
 import { tip, infoBtn } from '../tips.js';
+import { openInvite, inviteRows } from './invite.js';
 
 const V = VIEWS.brand;
 const ON_CAMERA = ['Model', 'Actor', 'UGC creator', 'Content creator'];
@@ -210,7 +211,17 @@ function roleSection(r, j) {
     ${r.ranked.length ? `<div class="comps fitgrid">${r.ranked.map((t) => `<div data-match="${t.id}">${comp(t, { save: false }).replace('data-a="talent"', `data-a="talent" data-brief="${j.id}" data-role="${r.id}"`)}${fitLines(t, j, r)}
         ${t.offered ? '<p class="xs g mt4">Offer sent</p>' : t.optioned ? '<p class="xs g mt4">On your options</p>' : `<div class="row mt8 fitacts">${room ? `<button class="btn sm" data-a="option-add" data-role="${r.id}" data-id="${t.id}" data-brief="${j.id}">Option</button>` : ''}<button class="btn sm ${room ? 'quiet' : 'full'}" data-a="offer" data-id="${t.id}" data-brief="${j.id}" data-role="${r.id}">Send offer</button></div>`}</div>`).join('')}</div>`
       : `<div class="empty">No one free fits this role yet.${j.only_in_range ? ' Try turning off "only within range" in Edit.' : ' Try another date, or search the board.'}</div>`}
+    ${inviteBlock(r, j)}
   </section>`;
+}
+// brand invite links (Luke, 2026-12-02): someone the brand found elsewhere who isn't on Embr yet
+function inviteBlock(r, j) {
+  const mine = (j.invites || []).filter((i) => i.role_id === r.id);
+  if (j.status !== 'open' && !mine.length) return '';
+  return `<div class="invbox"><h4 class="s">Someone not on Embr yet?</h4>
+    <p class="xs g mt4">Send them a link with your offer, in an Instagram DM for example. They join and the offer is waiting for them.</p>
+    ${inviteRows(mine, { title: j.title, shootDate: j.shoot_date })}
+    ${j.status === 'open' ? `<button type="button" class="btn sm mt12" data-a="job-invite" data-id="${j.id}" data-role="${r.id}">Invite someone by link</button>` : ''}</div>`;
 }
 function jobLayer(j) {
   return {
@@ -226,9 +237,16 @@ function jobLayer(j) {
 }
 async function refreshJob(id, j) {
   j = j || await rpc('brief_detail', { p_id: id });
+  j.invites = await rpc('my_talent_invites', { p_brief: id, p_shoot: null }).catch(() => []);
   if (topLayer()?.job === id) refreshTop(jobLayer(j)); else openLayer(jobLayer(j));
 }
 A.job = async (el) => refreshJob(el.dataset.id);
+A['job-invite'] = async (el) => {
+  const j = await rpc('brief_detail', { p_id: el.dataset.id });
+  const role = (j.roles || []).find((r) => r.id === el.dataset.role);
+  openInvite({ brief: j, role });
+};
+document.addEventListener('invites-changed', () => { const id = topLayer()?.job; if (id) refreshJob(id); });
 A.closejob = async (el) => {
   const ok = await confirmDialog({ title: 'Close this brief?', body: 'Anyone you\'ve optioned is released and told their dates are free. Offers already sent stay as they are.', yes: 'Close brief' });
   if (!ok) return;

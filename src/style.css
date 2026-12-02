@@ -1561,3 +1561,33 @@ p.reply-left{margin:0 0 12px}
 .rr-stars{display:flex;gap:2px;flex:none}
 .rr-stars svg{width:14px;height:14px;fill:none;stroke:var(--graphite);stroke-width:1.6}
 @media (prefers-reduced-motion:reduce){.star svg{transition:none}.star:active svg{transform:none}}
+/* brand invite links (Luke, 2026-12-02; docs/dev/brand-invite-links.md). Link box with Copy (Linktree, [untitled]),
+   rows under a brief role or a booking, the /i/CODE page (Luma, Instacart, Finch) and numbered next steps (Aave). */
+.invbox{margin-top:32px;padding-top:20px;border-top:1px solid var(--line)}
+.invlist{margin-top:12px}
+.invrow{display:flex;align-items:flex-start;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.invrow .ttl{font-weight:600;font-size:15px;overflow-wrap:anywhere}
+.inv-act{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.inv-act .btn,.invbox>.btn{min-height:48px}
+.linkbox{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 0;border-radius:var(--r);background:var(--stone)}
+.linkbox .in{flex:1;min-width:0;background:transparent;border:0;text-overflow:ellipsis}
+.linkbox .btn{min-height:44px;flex:none}
+.invpage{max-width:560px;padding:24px 0 48px}
+.inv-from{display:flex;align-items:center;gap:12px}
+.inv-logo{width:48px;height:48px;border-radius:50%}
+.invpage .ledger .r.t{font-size:16px}
+.invpage .ledger .r.t>span:last-child{font-family:var(--display);font-size:24px;font-weight:500}
+.inv-cta .btn{min-height:48px}
+.invsteps{list-style:none;counter-reset:s;margin:0;padding:0}
+.invsteps li{counter-increment:s;position:relative;display:flex;align-items:center;gap:12px;padding:10px 0 10px 40px;min-height:48px}
+.invsteps li:before{content:counter(s);position:absolute;left:0;top:10px;width:26px;height:26px;border-radius:50%;background:var(--stone);display:grid;place-items:center;font-size:13px;font-weight:600}
+.invsteps li.done:before{content:"✓";background:var(--ink);color:#fff}
+.invsteps li>b,.invsteps .grow>b{display:block;font-weight:600}
+.invsteps li>span:not(.st),.invsteps .grow>span{display:block}
+.invsteps li:not(:has(.grow)){flex-direction:column;align-items:flex-start;gap:2px}
+.invsteps .grow{flex:1;min-width:0}
+.accsteps{margin:0 0 12px;padding:12px 14px;border-radius:var(--r);background:var(--stone)}
+.accsteps h3{font-size:15px;font-weight:600;margin:0 0 4px}
+.accsteps .invsteps li:before{background:#fff}
+.accsteps .invsteps li.done:before{background:var(--ink)}
+@media (max-width:560px){.invrow{flex-wrap:wrap}.inv-act{width:100%;justify-content:flex-start}}

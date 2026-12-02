@@ -26,6 +26,7 @@ import { ICON } from '../icons.js';
 import { thumb, status } from './common.js';
 import { openBooking } from './booking.js';
 import { hasDay } from './shootday.js';
+import { openInvite, inviteRows } from './invite.js';
 
 const people = (n) => (n === 1 ? '1 person' : `${n} people`);
 const LIVE = (p) => !['declined', 'withdrawn', 'cancelled'].includes(p.status);
@@ -128,6 +129,15 @@ function chip(p, s, who) {
     <span class="pc-av">${thumb(p.talent)}${flag ? '<span class="flag" aria-label="needs you"></span>' : ''}</span><span class="pc-nm">${esc(first(p.talent.name))}</span></button>`;
 }
 
+// brand invite links (Luke, 2026-12-02): add someone who isn't on Embr yet to this booking
+function inviteBlock(s) {
+  const live = s.shoot_date >= today();
+  if (!live && !(s.invites || []).length) return '';
+  return `<div class="invbox"><h4 class="s">Add someone not on Embr yet</h4>
+    <p class="xs g mt4">Send them a link with your offer, in an Instagram DM for example. They join and the offer is waiting for them.</p>
+    ${inviteRows(s.invites, { title: s.title, shootDate: s.shoot_date })}
+    ${live ? `<button type="button" class="btn sm mt12" data-a="shoot-invite" data-id="${s.id}">Invite someone by link</button>` : ''}</div>`;
+}
 function shootLayer(s, who) {
   const solo = isSolo(s);
   if (solo) who = s.people[0].id; // one person: their chat, no "Everyone" switcher
@@ -144,7 +154,8 @@ function shootLayer(s, who) {
       ${solo ? '' : `<nav class="speople" aria-label="Who you're talking to">
         <button type="button" class="pchip all" data-a="shoot-who" data-id="${s.id}" data-who="all" aria-pressed="${who === 'all'}"><span class="pc-av pc-stack">${s.people.slice(0, 3).map((x) => thumb(x.talent)).join('')}</span><span class="pc-nm">Everyone</span></button>
         ${s.people.map((x) => chip(x, s, who)).join('')}</nav>`}
-      ${who === 'all' ? everyone(s) : personThread(p, s)}`,
+      ${who === 'all' ? everyone(s) : personThread(p, s)}
+      ${who === 'all' || solo ? inviteBlock(s) : ''}`,
     foot: `${d.length ? `<button type="button" class="paybar" data-a="shoot-pay" data-id="${s.id}"><span class="grow"><b>Pay ${d.length === 1 ? 'the deposit' : plural(d.length, 'deposit')}</b><span>${d.map((x) => esc(first(x.talent.name))).join(', ')} accepted</span></span><b class="money">${gbp(dueP)}</b><span aria-hidden="true">›</span></button>` : ''}
       ${canMsg ? `<form id="f-shootmsg" class="scompose" data-id="${s.id}" data-who="${who}"><input class="in" name="body" required maxlength="4000" autocomplete="off" aria-label="Message" placeholder="${who === 'all' ? 'Message everyone' : 'Message ' + esc(first(p.talent.name))}"><button class="btn ink" type="submit">Send</button></form>` : ''}`,
     after: (root) => { const th = root.querySelector('.shootthread .bd'); if (th && who !== 'all') th.scrollTop = th.scrollHeight; },
@@ -153,6 +164,7 @@ function shootLayer(s, who) {
 
 export async function openShoot(id, who = 'all') {
   const s = await rpc('shoot_detail', { p_id: id });
+  s.invites = await rpc('my_talent_invites', { p_brief: null, p_shoot: id }).catch(() => []);
   const layer = shootLayer(s, who);
   if (topLayer()?.shoot === id) refreshTop(layer); else openLayer(layer);
   if (layer.who !== 'all') rpc('booking_detail', { p_id: layer.who }).catch(() => {}); // marks their messages read
@@ -336,3 +348,6 @@ F['f-askchange'] = async (form) => {
 };
 
 void today; void go; void $; void S;
+
+A['shoot-invite'] = async (el) => openInvite({ shoot: await rpc('shoot_detail', { p_id: el.dataset.id }) });
+document.addEventListener('invites-changed', () => { const l = topLayer(); if (l?.shoot) openShoot(l.shoot, l.who); });
