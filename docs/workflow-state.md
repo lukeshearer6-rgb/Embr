@@ -17,7 +17,7 @@ Get the pilot online in Stripe test mode, run five full test bookings, then open
 | researcher | No unblocked research task | idle |
 | developer | No unblocked task (D2, D3, D5 waiting) | blocked |
 | app-builder | B5 Release checklist (tick as work lands) | doing |
-| marketer | M4 Instagram launch posts | todo |
+| marketer | No unblocked marketing task | idle |
 
 ## Waiting on Luke
 
@@ -102,12 +102,13 @@ Get the pilot online in Stripe test mode, run five full test bookings, then open
 | M1 | Positioning pack: "Unsigned, not unseen" messaging for brands and talent | marketer | done | v3 2026-11-30 folds in Luke's 9 answers and replaces both earlier drafts; claims traced to decisions, CHANGELOG, code, R6 and r7b; banned-word scan 2026-11-30; marketing/positioning/positioning-pack.md | Copy waits on its gates (pack section 5) |
 | M2 | Founding talent invite DMs and brand invite emails | marketer | done | Copy rules and sources checked 2026-11-29; marketing/posts/invites-draft.md | Drafts only; Luke OKs the marked lines and sends |
 | M3 | Landing and waitlist copy (not public until B5) | marketer | done | Fee and terms claims matched to decisions 2026-11-30; marketing/landing/landing-copy-draft.md | Luke OKs the [LUKE OK] lines; not public until B5 |
-| M4 | Instagram launch posts for Luke's account | marketer | todo | Canva drafts, claims checked | Drafts only; Luke posts |
+| M4 | Instagram launch posts for Luke's account | marketer | done | 8 post drafts with Canva briefs; banned-word scan and decisions check 2026-12-02; marketing/posts/instagram-launch-draft.md | Held until a real paid booking works; Luke OKs [LUKE OK] lines and posts |
 | M6 | Apply the people word to the positioning pack, invite drafts and landing draft | marketer | done | Wording checked against Decision (Luke, 2026-11-30) 2026-12-01; "free" removed from the pack's talent cost line | Drafts only |
 | M5 | Zero-cash growth experiments with one metric each | marketer | done | No predicted results; claims checked against decisions and R6 2026-11-28; marketing/experiments/zero-cash-experiments.md | Luke confirms the copy points (Waiting on Luke) |
 
 ## Session log
 
+- 2026-12-02 daily run: M4 Instagram launch post drafts (8 posts, held until a real paid booking works) done and checked; D22 left for the held shoot-thread work.
 - 2026-12-02 developer: D27 brand invite links built (migration 20261202000005_brand_invite_links.sql, src/views/invite.js); db 163, e2e 102 passed locally.
 - 2026-12-02 developer: D26 round 4 private star ratings (R11 item 7, Decision (Luke, 2026-12-02)) built and committed locally; migration 20261202000003_private_reviews.sql; db 161, e2e 96, payments 17, agreement 9 passed.
 - 2026-12-02 developer: Check availability removed (Decision (Luke, 2026-12-02)): matches already only hold people free on the brief's dates. Migration 20261202000004_remove_availability_checks.sql, src/views/checks.js deleted; db 154, e2e 97 passed locally.
