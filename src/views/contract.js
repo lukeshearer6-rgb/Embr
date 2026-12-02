@@ -6,7 +6,7 @@
 import { A, C, F, S } from '../state.js';
 import { rpc } from '../api.js';
 import { $, esc, gbp, pounds, dMed, dLong, tShort, openLayer, closeLayer, toast, first, dRangeLong, andList, cancelWindow } from '../ui.js';
-import { infoBtn } from '../tips.js';
+import { infoBtn, UC_ICON } from '../tips.js';
 
 // keep in step with _usage_label() and _usage_area() in the database
 export const USAGE_WHERE = [
@@ -86,6 +86,24 @@ export function usageLines(u) {
   ];
 }
 
+// Usage as three calm cards before the detail (Redfin explains its fee in three short cards): where the work
+// can go, for how long, and what the usage fee pays. Built from this booking's own terms. The full wording
+// stays in the lines and the agreement underneath.
+export function usageCards(b, { who = 'talent' } = {}) {
+  const u = b.usage_terms;
+  if (!hasTerms(u)) return '';
+  const names = u.where.map((k) => label(k)?.[1]).filter(Boolean);
+  const list = names.length < 2 ? names.join('') : names.slice(0, -1).join(', ') + ' and ' + names.at(-1).toLowerCase();
+  const fee = +b.usage_fee || 0;
+  const you = who === 'talent';
+  const card = (ic, h, v, sub) => `<div class="ucard" role="listitem"><span class="uc-ic" aria-hidden="true">${UC_ICON[ic]}</span><div><b>${h}</b><p class="uc-v">${v}</p>${sub ? `<p>${sub}</p>` : ''}</div></div>`;
+  return `<div class="ucards" role="list" aria-label="Usage in short">
+    ${card('where', 'Where the photos can go', esc(list), `In ${esc(area(u.area)[2])}. Nowhere else without a new booking.`)}
+    ${card('long', 'For how long', esc(monthsTxt(u.months)), 'From the day the work first goes live.')}
+    ${card('pay', you ? 'What the usage fee pays you' : 'Usage fee', fee ? esc(pounds(fee)) : 'No usage fee', fee ? (you ? `For this use, on top of your day rate of ${esc(pounds(b.day_rate))}. Paid to you in full at sign-off.` : 'Paid to the talent in full at sign-off, on top of the day rate.') : (you ? `Your day rate of ${esc(pounds(b.day_rate))} is for your time on the shoot.` : 'The day rate is for their time on the shoot.'))}
+  </div>`;
+}
+
 function usageSay(u, who) {
   if (!hasTerms(u)) return '<p class="s g">Pick at least one place to use the photos.</p>';
   if (!okMonths(u.months)) return '<p class="s g">Type how many months, from 1 to 120.</p>';
@@ -138,6 +156,7 @@ export function reviewSheet(b) {
         ['You\'ll be asked to', esc(b.content_agreed) || 'What\'s described in the job. Nothing else can be asked on the day.'],
       ])}</section>
       <section class="cs-sec"><h4>What ${esc(b.brand.name)} can do with your photos ${infoBtn('usage')}</h4>
+        ${usageCards(b)}
         ${lines.length ? `<ul class="plain-list">${lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : `<p class="s">${esc(b.usage || 'Nothing beyond their own internal use.')}</p><p class="xs g mt4">Anything else needs a new booking through Embr.</p>`}</section>
       <section class="cs-sec"><h4>If plans change</h4><p class="s">If ${esc(b.brand.name)} cancels at least ${cancelWindow(st)} begins, nothing is owed. Closer to the day, you're paid ${gbp(b.late_cancel_p)} of the session fee. You can pull out before the deposit is paid.</p></section>
     </div>

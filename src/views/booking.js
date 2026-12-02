@@ -7,7 +7,7 @@ import { ICON, RICON } from '../icons.js';
 import { thumb, status, stHTML } from './common.js';
 import { talentShootSec, talentChangeSec } from './shoot.js';
 import { dirBtn } from './shootday.js';
-import { reviewSheet, agreementDialog, signedRecord, usageLines } from './contract.js';
+import { reviewSheet, agreementDialog, signedRecord, usageLines, usageCards } from './contract.js';
 import { infoBtn } from '../tips.js';
 
 const LOCK = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
@@ -109,6 +109,7 @@ function sheet(b, sh = null) {
     <div class="cs-grid"><div>
       ${sh?.shoot && r === 'brand' ? `<div class="cs-sec"><button class="btn sm" data-a="shoot" data-id="${sh.shoot.id}" data-who="${b.id}">Open the group booking</button></div>` : ''}
       ${r === 'talent' ? talentShootSec(b, sh) : ''}
+      ${r === 'talent' && usageCards(b) ? `<div class="cs-sec usage-sum"><h4>What you're being paid for ${infoBtn('usage')}</h4>${usageCards(b)}</div>` : ''}
       <div class="cs-sec"><h4>The day</h4><dl class="kv"><dt>Where</dt><dd>${esc(b.location) || '<span class="g">To confirm in messages</span>'}</dd><dt>Call time</dt><dd>${esc(b.call_time) || '<span class="g">To confirm in messages</span>'}</dd>${b.day_hours ? `<dt>Hours</dt><dd>Up to ${b.day_hours} a day, including breaks</dd>` : ''}${usageLines(b.usage_terms).length ? `<dt>Photo use ${infoBtn('usage')}</dt><dd><ul class="plain-list">${usageLines(b.usage_terms).slice(0, 3).map((l) => `<li>${esc(l)}</li>`).join('')}</ul>${b.usage_fee ? `<span class="s g">Usage fee ${pounds(b.usage_fee)}. </span>` : ''}<button class="link s" data-a="agreement" data-id="${b.id}">All the terms</button></dd>` : b.usage ? `<dt>Usage</dt><dd>${esc(b.usage)}${b.usage_fee ? ' (' + pounds(b.usage_fee) + ')' : ''}</dd>` : ''}${b.content_agreed ? `<dt>Content agreed</dt><dd>${esc(b.content_agreed)}</dd>` : ''}${b.notes ? `<dt>Notes</dt><dd style="white-space:pre-wrap">${esc(b.notes)}</dd>` : ''}</dl>${['accepted', 'confirmed', 'wrapped'].includes(b.status) ? `<div class="mt12">${dirBtn(b.location, 'sm')}</div>` : ''}</div>
       <div class="cs-sec"><h4>People</h4><div class="people">
         <div class="person"><div class="thumb" style="${ph ? `background-image:url('${ph}')` : ''}">${ph ? '' : esc(t.name[0] || '')}</div><div><div style="font-weight:700">${esc(t.name)}${t.verified ? ICON.tick : ''}</div><div class="s g">${b.role ? "Booked as " + esc(andList(b.roles?.length ? b.roles : [b.role])) : esc(t.category)}, ${esc(t.city)}</div>${r !== 'talent' ? phoneLine(b) : ''}</div></div>

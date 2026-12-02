@@ -1479,3 +1479,51 @@ header.top .viewas{color:var(--graphite)} header.top .viewas button[aria-pressed
 .signcount{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .signcount .sc-l{font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;color:var(--mist)}
 .signcount b{font-weight:600}
+
+/* ---------------------------------------------------------------- Mobbin flow round 2 (docs/research/r11-mobbin-flow-audit.md)
+   usage cards, shoot day "Getting there", unavailable dates, brand setup, numbered tips, group total bar */
+/* usage in three calm cards (Redfin) */
+.ucards{display:grid;gap:8px;margin:4px 0 16px}
+.ucard{display:flex;gap:14px;align-items:flex-start;background:var(--stone);border-radius:var(--r);padding:14px 16px}
+.ucard b{display:block;font-size:13px;font-weight:600;color:var(--graphite)}
+.ucard p{margin:2px 0 0;font-size:13px;line-height:1.45;color:var(--graphite)}
+.ucard .uc-v{font-size:16px;font-weight:600;color:var(--ink);margin-top:2px}
+.uc-ic{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--paper);color:var(--ink)}
+.info-sheet .ucards{margin-top:0}
+/* shoot day: getting there first (Airbnb, Vrbo), the change deadline lower down (GetYourGuide) */
+.sd-there{padding:4px 0 20px;border-bottom:1px solid var(--line);margin-bottom:8px}
+.sd-there .sd-when{color:var(--graphite)}
+.sd-there .sd-tag{background:var(--ink);color:#fff;border-radius:var(--pill);padding:3px 10px}
+.sd-th{font-family:var(--display);font-weight:500;font-size:28px;line-height:1.1;margin:16px 0 12px}
+.sd-addr{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 14px;background:var(--stone);border-radius:var(--r);color:var(--ink);text-decoration:none}
+.sd-addr svg{flex:none;width:22px;height:22px}
+.sd-addr b{display:block;font-weight:600}
+.sd-addr .xs{display:block}
+.sd-call{display:flex;justify-content:space-between;align-items:baseline;padding:14px 0;border-bottom:1px solid var(--line)}
+.sd-call b{font-family:var(--display);font-weight:500;font-size:22px}
+.sd-acts2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+.sd-acts2 .btn{width:100%}
+.sd-change{margin-top:8px}
+/* blocked dates: "Upcoming unavailable dates" (Fiverr) */
+.blk-h{font-size:15px;font-weight:600;margin:0}
+.blk-say{margin:4px 0 8px}
+.blk-list li .btn+.btn{margin-left:-4px}
+/* brand "Get set up": segmented bar and ticks (Nextdoor, monday.com) */
+.setup{background:var(--stone);border-radius:var(--r);padding:18px 16px 14px}
+.setup h3{font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:600}
+.segbar{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px}
+.segbar i{height:4px;border-radius:2px;background:var(--line2)}
+.segbar i.on{background:var(--ink)}
+.setup-l{list-style:none;margin:0;padding:0}
+.setup-l li{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.setup-l li:last-child{border-bottom:0}
+.setup-l b{display:block;font-weight:600;font-size:14px}
+.setup-l .xs{display:block}
+.setup-l li.ok b{color:var(--graphite)}
+.su-tick{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--line2);color:#fff}
+.setup-l li.ok .su-tick{background:var(--ink);border-color:var(--ink)}
+/* numbered tips ("2 of 3") */
+.tip-n{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;color:#a7a9ae;margin-bottom:2px}
+/* group booking: the running total stays pinned */
+.rf-top{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.rf-n{font-size:14px;font-weight:600}

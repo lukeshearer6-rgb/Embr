@@ -51,13 +51,14 @@ async function signIn(page, email, code = '123456', haveCode = false) {
 }
 // Mobbin round screenshots for Luke (phone width, 2x)
 const ROUND = process.env.ROUND_SHOTS || '/mnt/project-files/mobbin-round/';
-const roundShot = async (page, n) => { try { fs.mkdirSync(ROUND, { recursive: true }); await page.waitForTimeout(300); await page.screenshot({ path: path.join(ROUND, n + '.png') }); } catch (e) { console.log('  (round screenshot skipped: ' + e.message + ')'); } };
+const roundShot = async (page, n) => { try { fs.mkdirSync(ROUND, { recursive: true }); await page.waitForTimeout(300); await page.evaluate(() => document.getElementById('toast')?.setAttribute('hidden', '')); await page.screenshot({ path: path.join(ROUND, n + '.png') }); } catch (e) { console.log('  (round screenshot skipped: ' + e.message + ')'); } };
 // the same "6pm, Thu 12 Dec" the app shows, for a deadline from the database
 const untilTxt = (t) => {
   const d = new Date(t);
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: 'numeric', minute: '2-digit', hour12: true }).formatToParts(d).map((x) => [x.type, x.value]));
   return `${+p.hour || 12}${p.minute === '00' ? '' : ':' + p.minute}${String(p.dayPeriod || '').replace(/[^a-z]/gi, '').toLowerCase()}, ${d.toLocaleDateString('en-GB', { timeZone: 'Europe/London', weekday: 'short', day: 'numeric', month: 'short' })}`;
 };
+const dMedT = (d) => new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 const shot = async (page, n) => { await page.waitForTimeout(400); await page.evaluate(() => document.getElementById('toast')?.setAttribute('hidden', '')); await page.screenshot({ path: `${SHOTS}/${n}.png`, fullPage: false }); };
 const toastHas = async (page, re) => { await page.waitForFunction((r) => new RegExp(r).test(document.getElementById('toast')?.textContent || ''), re.source); };
 
@@ -220,6 +221,26 @@ try {
     await amara.click('#f-block button[type=submit]');
     await amara.waitForSelector('#blk-list li >> text=3 days');
     assert.equal(await amara.locator('#cal .d.off').count(), 3);
+    // Mobbin round 2, item 11: "Upcoming unavailable dates" with what it does, and Edit or Unblock on each row
+    assert.match(await amara.textContent('#blk-list'), /Upcoming unavailable dates\s*Brands can't send you an offer for these days, and you don't show in searches for them\./);
+    await amara.click('#blk-list [data-a=blk-edit]');
+    assert.equal(await amara.inputValue('#f-block [name=from]'), iso(38));
+    assert.equal(await amara.textContent('#f-block button[type=submit]'), 'Save these dates');
+    await amara.fill('#f-block [name=to]', iso(41));
+    await amara.click('#f-block button[type=submit]');
+    await amara.waitForSelector('#blk-list li >> text=4 days');
+    await amara.click('#blk-list [data-a=blk-edit]');
+    await amara.fill('#f-block [name=to]', iso(40));
+    await amara.click('#f-block button[type=submit]');
+    await amara.waitForSelector('#blk-list li >> text=3 days');
+    assert.equal(await amara.textContent('#f-block button[type=submit]'), 'Block these dates');
+    for (const sel of ['#blk-list [data-a=blk-edit]', '#blk-list [data-a=unblock]']) assert.ok((await amara.locator(sel).boundingBox()).height >= 48, sel + ' is at least 48px tall');
+    // the two tips on this screen are numbered
+    assert.equal(await amara.textContent('.sheet .tip[data-tip=talent-packages] .tip-n'), '1 of 2');
+    assert.equal(await amara.textContent('.sheet .tip[data-tip=talent-blocked-dates] .tip-n'), '2 of 2');
+    await amara.click('.sheet .tip[data-tip=talent-packages] .tip-ok');
+    await amara.waitForFunction(() => !document.querySelector('.sheet .tip[data-tip=talent-blocked-dates] .tip-n'));
+    ok('rates editor: "Upcoming unavailable dates" says brands can\'t book those days, each range can be edited or unblocked, and the two tips are numbered');
     await amara.locator('#blk').scrollIntoViewIfNeeded();
     await shot(amara, '02f-blocked-dates-phone');
     // a single day can be freed from the grid, and the range list follows
@@ -359,6 +380,13 @@ try {
   await rivet.fill('#f-onboard [name=contact_name]', 'Sam');
   await rivet.click('#f-onboard button[type=submit]');
   await rivet.waitForSelector('h1:has-text("Find talent")');
+  // Mobbin round 2, item 12: a new brand sees "Get set up" with a segmented bar; company details are already in from sign-up
+  await rivet.waitForSelector('.setup >> text=Get set up');
+  assert.match(await rivet.textContent('.setup'), /1 of 3.*Add your company details.*Done.*Add your logo.*Post a brief or send your first offer.*No card is needed until someone accepts your offer/s);
+  assert.equal(await rivet.locator('.setup .segbar i').count(), 3);
+  assert.equal(await rivet.locator('.setup .segbar i.on').count(), 1);
+  await shot(rivet, '05a-brand-get-set-up');
+  ok('brand board: a "Get set up" card with a segmented bar and ticks for details, logo and a first brief or offer');
   await rivet.waitForSelector('.cc >> text=Amara Okafor');
   // photos lead on the board: the day rate sits on a small pill on the photo, name, roles and city below it
   assert.match(await rivet.textContent('.feed .cc .cc-rate'), /£250 a day/);
@@ -720,9 +748,19 @@ try {
   assert.match(await amara.textContent('.sheet .ft .payline'), /You get£\d+/);
   await amara.locator('.sheet .ft button[data-a=accept]').waitFor();
   await shot(amara, '07-talent-offer-phone');
+  // Mobbin round 2, item 9: usage as three calm cards, from this offer's own terms, before the detail
+  assert.equal(await amara.locator('.sheet .usage-sum .ucard').count(), 3);
+  { const uc = await amara.textContent('.sheet .usage-sum .ucards');
+    assert.match(uc, /Where the photos can go.*social.*In the UK\..*For how long\s*6 months.*first goes live.*What the usage fee pays you\s*£50.*on top of your day rate of £250\. Paid to you in full at sign-off\./s); }
+  assert.ok(await amara.evaluate(() => !!(document.querySelector('.sheet .usage-sum').compareDocumentPosition(document.querySelector('.sheet .kv')) & Node.DOCUMENT_POSITION_FOLLOWING)), 'the cards come before the detail');
+  await amara.locator('.sheet .usage-sum').scrollIntoViewIfNeeded();
+  await roundShot(amara, 'usage-cards-phone');
+  ok('usage on an offer: three cards (where, how long, what the usage fee pays) built from the booking, before the detail');
   await amara.click('.sheet button[data-a=accept]');
   await amara.waitForSelector('.sheet >> text=Review and sign');
   await amara.waitForSelector('.sheet >> text=Posts on their own Instagram, TikTok and similar. Not paid ads.');
+  await amara.waitForSelector('.sheet:has(#f-sign) .ucard');
+  assert.equal(await amara.locator('.sheet:has(#f-sign) .ucard').count(), 3);
   await amara.waitForSelector('.sheet >> text=Up to 10 a day, including breaks');
   assert.equal(await amara.isDisabled('#sign-btn'), true);
   // Mobbin round 1, item 8: "Needs your signature" and the action stay pinned at the bottom while the terms scroll
@@ -990,6 +1028,12 @@ try {
     assert.ok(need.includes('Need a photographer?') && !need.includes('Need a make-up artist?'), need.join());
     const total = (await phone.textContent('#rquote .r.t')).match(/£[\d,.]+/)[0];
     assert.equal(await phone.textContent('#rtotal'), total);
+    // Mobbin round 2, item 14: the pinned bar reads "£x · 2 people" and the deposits due when they accept, from the same quotes
+    assert.equal(await phone.textContent('#rcount'), '· 2 people');
+    const depSum = (await phone.textContent('#rquote .r.sub:has-text("Deposits")')).match(/£[\d,.]+/)[0];
+    assert.equal(await phone.textContent('#rdep'), `Deposits ${depSum} when they accept`);
+    { const ft = await phone.locator('.sheet:has(#f-roster) .ft').boundingBox(); assert.ok(ft.y + ft.height >= 843, 'the total bar is pinned to the bottom'); }
+    ok('group booking: a pinned bar shows the running total, head count and deposits due when they accept');
     assert.match(await phone.textContent('.sheet .ft .btn.primary'), /Send 2 offers/);
     await shot(phone, '16-shoot-roster-two-phone');
     // the shared brief: a moodboard image, a link and notes for everyone
@@ -1125,6 +1169,10 @@ try {
     assert.equal(await phone.locator('.shootday .sd-track li.now.act').count(), 0); // nothing needs the brand before the day, so no orange
     assert.equal(await phone.locator('.shootday .sd-track li.soon').count(), 2);
     await shot(phone, '22-shoot-day-hub-phone');
+    // Mobbin round 2, item 10: a month out there's no "Getting there" yet; lower down, the real no-cost cancellation date
+    assert.equal(await phone.locator('.shootday .sd-there').count(), 0);
+    assert.match(await phone.textContent('.shootday .sd-change'), new RegExp(`Need to make a change\\?\\s*Cancel anyone until 11:59pm on ${dMedT(iso(27))} and their deposit is refunded in full\\. That's 48 hours before the shoot day\\.`));
+    ok('shoot day: "Need to make a change?" gives the no-cost cancellation deadline as a sentence with a date');
     // the group chat: one message reaches everyone, each in their own chat, and shows once
     await phone.fill('#f-daymsg [name=body]', 'Running 10 minutes late, start at 8.10.');
     await phone.click('#f-daymsg button[type=submit]');
@@ -1148,7 +1196,20 @@ try {
     await phone.click('.shootday .sd-thread');
     await phone.waitForSelector('.sheet.shootthread');
     await phone.click('.shootthread .sdlink');
-    await phone.waitForSelector('.shootday .sd-band >> text=Today');
+    await phone.waitForSelector('.shootday .sd-there >> text=Today');
+    // on the day, "Getting there" comes first: the address opens maps, then call time, Get directions and Copy address
+    assert.equal(await phone.locator('.shootday .sd-band').count(), 0);
+    assert.ok(await phone.evaluate(() => document.querySelector('.shootday .bd').firstElementChild.classList.contains('sd-there')));
+    assert.match(await phone.textContent('.shootday .sd-there'), /Getting there.*Mayfield Depot.*Open in maps.*Call time\s*8am.*Get directions.*Copy address/s);
+    assert.equal(await phone.getAttribute('.shootday .sd-addr', 'href'), 'https://www.google.com/maps/dir/?api=1&destination=Mayfield%20Depot');
+    for (const sel of ['.shootday .sd-addr', '.shootday .sd-acts2 a', '.shootday .sd-acts2 [data-a=copy-place]']) assert.ok((await phone.locator(sel).boundingBox()).height >= 48, sel + ' is at least 48px tall');
+    await phone.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: BASE });
+    await phone.click('.shootday .sd-acts2 [data-a=copy-place]');
+    await toastHas(phone, /Address copied/);
+    assert.match(await phone.textContent('.shootday .sd-change'), /past the no-cost cancellation time/);
+    await phone.locator('.shootday .bd').evaluate((el) => { el.scrollTop = 0; });
+    await roundShot(phone, 'shootday-getting-there-phone');
+    ok('shoot day: on the day, "Getting there" sits at the top with the address, call time, Get directions and Copy address');
     assert.match(await phone.textContent('.shootday .sd-track li.now'), /Signed off and paid.*Needs you.*0 of 2 signed off.*Amara has wrapped.*You have until \d{1,2}(:\d\d)?[ap]m, \w{3} \d{1,2} \w{3}\. After that it signs off automatically/s);
     assert.match(await phone.textContent('.shootday .sd-track'), /1 of 2 marked wrapped/);
     await phone.locator('.shootday .sd-track').scrollIntoViewIfNeeded();
@@ -1301,6 +1362,19 @@ try {
     await phone.setInputFiles('#f-brand [data-change=brand-logo]', PHOTOS[0]);
     await toastHas(phone, /Logo saved/);
     await phone.waitForSelector('#f-brand .logo-sq.lg[style*="background-image"]');
+    // the logo is cropped to a square from the middle before upload (the test photo is portrait)
+    { const [{ logo: lp }] = await sql(`select logo from brands where name = 'Rivet Studio'`);
+      const dims = await phone.evaluate((u) => new Promise((ok) => { const i = new Image(); i.onload = () => ok([i.naturalWidth, i.naturalHeight]); i.src = u; }), `${BASE}/storage/v1/object/public/photos/${lp}`);
+      assert.equal(dims[0], dims[1], 'logo is square: ' + dims.join('x')); }
+    await phone.goto(`${BASE}/board`);
+    await phone.waitForSelector('h1:has-text("Find talent")');
+    assert.equal(await phone.locator('.setup').count(), 0, 'Get set up goes once every step is done');
+    await phone.goto(`${BASE}/account`);
+    await phone.click('.tips-row [data-a=tips-reset]');
+    await toastHas(phone, /Tips will show again/);
+    ok('brand logos are cropped square; "Get set up" goes when done; brands can show tips again from Account');
+    await phone.goto(`${BASE}/account`);
+    await phone.waitForSelector('#f-brand .logo-sq.lg[style*="background-image"]');
     const [{ logo }] = await sql(`select logo from brands where name = 'Rivet Studio'`);
     assert.ok(logo && logo.startsWith((await sql(`select id from brands where name = 'Rivet Studio'`))[0].id + '/logo-'), logo);
     await shot(phone, '36-brand-logo-phone');
@@ -1339,11 +1413,20 @@ try {
     await otherPhone.waitForSelector('h1:has-text("Booking links")');
     assert.equal(await otherPhone.locator('.tip[data-tip=talent-links]').count(), 0);
     ok('a first-time tip shows once, and "Got it" hides it for good, on this phone and on another device');
+    // Mobbin round 2, item 13: "Show tips again" brings them back, on this phone and on the sign-in
+    await otherPhone.goto(`${BASE}/profile`);
+    await otherPhone.click('.tips-row [data-a=tips-reset]');
+    await toastHas(otherPhone, /Tips will show again/);
+    await otherPhone.goto(`${BASE}/invite`);
+    await otherPhone.waitForSelector('.tip[data-tip=talent-links]');
+    ok('"Show tips again" in Profile brings the first-time tips back');
     // usage guidance stays one tap away
     await otherPhone.click('button[data-a=linknew]');
     await otherPhone.click('#f-link [data-a=info][data-info=usage]');
     await otherPhone.waitForSelector('.info-sheet h2:has-text("How usage works")');
     assert.match(await otherPhone.textContent('.info-sheet'), /on top of the day rate/);
+    assert.equal(await otherPhone.locator('.info-sheet .ucard').count(), 3);
+    assert.match(await otherPhone.textContent('.info-sheet .ucards'), /Where the photos can go.*For how long.*What the usage fee pays you/s);
     await shot(otherPhone, '38-usage-info-sheet-phone');
     ok('the usage "i" button opens a plain-English "How usage works" sheet');
     await otherPhone.close();

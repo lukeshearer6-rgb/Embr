@@ -11,7 +11,7 @@ import { ICON, RICON } from '../icons.js';
 import { thumb, calendar, groupBookings, bookingItem, linkCards } from './common.js';
 import { rateCard, refreshDates } from './rates.js';
 import { bookingsView, inboxView } from './brand.js';
-import { tip, infoBtn } from '../tips.js';
+import { tip, infoBtn, tipsRow } from '../tips.js';
 
 const V = VIEWS.talent;
 const T = () => S.me.talent;
@@ -286,6 +286,7 @@ V.profile = async () => {
       : t.identity_status === 'processing' ? `<div class="id-wait mt12"><b>We'll let you know</b><p class="s g mt4">Stripe is checking your ID. You'll hear from Embr here and by email when it's done. You don't need to stay on this page.</p></div><div class="row mt8"><button class="btn sm quiet" data-a="idcheck">Check now</button><button class="btn sm quiet" data-a="verify">Start again</button></div>` : `<button class="btn primary sm mt12" data-a="verify">${t.identity_status ? 'Try again' : 'Verify ID'}</button>`}</div>
     ${phoneCard(ph)}
     ${rateCard(t)}
+    ${tipsRow()}
   </aside></div>`;
 };
 

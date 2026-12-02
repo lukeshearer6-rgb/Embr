@@ -250,7 +250,8 @@ function rosterLayer(s) {
       ${unsent.length ? `<label class="check mt24"><input type="checkbox" name="agree" required> <span>I accept the <button class="link" type="button" data-a="agreement-preview">Embr booking agreement</button> for each offer, including a 50% deposit for each person once they accept (paid together in one payment) and free cancellation until ${cancelWindow(S.me.settings)}.</span></label>` : ''}
       <button type="button" class="link s mt24 rdel" data-a="roster-delete" data-shoot="${s.id}">Delete this group booking</button>
     </form>`,
-    foot: unsent.length ? `<div class="grow rfoot"><b class="money" id="rtotal">–</b><span class="xs g">Each person gets their own offer. You pay nothing until they accept.</span></div><button class="btn primary" type="submit" form="f-roster">Send ${unsent.length === 1 ? 'offer' : plural(unsent.length, 'offer')}</button>` : '',
+    // Fresha keeps the running total and count pinned while you build a group: "£x · N people · deposits £y when they accept"
+    foot: unsent.length ? `<div class="grow rfoot" aria-live="polite"><span class="rf-top"><b class="money" id="rtotal">–</b><span class="rf-n" id="rcount">· ${people(unsent.length)}</span></span><span class="xs g" id="rdep">Deposits when they accept. Nothing to pay until then.</span></div><button class="btn primary" type="submit" form="f-roster">Send ${unsent.length === 1 ? 'offer' : plural(unsent.length, 'offer')}</button>` : '',
     after: () => quoteAll(s.id),
   };
 }
@@ -283,6 +284,10 @@ async function quoteAll(sid) {
     <p class="xs g mt8">Each person gets their fee in full. Embr takes no commission from talent.</p>`;
   const tot = $('#rtotal');
   if (tot) tot.textContent = gbp(sum('total_p'));
+  const cnt = $('#rcount');
+  if (cnt) cnt.textContent = '· ' + people(crew.length);
+  const dep = $('#rdep');
+  if (dep) dep.textContent = `Deposits ${gbp(sum('deposit_p'))} when they accept`;
 }
 
 // ---------------------------------------------------------------- editing
