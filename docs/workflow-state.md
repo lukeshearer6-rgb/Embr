@@ -33,8 +33,7 @@ Get the pilot online in Stripe test mode, run five full test bookings, then open
 | R8 | (Answered 2026-11-30: availability checks only, D19) Decide how much of the live briefs talent see (docs/research/r8-talent-brief-visibility.md): keep as is, free anonymised Demand view with no apply (recommended), or a full job board | Agency position and talent-facing product are Luke's calls; specialist opinion still needed before talent pay |
 | M3 | OK the remaining [LUKE OK] lines in the landing draft (deposit, sign-off, payment and cost FAQ); fee lines approved 2026-12-01 | Public copy is Luke's call |
 | D4 | Send the enquiry to BPP's free online business clinic (draft: docs/dev/bpp-enquiry-draft.md; agreement v4 questions 15 (one payment for a group's deposits) and 16 (12-month clause removed) added 2026-12-01; add the shoot-thread offers rule from 2026-11-30, the shoot checkout wording and whether one combined shoot payment is fine (Luke, 2026-12-01), where talent may counter below their advertised day rate; form linked in docs/research/r3-agreement-review-shortlist.md) | Contacting BPP is Luke's to do |
-| D27 | Run the db push for 20261202000004 (PR 66) and 20261202000005 (invite links) from your Mac, then deploy the site | Database pushes and deploys are run by Luke |
-| M7 | Approve the landing page for embronline.co.uk (preview https://claude.ai/artifact/1VgonJBkpc6x3ftCA9kb4R, files marketing/landing/site/) and say go to deploy it on the domain; decide whether the invite form should collect emails (needs a GDPR/PECR check) or stay a preview | Going public and collecting emails are Luke's calls |
+| M7 | (Answered 2026-12-02: keep it a private preview, no email collection) Ask again when the pilot is close to opening: deploy the landing page (preview https://claude.ai/artifact/1VgonJBkpc6x3ftCA9kb4R, files marketing/landing/site/) to embronline.co.uk, and decide whether the invite form collects emails (needs a GDPR/PECR check) | Going public and collecting emails are Luke's calls |
 
 ## Backlog
 
@@ -172,3 +171,4 @@ Newest first. One line per session: date, agent, what happened.
 - 2026-11-23 orchestrator: added book now, pay later to README and decisions (planned, not built); new tasks R7 and D5.
 - 2026-11-23 orchestrator: pushed to github.com/lukeshearer6-rgb/Embr (Luke approved); CI tests green on first run.
 - 2026-11-23 orchestrator: created the workspace (CLAUDE.md, four agents, decisions, backlog, CI, dashboard); pilot app moved to the repo root; local tests passed.
+- 2026-12-02 morning brief: Luke kept the landing page a private preview (card 2), recorded in decisions.md; D27 Waiting row removed because Luke ran the db push and deploy for PR 66 and PR 67 at 04:06 UK.

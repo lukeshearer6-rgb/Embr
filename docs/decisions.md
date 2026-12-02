@@ -110,3 +110,7 @@ Luke asked for these on 2026-12-01 at 18:08 UTC; Claude made the detailed calls 
 ## Brand invite links (2026-12-02)
 
 - Brands can send a link to someone they've seen (on Instagram, say) who isn't on Embr yet, to add them to a brief or booking that's already on Embr. Decision (Luke, 2026-12-02). The person joins as a professional through the link, finishes the ID check and payouts, and answers the brand's offer. Embr never contacts outside people: the brand copies or shares the link itself. One link, one person; it closes when used, withdrawn, the brief closes or the shoot date passes. Talent still can't browse, apply or flag interest, and the brand books and pays through Embr at the usual fee. These details were Claude's calls in the build (docs/dev/brand-invite-links.md); Luke can change them.
+
+## Landing page (2026-12-02)
+
+- Keep the embronline.co.uk landing page a private preview for now: not deployed to the domain, and the invite form collects no emails. Decision (Luke, 2026-12-02, morning brief card 2). Ask again when the pilot is close to opening.
