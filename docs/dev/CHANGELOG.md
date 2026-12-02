@@ -2,6 +2,15 @@
 
 Newest first. One entry per change: date, what changed for users, files, and tests.
 
+## 2026-12-02: Atelier: a premium new look for the app and the landing page (D25)
+- Everyone: one design system across the app and the landing page. Bodoni Moda for names, titles and totals; Archivo at normal width for everything else. White, stone and ink colours with fine hairlines; the Embr orange is kept for things that need you, saved hearts and one word on the landing page. Decision (Luke, 2026-12-02: "Yes, roll it out").
+- Everyone: black pill buttons in sentence case, stone-filled inputs, pill chips, 4:5 photos with a slight radius, a frosted header and a frosted icon-and-label tab bar on phones, sheets that rise on one ease curve.
+- Talent and brands: profile stats show as a three-column comp card; money summaries sit on stone panels; dialogs become bottom sheets with a grabber on phones. Every touch target stays at least 48px.
+- Landing page (draft from PR 61, not live): restyled to match, with every app screenshot retaken in the new look.
+- No features, flows or database changes. Nothing deployed.
+- Files: `src/style.css` (Atelier layer at the end), `index.html`, `admin.html`, `DESIGN_RULES.md` (section 6), `docs/dev/atelier-redesign.md`, `marketing/landing/site/index.html`, `marketing/landing/site/img/*`, `marketing/landing/site/README.md`, `tests/e2e.test.mjs`.
+- Tests: e2e filter-sheet radius now expects 20px (the new sheet shape).
+
 ## 2026-12-01: Less explaining on every screen: first-time tips and a "How usage works" sheet (D24)
 - Everyone: explanations that only matter the first time now show as a tip card with "Got it", once per person per feature. Once dismissed they stay gone on every device (saved on the phone and on the sign-in, no database change). Request (Luke, 2026-12-01).
 - Everyone: an "i" next to each usage heading (offer form, brief, group booking, booking link, review and sign, booking detail) opens "How usage works" in plain English.

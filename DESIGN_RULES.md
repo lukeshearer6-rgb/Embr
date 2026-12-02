@@ -4,7 +4,7 @@ Read this before any UI task: a new screen, a layout change, a component, or a r
 
 - **Sources:** iOS screens on Mobbin from Airbnb, Fiverr, Peerspace, Behance and Spotify, checked 2026-11-25. Each rule links the screens behind it. Mobbin has no Android library, so the Android notes come from Google's own guidance (linked).
 - **Numbers:** a size is only stated when it comes from a platform guideline (linked) or from Embr's own `src/style.css`. Mobbin screenshots are previews and are not measured.
-- **Brand:** the Atelier system (section 6, Decision pending Luke, 2026-12-02): white, stone and ink with Embr orange (`--embr: #ff3b00`) used rarely; Bodoni Moda for names and headlines, Archivo for everything people operate. Premium and independent. Talent are professionals, shown as such. Never say "Crew". All copy follows `CLAUDE.md` (no "find work", "apply" or "jobs for you" for talent).
+- **Brand:** the Atelier system (section 6, Decision (Luke, 2026-12-02)): white, stone and ink with Embr orange (`--embr: #ff3b00`) used rarely; Bodoni Moda for names and headlines, Archivo for everything people operate. Premium and independent. Talent are professionals, shown as such. Never say "Crew". All copy follows `CLAUDE.md` (no "find work", "apply" or "jobs for you" for talent).
 - **Where Embr differs today:** each section ends with a "Current app" note, read from `src/style.css` at commit `7265a87` (the interface round 2 redesign, PR #25). These are not fixed in this change. Fix them as part of a UI task, with a test and a changelog entry.
 
 Screen key used below (all iOS, open on Mobbin):
@@ -171,7 +171,7 @@ Screen key used below (all iOS, open on Mobbin):
 
 ## 6. Atelier visual system (type, colour, shape, imagery, motion)
 
-Proposed 2026-12-02 after Luke asked for a full premium redesign of the app and the landing page. Preview: private artifact `Cjz4qbsrm91QRtjCc9XMVE` (file `/mnt/project-files/redesign/atelier-preview.html`). Research and screen links: `docs/dev/atelier-redesign.md`. One system for the app (`src/style.css`) and the marketing site (`marketing/landing/site/`).
+Decision (Luke, 2026-12-02: "Yes, roll it out" on the Atelier preview), after he asked for a full premium redesign of the app and the landing page. Preview: private artifact `Cjz4qbsrm91QRtjCc9XMVE` (file `/mnt/project-files/redesign/atelier-preview.html`). Research and screen links: `docs/dev/atelier-redesign.md`. One system for the app (`src/style.css`) and the marketing site (`marketing/landing/site/`).
 
 **What the apps do (Mobbin, iOS and web, checked 2026-12-02)**
 - The interface is white and black, and the photos carry the colour: [ZARA home](https://mobbin.com/screens/b305776a-2021-4994-9f14-bb2bc856ec56), [Doji feed](https://mobbin.com/screens/31a0a4cf-7d56-4ceb-95af-89fa296fad26), [Alta](https://mobbin.com/screens/2c7fe668-af3c-4084-b176-65ee5f42e850).
@@ -195,7 +195,7 @@ Proposed 2026-12-02 after Luke asked for a full premium redesign of the app and 
 
 6.5 **Spacing.** 18px side gutter on phone, 16px inside panels, 8px rhythm (8, 12, 16, 24, 32, 48). Fewer things per screen: one section title, then content.
 
-6.6 **Imagery.** Board cards 4:5 with the save heart in a 32px white round button (48px hit area). The profile opens on a full-bleed photo for the top half of the screen with name (Bodoni 36, white), roles and city over a bottom scrim, page dots for more photos, and round white back, share and save buttons. Under it, a comp-card grid of measurements (Height, Waist, Hips, Shoe, Hair, Eyes; label 9px caps, value 13px tabular) for models; other roles show their skills and kit in the same grid. No coloured placeholder blocks: a profile without a photo shows a stone tile with the initials in Bodoni.
+6.6 **Imagery.** Board cards 4:5 with the save heart in a 32px white round button (48px hit area). The profile opens on full-bleed photos (swipe, with a photo counter and a round white save button), then the name in Bodoni (36 to 52px) directly under the photo, role pills and the trust line. The preview's name-over-photo header (white Bodoni on a bottom scrim) may be used on public pages later. Under it, a comp-card grid of measurements (Height, Waist, Hips, Shoe, Hair, Eyes; label 9px caps, value 13px tabular) for models; other roles show their skills and kit in the same grid. No coloured placeholder blocks: a profile without a photo shows a stone tile with the initials in Bodoni.
 
 6.7 **Money screens.** Receipt layout: label left in graphite, value right in ink with tabular numbers, hairline between rows, total in Bodoni at the end, one full-width black pill pinned at the bottom (rule 2.3). Legal and payment wording stays on screen (rule 5.3).
 
@@ -205,8 +205,9 @@ Proposed 2026-12-02 after Luke asked for a full premium redesign of the app and 
 
 6.10 **Landing page.** Same tokens and fonts. Hero: logo and "Request an invite" pill, then "Unsigned, not unseen." in Bodoni at 44 to 92px with "not unseen." in italic orange text, one strong black-and-white portrait, one short line, then "I'm a brand" (black pill) and "I'm a professional" (outline pill). Copy rules in `CLAUDE.md` still apply (no "free", no "find work", pilot not described as running).
 
-**Current app** (`src/style.css` at `21921a5`)
-- Uses Archivo wide and condensed, letter-spaced capital buttons, square 4px corners, a black header band and coloured placeholder tiles. All of this changes in the Atelier restyle.
+**Current app**
+- Built in PR 62: the Atelier layer at the end of `src/style.css` restyles every screen; the landing page in `marketing/landing/site/` uses the same tokens. Older layers above it still hold the wide and capitalised settings and are overridden, so read the Atelier layer first when changing a style.
+- The wallet's dark money card (`.vault`) stays black on purpose, as a single money object, not a page band.
 
 ---
 

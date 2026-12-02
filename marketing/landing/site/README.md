@@ -14,4 +14,4 @@ Before it goes live (needs Luke's OK):
 3. Swap the placeholder silhouettes in the app screens for real talent photos, with permission, or keep them and the "test accounts" caption.
 4. Terms, Privacy and Contact links (docs/legal drafts, B9).
 
-Screens were taken from the local test server (`npm run local-server`) after the e2e suite, with extra seeded test talent.
+Restyled to the Atelier system on 2026-12-02 (DESIGN_RULES.md section 6). Screens were retaken from the local test server (`npm run local-server`) after the e2e suite, in the Atelier look, with grey silhouette placeholders in place of the test photos and two extra test talent given photos.
