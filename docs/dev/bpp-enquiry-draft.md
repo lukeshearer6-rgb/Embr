@@ -12,7 +12,7 @@ I'd also value a view on one related point: brands search for creatives and make
 
 One more practical point: when a brand books several creatives for the same shoot, they pay all the deposits in one card payment, but each creative has their own agreement and is signed off and paid separately (so a problem with one person only holds that person's money). Is one payment covering several separate agreements fine, and is the wording clear?
 
-A related feature for the same question: brands can ask people in a brief's ranked matches whether they're free on a date (brand-asked availability checks). The creative sees only the role, date and city, anonymised (no brand name, brief or fee), and can only answer "I'm free" or "Not this time". They cannot reply, browse or contact the brand. Does this stay on the right side of the employment agency question?
+(Removed 2026-12-02: brand-asked availability checks were dropped. Brands only see people already free on the brief's dates and go straight to an offer, so there is no availability question to ask BPP.)
 
 Brands can also give private star ratings after a booking is signed off; Embr uses them in ranking and never shows them to the creative.
 

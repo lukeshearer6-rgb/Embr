@@ -3,7 +3,7 @@
 import { VIEWS, A, F, C, S, go, refreshMe, rerender } from '../state.js';
 import { rpc, photoUrl, roleRules, modelOptions, uploadImage } from '../api.js';
 import { specsFields, readSpecs, specsTxt, DRESS, SUITS } from './model.js';
-import { confirmDialog, $, esc, gbp, pounds, pct, dMed, dLong, today, addDays, opts, CATS, CITIES, USAGE, TERMS, toast, openLayer, closeLayer, replaceLayer, topLayer, layerCount, refreshTop, formData, loading, skelCards, emptyState, plural, first, untilTxt, rolesOf, rolesTxt, rolePlural, travelTxt, dRange, dRangeLong, andList, cancelWindow, genderTxt } from '../ui.js';
+import { confirmDialog, $, esc, gbp, pounds, pct, dMed, dLong, today, addDays, opts, CATS, CITIES, USAGE, TERMS, toast, openLayer, closeLayer, replaceLayer, topLayer, layerCount, formData, loading, skelCards, emptyState, plural, first, untilTxt, rolesOf, rolesTxt, rolePlural, travelTxt, dRange, dRangeLong, andList, cancelWindow, genderTxt } from '../ui.js';
 import { usagePicker, readUsage, usageOk, skillPicker, readSkills } from './contract.js';
 import { ICON, RICON } from '../icons.js';
 import { creativeCard, videoHost } from './card.js';
@@ -14,7 +14,6 @@ import { groupRow, isSolo, groupIsPast, groupNeedsYou, afterGroupPay } from './s
 import { briefsList } from './jobs.js';
 import { comp, thumb, bookingItem, groupBookings, calendar, gallery, stHTML, workByRole } from './common.js';
 import { tip, infoBtn, tipsRow } from '../tips.js';
-import './checks.js';
 import { offerSent, layerReady } from './sent.js';
 
 const V = VIEWS.brand;
@@ -263,25 +262,16 @@ function pkgRows(t, picked) {
       <span class="pk-dot" aria-hidden="true"></span><span class="grow"><b>${p.label}</b><span class="s g">${hoursTxt(p.hours)}</span>${p.includes ? `<span class="xs pk-inc">${esc(p.includes)}</span>` : ''}</span><b class="money">${pounds(p.price)}</b></button>`).join('')}</div></section>`;
 }
 export async function talentSheet(id, extra = {}) {
-  const [t, rules, checks] = await Promise.all([rpc('talent_detail', { p_id: id }), roleRules().catch(() => ({})),
-    extra.brief && S.me?.role === 'brand' ? rpc('brief_checks', { p_brief: extra.brief }).catch(() => []) : null]);
-  if (checks) extra = { ...extra, check: (checks.filter((c) => c.talent_id === id).find((c) => !extra.role || c.role_id === extra.role) || {}).status || null };
+  const [t, rules] = await Promise.all([rpc('talent_detail', { p_id: id }), roleRules().catch(() => ({}))]);
   return detailLayer(t, rules, extra);
 }
-// opened from a brief: the sticky bar asks whether they're free first (D19), then offers once they've answered
+// opened from a brief's matches: everyone there is already free on the brief's dates (talent block out the
+// dates they can't do, and the ranking leaves out anyone booked or unavailable), so the bar goes straight to an offer.
+// Decision (Luke, 2026-12-02): no separate availability check.
 function briefBar(t, extra) {
-  const st = extra.check;
-  const say = st === 'free' ? `<span class="st ok xs">Free on your date</span>` : st === 'not_free' ? '<span class="st off xs">Not free on your date</span>'
-    : st === 'asked' ? '<span class="st wait xs">Asked · waiting for an answer</span>' : '<span class="xs g">Ask if they\'re free on your brief\'s date</span>';
-  const act = st ? `<button class="btn primary cd-add" data-a="offer" data-id="${t.id}" data-brief="${extra.brief}" ${extra.role ? `data-role="${extra.role}"` : ''}>Send offer</button>`
-    : `<button class="btn primary cd-add cd-check" data-a="check-avail" data-brief="${extra.brief}" data-role="${extra.role || ''}" data-id="${t.id}" data-name="${esc(t.name)}" data-gender="${esc(t.gender || '')}">Check availability</button>`;
-  return `<div class="grow pbar cd-bar"><div>${t.day_rate ? `<span class="s">From</span> <b class="money">${pounds(t.day_rate)}</b> <span class="s">a day</span>` : '<span class="s">No day rate yet</span>'}</div><div>${say}</div></div>${act}`;
+  return `<div class="grow pbar cd-bar"><div>${t.day_rate ? `<span class="s">From</span> <b class="money">${pounds(t.day_rate)}</b> <span class="s">a day</span>` : '<span class="s">No day rate yet</span>'}</div><div><span class="st ok xs">Free on your date</span></div></div>
+    <button class="btn primary cd-add" data-a="offer" data-id="${t.id}" data-brief="${extra.brief}" ${extra.role ? `data-role="${extra.role}"` : ''}>Send offer</button>`;
 }
-document.addEventListener('embr:checked', (e) => {
-  const d = topLayer()?.detail;
-  if (d?.extra?.brief !== e.detail.brief) return;
-  e.detail.wait.push(talentSheet(d.t.id, d.extra).then((l) => { if (topLayer()?.detail?.t?.id === d.t.id) refreshTop(l); }).catch(() => {}));
-});
 function detailLayer(t, rules, extra) {
   const isB = S.me?.role === 'brand';
   const st = S.me.settings;

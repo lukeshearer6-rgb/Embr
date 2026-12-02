@@ -2,6 +2,15 @@
 
 Newest first. One entry per change: date, what changed for users, files, and tests.
 
+## 2026-12-02: "Check availability" removed
+Decision (Luke, 2026-12-02): talent already block out the dates they can't do, so Embr knows who is free. The extra step is gone.
+- Brands: a brief's matches have no "Check availability" button, no "Asked / Free / Not free" labels and no "Check more at once" sheet. Each card goes straight to Option or Send offer, under a line that says "Everyone here is free on your dates". The talent detail screen opened from a brief says "Free on your date" beside Send offer.
+- Talent: the anonymised "A brand is asking if you're free" card on Today is gone.
+- Matches already leave out anyone who has blocked out the brief's dates or is booked then (`_is_free`), so nothing changes in who is shown.
+- Database: migration 20261202000004_remove_availability_checks.sql redefines `_rank_role` without the `check` field (review nudge kept) and drops `check_availability`, `brief_checks`, `my_checks`, `answer_check`, `_check_next`, `_dshort` and the `availability_checks` table.
+- Files: src/views/checks.js (deleted), src/views/brand.js, src/views/jobs.js, src/views/talent.js, src/style.css.
+- Tests: db (matches drop someone who blocks out the date; the functions and table are gone), e2e (no check step on matches, blocked-out talent not shown, "Free on your date" bar, no card on talent Today). db 154, e2e 97 passed locally.
+
 ## 2026-12-02: Private star ratings after sign-off (D26 round 4, R11 item 7)
 Decision (Luke, 2026-12-02): brands rate after sign-off; talent never see stars; ratings only feed ranking.
 - Brands: straight after signing off (solo, and each person in a group booking), a sheet asks "How was Amara?" with three rows of stars (Punctuality, Communication, As on their profile), the line "Amara won't see your stars. They help Embr suggest the right people.", an optional private note to Embr, and Skip or Send. Sending shows a short thank-you. If they skip, or the booking signed off automatically, a "Rate Amara" row sits at the top of the completed booking until they rate. Each booking can be rated once. Stars are 48px targets, in ink, not orange. R11 flow 15 (Airtasker).

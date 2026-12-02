@@ -1556,8 +1556,8 @@ try {
   }
 
   {
-    // Mobbin round 3, item 1 (D19): brand-asked availability checks. The brand asks from a brief's ranked
-    // matches; talent get an anonymised card (role, date, city: no brand, brief or fee) and only answer.
+    // No separate availability check (Decision (Luke, 2026-12-02)): a brief's matches are already free on its
+    // dates, so each card goes straight to "Option" / "Send offer", and talent get no "is she free?" card.
     for (const [n, h, rate] of [['a3', 'Zara Hope', 280], ['a4', 'Leah Moss', 300]]) {
       const id = `00000000-0000-4000-8000-0000000000${n}`;
       await sql(`insert into auth.users (id, email) values ($1, $2)`, [id, `${n}@test.com`]);
@@ -1574,73 +1574,32 @@ try {
     await phone.goto(`${BASE}/bookings?view=briefs`);
     await phone.click('.job:has-text("Summer lookbook")');
     const card = (name) => `.sheet .jrole .fitgrid > div:has-text("${name}")`;
-    await phone.waitForSelector(`${card('Amara Okafor')} [data-a=check-avail]`);
-    assert.equal(await phone.locator('.sheet .jrole .fitgrid [data-a=check-avail]').count(), 4);
-    assert.ok((await phone.locator(`${card('Amara Okafor')} [data-a=check-avail]`).boundingBox()).height >= 44);
-    await phone.click(`${card('Amara Okafor')} [data-a=check-avail]`);
-    await phone.waitForSelector('.dialog.checksheet');
-    assert.match(await phone.textContent('.dialog.checksheet h2'), new RegExp(`Asked Amara if she's free on ${dMedT(iso(52))}`));
-    assert.match(await phone.textContent('.dialog.checksheet'), /not your brand or the brief/);
-    assert.equal(await phone.textContent('.dialog.checksheet .ck-h'), 'Check more at once');
-    assert.equal(await phone.locator('#f-checkmore .ck-row').count(), 2);
-    assert.equal(await phone.locator('#f-checkmore [name=t]:checked').count(), 2);
-    assert.doesNotMatch(await phone.textContent('#f-checkmore'), /Amara/);
-    assert.equal(await phone.textContent('#ck-more'), 'Check 2 more');
-    for (const sel of ['#ck-more', '.dialog.checksheet [data-a=close]', '#f-checkmore .ck-row']) assert.ok((await phone.locator(sel).first().boundingBox()).height >= 48, sel + ' is at least 48px tall');
-    await roundShot(phone, 'check-more-sheet-phone');
-    await phone.locator('#f-checkmore [name=t]').first().uncheck();
-    assert.equal(await phone.textContent('#ck-more'), 'Check 1 more');
-    await phone.locator('#f-checkmore [name=t]').first().check();
-    assert.equal(await phone.textContent('#ck-more'), 'Check 2 more');
-    // the ranked card underneath already shows "Asked"
-    await phone.click('#ck-more');
-    await toastHas(phone, /Asked 2 more people/);
-    assert.equal(await phone.locator('.dialog.checksheet').count(), 0);
-    await phone.waitForFunction(() => document.querySelectorAll('.sheet .jrole .chk[data-check=asked]').length === 3);
-    assert.equal(await phone.locator('.sheet .jrole .fitgrid [data-a=check-avail]').count(), 1);
-    assert.equal((await sql(`select count(*)::int n from availability_checks where brief_id = $1`, [brief]))[0].n, 3);
-    ok('a brand asks one ranked match if they\'re free, then "Check 2 more" asks the next two; the cards say "Asked"');
+    await phone.waitForSelector(`${card('Amara Okafor')} [data-a=offer]`);
+    assert.equal(await phone.locator('.sheet [data-a=check-avail], .sheet .chk').count(), 0);
+    assert.match(await phone.textContent('.sheet .jrole'), /Everyone here is free on your dates/);
+    ok('a brief\'s matches have no "Check availability" step: each card goes straight to an offer');
 
-    // the one left: the talent detail screen has a sticky bar with the day rate and "Check availability"
-    const left = await phone.locator('.sheet .jrole .fitgrid > div:has([data-a=check-avail])').getAttribute('data-match');
-    await phone.click(`.sheet .jrole .fitgrid > div[data-match="${left}"] [data-a=talent]`);
-    await phone.waitForSelector('.sheet .ft .cd-check');
-    assert.match(await phone.locator('.sheet .ft .cd-bar').last().textContent(), /From\s*£\d+\s*a day/);
-    { const ft = await phone.locator('.sheet .ft').last().boundingBox(); assert.ok(ft.y + ft.height >= 843, 'the bar is pinned to the bottom'); }
-    assert.ok((await phone.locator('.sheet .ft .cd-check').boundingBox()).height >= 48);
-    await phone.click('.sheet .ft .cd-check');
-    await phone.waitForSelector('.dialog.checksheet');
-    assert.match(await phone.textContent('.dialog.checksheet .ft'), /Done/);
-    await phone.click('.dialog.checksheet [data-a=close]');
-    await phone.waitForSelector('.sheet .ft >> text=Asked · waiting for an answer');
-    assert.match(await phone.locator('.sheet .ft').last().textContent(), /Send offer/);
-    ok('the talent detail screen from a brief has a sticky bar: "From £x a day" and "Check availability", then "Send offer"');
-
-    // talent: an anonymised card on Today, with "I'm free" and "Not this time"
-    await amara.goto(`${BASE}/today`);
-    await amara.waitForSelector('.avail-card');
-    const ac = await amara.textContent('.avail-card');
-    assert.match(ac, new RegExp(`A brand is asking if you're free.*Date\\s*${dMedT(iso(52))}.*Role\\s*Model.*Where\\s*Manchester`, 's'));
-    assert.doesNotMatch(ac, /Rivet|Summer lookbook|£|apply/i);
-    for (const sel of ['.avail-card [data-free="1"]', '.avail-card [data-free="0"]']) assert.ok((await amara.locator(sel).boundingBox()).height >= 48, sel);
-    assert.equal(await amara.locator('.avail-card a, .avail-card [data-a=chat], .avail-card textarea').count(), 0);
-    await amara.locator('.avail').scrollIntoViewIfNeeded();
-    await roundShot(amara, 'talent-availability-card-phone');
-    await amara.click('.avail-card [data-free="1"]');
-    await toastHas(amara, /They'll see you're free/);
-    await amara.waitForSelector('.avail-card >> text=You said you\'re free');
-    ok('talent see an anonymised availability card (role, date, city only) and answer "I\'m free" or "Not this time"');
-
-    // the brand's ranked list shows Free / Not free / Asked
-    await sql(`update availability_checks set status = 'not_free', answered_at = now() where talent_id = $1 and brief_id = $2`, [left, brief]);
+    // someone who blocks out the date drops out of the matches
+    const leah = '00000000-0000-4000-8000-0000000000a4';
+    await sql(`insert into talent_off_days (talent_id, day) values ($1, $2)`, [leah, iso(52)]);
     await phone.goto(`${BASE}/bookings?view=briefs`);
     await phone.click('.job:has-text("Summer lookbook")');
-    await phone.waitForSelector(`${card('Amara Okafor')} .chk[data-check=free]`);
-    assert.equal(await phone.textContent(`${card('Amara Okafor')} .chk`), 'Free');
-    assert.equal(await phone.textContent(`.sheet .jrole .fitgrid > div[data-match="${left}"] .chk`), 'Not free');
-    assert.equal(await phone.locator('.sheet .jrole .chk[data-check=asked]').count(), 2);
-    ok('answers show on the brand\'s ranked list: Free, Not free and Asked');
+    await phone.waitForSelector(`${card('Amara Okafor')} [data-a=offer]`);
+    assert.equal(await phone.locator(card('Leah Moss')).count(), 0);
+    ok('someone who has blocked out the brief\'s date isn\'t in its matches');
+
+    // the talent detail screen from a brief: "Free on your date" and "Send offer" in the sticky bar
+    await phone.click(`${card('Amara Okafor')} [data-a=talent]`);
+    await phone.waitForSelector('.sheet .ft .cd-bar >> text=Free on your date');
+    assert.match(await phone.locator('.sheet .ft .cd-bar').last().textContent(), /From\s*£\d+\s*a day/);
+    assert.ok((await phone.locator('.sheet .ft [data-a=offer]').last().boundingBox()).height >= 48);
+    ok('the talent detail screen from a brief says "Free on your date" and goes straight to "Send offer"');
     await phone.close();
+
+    await amara.goto(`${BASE}/today`);
+    await amara.waitForSelector('h1');
+    assert.equal(await amara.locator('.avail, .avail-card').count(), 0);
+    ok('talent get no availability check card on Today');
   }
 
   if (errors.length) { console.log('\nBrowser errors:\n' + errors.join('\n')); throw new Error(errors.length + ' browser errors'); }
