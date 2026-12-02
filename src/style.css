@@ -720,7 +720,7 @@ header.top .viewas{color:#a7a9ae} header.top .viewas button[aria-pressed=true]{b
 .fcount{margin:16px 0 12px}
 /* CreativeCard (src/views/card.js, docs/dev/creative-card.md): swipeable media with dots (Airbnb),
    play badge and black showreel tile for video (TikTok, Behance), day rate pill and 48px heart (PR 27),
-   name with rating or trust line on the right (Airbnb), one "Add to shoot" action (brands only) */
+   name with the trust line on the right (Airbnb; star ratings are private and never shown), one "Add to shoot" action (brands only) */
 .feed{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:28px 16px}
 .cc{position:relative;display:flex;flex-direction:column;min-width:0;cursor:pointer;animation:rise .45s cubic-bezier(.2,.8,.2,1) both}
 .cc-frame{position:relative;border-radius:var(--r);overflow:hidden;background:var(--backdrop)}
@@ -749,9 +749,6 @@ header.top .viewas{color:#a7a9ae} header.top .viewas button[aria-pressed=true]{b
 .cc-top{display:flex;align-items:baseline;gap:8px;justify-content:space-between}
 .cc-nm{font-weight:700;font-size:var(--fs-body);min-width:0;text-align:left;padding:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cc-nm .verified{width:14px;height:14px}
-.cc-rating{flex:none;display:inline-flex;align-items:center;gap:3px;font-size:var(--fs-sub);font-weight:600}
-.cc-rating svg{width:12px;height:12px}
-.cc-rating .cc-n{color:var(--graphite);font-weight:400}
 .cc-trust{flex:none;font-size:var(--fs-meta);font-weight:600;color:var(--ok);white-space:nowrap}
 .cc-role{font-size:var(--fs-sub);color:var(--ink);line-height:1.4;margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cc:hover .cc-nm{text-decoration:underline;text-underline-offset:3px}
@@ -1562,3 +1559,26 @@ header.top .viewas{color:var(--graphite)} header.top .viewas button[aria-pressed
 .sent-reply{margin:0 0 12px;padding:12px 14px;border-radius:12px;background:var(--stone)}
 .reply-left{color:var(--graphite)}
 p.reply-left{margin:0 0 12px}
+/* private star ratings after sign-off (R11 item 7; Airtasker "won't see your star rating"). Stars are ink, never orange (6.3). */
+.rate-private{margin:0 0 8px;padding:12px 14px;border-radius:12px;background:var(--stone)}
+.rate-row{border:0;margin:0;padding:12px 0 0;min-width:0}
+.rate-l{display:flex;flex-direction:column;gap:2px;padding:0;font-size:15px}
+.rate-l b{font-weight:600}
+.stars{display:flex;margin:-2px 0 0 -10px}
+.star{position:relative;display:grid;place-items:center;width:48px;height:48px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.star input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}
+.star svg{width:30px;height:30px;fill:none;stroke:var(--mist);stroke-width:1.5;stroke-linejoin:round;transition:fill .18s cubic-bezier(.2,.8,.2,1),stroke .18s cubic-bezier(.2,.8,.2,1),transform .18s cubic-bezier(.2,.8,.2,1)}
+.star:active svg{transform:scale(.9)}
+.star input:focus-visible+svg{outline:2px solid var(--ink);outline-offset:3px;border-radius:4px}
+.stars[data-v="1"] .star:nth-child(-n+1) svg,.stars[data-v="2"] .star:nth-child(-n+2) svg,.stars[data-v="3"] .star:nth-child(-n+3) svg,
+.stars[data-v="4"] .star:nth-child(-n+4) svg,.stars[data-v="5"] .star:nth-child(-n+5) svg{fill:var(--ink);stroke:var(--ink)}
+.rate-note{margin-top:16px}
+.rate-note .hint{font-weight:400}
+.rate-err{color:var(--bad);margin:10px 0 0}
+.ratesheet .ft .btn{min-height:48px;flex:1}
+.raterow{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:10px 16px;background:var(--stone);color:var(--ink);border-radius:12px;text-align:left}
+.raterow .grow{display:flex;flex-direction:column;line-height:1.3}
+.raterow b{font-weight:600}
+.rr-stars{display:flex;gap:2px;flex:none}
+.rr-stars svg{width:14px;height:14px;fill:none;stroke:var(--graphite);stroke-width:1.6}
+@media (prefers-reduced-motion:reduce){.star svg{transition:none}.star:active svg{transform:none}}

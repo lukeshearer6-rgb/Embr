@@ -12,8 +12,9 @@
 //
 // Rules kept: the tracker only reads the existing flow (confirmed → wrapped by the creative → signed off,
 // which pays the creative). Signing off still happens on each booking, which shows the money first.
-// Deliverables and reviews have no data on Embr yet, so they show as not started (see the doc for what
-// the final round would need). Directions open the phone's own maps app through a plain link, no map API.
+// Deliverables have no data on Embr yet, so they show as not started (see the doc for what the final
+// round would need). Ratings are private and asked for on each booking straight after sign-off, so the
+// tracker has no review step. Directions open the phone's own maps app through a plain link, no map API.
 import { A, F, S } from '../state.js';
 import { rpc } from '../api.js';
 import { esc, dMed, dLong, today, toast, openLayer, refreshTop, topLayer, belowTop, closeLayer, formData, first, ago, untilTxt, dRangeLong, andList, dRange, addDays, cancelWindow } from '../ui.js';
@@ -84,7 +85,6 @@ function tracker(s) {
     { k: 'wrap', l: 'Wrapped', done: on.length > 0 && wrapped.length === on.length, sub: `${wrapped.length} of ${on.length} marked wrapped by the creative` },
     { k: 'sign', l: 'Signed off and paid', done: on.length > 0 && signed.length === on.length, sub: `${signed.length} of ${on.length} signed off. Each creative is paid in full when you sign off.` },
     { k: 'files', l: 'Deliverables', soon: true },
-    { k: 'review', l: 'Review', soon: true },
   ];
   // anyone waiting for sign-off makes that the step that needs the brand, even if others haven't wrapped
   const now = toSign.length ? 2 : steps.findIndex((x) => !x.done && !x.soon);

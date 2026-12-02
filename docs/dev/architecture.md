@@ -19,6 +19,7 @@
 - Fee tiers per brand–talent pair, automatic sign-off, and cancellation terms (see `docs/decisions.md`).
 - Multi-role profiles: `role_rules()` in migration 2. Model measurements: migration 3.
 - Availability checks (D19, migration 20261202000001): a brand asks people in its own brief's ranked matches through `check_availability`. Talent see only role, date, days and city through `my_checks` and can only answer with `answer_check`. The `availability_checks` table has no direct access.
+- Private reviews (D26 round 4, migration 20261202000003): after a booking is `completed`, the brand rates it once through `submit_review` (punctuality, communication, "as on their profile", 1 to 5, optional private note). `booking_review` tells the brand only whether a booking still needs rating. The `reviews` table has no direct access; staff read averages and notes through `ops_reviews`. Talent never get ratings from any function, card or notification. Ranking: `_review_nudge_for(n, avg)` is the one place for the threshold (3 reviews) and weight (round((avg - 3) x 2), capped at ±4); `_rank_role` and `_rank` add it to the portfolio-depth tie-breaker only. The app asks right after sign-off (`src/views/rate.js`) and keeps a "Rate Amara" row on the booking until rated.
 
 ## Why this stack
 - It's already built, with passing tests, so rebuilding it would cost time for no gain.

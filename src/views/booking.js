@@ -9,6 +9,7 @@ import { talentShootSec, talentChangeSec } from './shoot.js';
 import { dirBtn } from './shootday.js';
 import { reviewSheet, agreementDialog, signedRecord, usageLines, usageCards } from './contract.js';
 import { infoBtn } from '../tips.js';
+import { rateSheet, rateRow } from './rate.js';
 
 const LOCK = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 
@@ -85,13 +86,15 @@ function phoneLine(b) {
   return '';
 }
 
-function sheet(b, sh = null) {
+function sheet(b, sh = null, rv = null) {
   const r = S.me.role;
   const t = b.talent, br = b.brand;
   const other = r === 'talent' ? br : t;
   const [stl, stc] = status(b);
   const ph = photoUrl(t.photo);
   const notes = [];
+  // private rating (brands only): a "Rate Amara" row on a completed booking until it's sent
+  if (r === 'brand' && rv?.can_rate) notes.push(rateRow(b));
   if (r === 'talent' && b.status === 'offer') {
     // optional reply window (settings.offer_reply_hours): the offer lapses if it isn't accepted in time
     if (leftTxt(b.reply_by)) notes.push(`<p class="s reply-left">You have ${leftTxt(b.reply_by)} to reply, until ${untilTxt(b.reply_by)}. After that the offer lapses.</p>`);
@@ -132,13 +135,19 @@ function sheet(b, sh = null) {
   };
 }
 
+// brands only, and only once the booking is completed: does it still need a private rating?
+const reviewState = (b) => (S.me.role === 'brand' && b.status === 'completed' ? rpc('booking_review', { p_booking: b.id }).catch(() => null) : null);
 export async function openBooking(id, { replace = false } = {}) {
   const [b, sh] = await Promise.all([rpc('booking_detail', { p_id: id }), rpc('booking_shoot', { p_booking: id }).catch(() => null)]);
+  const rv = await reviewState(b);
+  b.rate_due = !!rv?.can_rate;
   const top = topLayer();
-  if (replace && top?.bookingId === id) refreshTop(sheet(b, sh)); else openLayer(sheet(b, sh));
+  if (replace && top?.bookingId === id) refreshTop(sheet(b, sh, rv)); else openLayer(sheet(b, sh, rv));
   return b;
 }
-const reopen = async (id) => { await openBooking(id, { replace: true }); refreshMe().catch(() => {}); rerender(); };
+const reopen = async (id) => { const b = await openBooking(id, { replace: true }); refreshMe().catch(() => {}); rerender(); return b; };
+// after a private rating is sent, the booking underneath drops its "Rate" row
+document.addEventListener('embr:rated', (e) => { if (topLayer()?.bookingId === e.detail) reopen(e.detail).catch(() => {}); });
 
 A.booking = async (el) => {
   const id = el.dataset.id;
@@ -154,7 +163,7 @@ A.booking = async (el) => {
       for (let i = 0; i < 10; i++) {
         await new Promise((ok) => setTimeout(ok, 1500));
         const nb = await rpc('booking_detail', { p_id: id });
-        if (nb.status === want || nb.status === 'wrapped' && want === 'completed' && !nb.balance_checkout_url) { await reopen(id); toast(want === 'confirmed' ? 'Deposit paid. The booking is confirmed.' : 'Paid. Thanks for booking through Embr.'); return; }
+        if (nb.status === want || nb.status === 'wrapped' && want === 'completed' && !nb.balance_checkout_url) { const ob = await reopen(id); toast(want === 'confirmed' ? 'Deposit paid. The booking is confirmed.' : 'Paid. Thanks for booking through Embr.'); if (ob?.rate_due) rateSheet(ob); return; }
       }
       toast('Stripe is still confirming the payment. It will show here shortly.');
     }
@@ -190,7 +199,9 @@ A.signoff = async (el) => {
   const r = await action('signoff', { booking_id: b.id });
   if (r.needs_action && r.url) { toast('Your bank needs you to confirm this payment'); location.href = r.url; return; }
   toast('Signed off. ' + first(b.talent.name) + ' has been paid.');
-  await reopen(b.id);
+  const nb = await reopen(b.id);
+  // then ask for a private rating (Airtasker: stars straight after releasing payment)
+  if (nb?.rate_due) rateSheet(nb);
 };
 A.withdraw = async (el) => {
   const ok = await confirmDialog({ title: 'Withdraw this offer?', body: 'Nothing has been charged. The talent will be told.', yes: 'Withdraw offer', danger: true });

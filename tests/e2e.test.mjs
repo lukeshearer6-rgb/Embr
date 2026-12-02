@@ -864,6 +864,33 @@ try {
   await rivet.click('.sheet button[data-a=signoff]');
   await rivet.click('[data-a=cd-yes]');
   await rivet.waitForSelector('.sheet .st:has-text("Paid")');
+  // private star rating straight after sign-off (R11 item 7; Decision (Luke, 2026-12-02))
+  {
+    await rivet.waitForSelector('.dialog.ratesheet');
+    assert.equal(await rivet.textContent('.dialog.ratesheet h2'), 'How was Amara?');
+    assert.equal((await rivet.textContent('.dialog.ratesheet .rate-private')).trim(), 'Amara won\'t see your stars. They help Embr suggest the right people.');
+    assert.deepEqual((await rivet.locator('.dialog.ratesheet .rate-l b').allTextContents()), ['Punctuality', 'Communication', 'As on their profile']);
+    assert.equal(await rivet.locator('.dialog.ratesheet .star').count(), 15);
+    assert.deepEqual(await rivet.locator('.dialog.ratesheet .ft .btn').allTextContents(), ['Skip', 'Send']);
+    await rivet.click('.dialog.ratesheet .ft button[type=submit]');
+    assert.equal(await rivet.isVisible('.dialog.ratesheet .rate-err'), true);
+    assert.equal((await sql('select count(*)::int n from reviews'))[0].n, 0);
+    for (const [row, n] of [[0, 5], [1, 4], [2, 5]]) await rivet.locator('.dialog.ratesheet .stars').nth(row).locator('.star').nth(n - 1).click();
+    assert.equal(await rivet.getAttribute('.dialog.ratesheet .stars >> nth=1', 'data-v'), '4');
+    await rivet.fill('.dialog.ratesheet [name=note]', 'Brilliant on set.');
+    await rivet.click('.dialog.ratesheet .ft button[type=submit]');
+    await rivet.waitForSelector('.dialog.ratesheet.rated h2:has-text("Thanks")');
+    const [rv] = await sql('select punctuality, communication, as_profile, note from reviews where booking_id = $1', [b1]);
+    assert.deepEqual(rv, { punctuality: 5, communication: 4, as_profile: 5, note: 'Brilliant on set.' });
+    await rivet.click('.dialog.ratesheet.rated .ft [data-a=close]');
+    await rivet.waitForFunction(() => !document.querySelector('.dialog.ratesheet') && !document.querySelector('.sheet .raterow'));
+    ok('after sign-off the brand gets "How was Amara?" with three star rows, a private note, Send and Skip, then a thank-you');
+    await amara.goto(`${BASE}/booking/${b1}`);
+    await amara.waitForSelector('.sheet .st:has-text("Paid")');
+    assert.doesNotMatch(await amara.textContent('body'), /\bstars?\b|rated|rating|Brilliant on set/i);
+    assert.equal(await amara.locator('.raterow, .ratesheet, .stars').count(), 0);
+    ok('talent never see a rating, a rating row or the note on their booking');
+  }
   let L = (await ledger()).ledger.filter((x) => x.booking === b1);
   assert.deepEqual(L.map((x) => [x.type, x.amount]), [['charge', 16500], ['charge', 16500], ['transfer', 16500], ['transfer', 13500]]);
   ok('sign-off charges the £165 balance and transfers £300 to the talent (Embr keeps £30)');
@@ -990,6 +1017,11 @@ try {
   await luke.goto(`${BASE}/admin/people`);
   await luke.waitForSelector('text=18+ verified');
   await shot(luke, '13-ops-people');
+  // staff read each person's private ratings and notes (read-only: no buttons in the section)
+  await luke.waitForSelector('.ops-ratings >> text=Amara Okafor');
+  assert.match(await luke.textContent('.ops-ratings'), /Amara Okafor\s*1 review.*Punctuality 5\.0.*Communication 4\.0.*As on profile 5\.0.*Not used in ranking yet.*“Brilliant on set\.” Rivet Studio, Drop 4 lookbook/s);
+  assert.equal(await luke.locator('.ops-ratings button, .ops-ratings input, .ops-ratings textarea').count(), 0);
+  ok('admin People shows each person\'s private average ratings and notes, read-only');
   await rivet.goto(`${BASE}/bookings`);
   await shot(rivet, '14-brand-bookings');
   ok('admin People shows ID and payout status');
@@ -1190,7 +1222,7 @@ try {
     for (const sel of ['.shootday .sd-row', '.shootday a.dirbtn', '.shootday [data-a=copy-place]', '#f-daymsg .in', '#f-daymsg .btn', '.shootday .sd-thread']) assert.ok((await phone.locator(sel).first().boundingBox()).height >= 48, sel + ' is at least 48px tall');
     assert.match(await phone.textContent('.shootday .sd-track li.now'), /Shoot day.*Next/s);
     assert.equal(await phone.locator('.shootday .sd-track li.now.act').count(), 0); // nothing needs the brand before the day, so no orange
-    assert.equal(await phone.locator('.shootday .sd-track li.soon').count(), 2);
+    assert.equal(await phone.locator('.shootday .sd-track li.soon').count(), 1); // Deliverables; ratings are asked on each booking after sign-off
     await shot(phone, '22-shoot-day-hub-phone');
     // Mobbin round 2, item 10: a month out there's no "Getting there" yet; lower down, the real no-cost cancellation date
     assert.equal(await phone.locator('.shootday .sd-there').count(), 0);
@@ -1243,6 +1275,30 @@ try {
     await phone.click('[data-a=cd-yes]');
     await phone.waitForSelector('.sheet .st:has-text("Paid")');
     assert.equal((await sql(`select status from bookings where id = $1`, [amaraB]))[0].status, 'completed');
+    // each person in a group booking gets their own private rating after sign-off; Skip leaves a "Rate" row
+    {
+      await phone.waitForSelector('.dialog.ratesheet');
+      assert.equal(await phone.textContent('.dialog.ratesheet h2'), 'How was Amara?');
+      for (const el of await phone.locator('.dialog.ratesheet .star').all()) { const bb = await el.boundingBox(); assert.ok(bb.height >= 48 && bb.width >= 48, 'each star is a 48px target'); }
+      for (const el of await phone.locator('.dialog.ratesheet .ft .btn').all()) assert.ok((await el.boundingBox()).height >= 48);
+      await phone.click('.dialog.ratesheet [data-a=rate-skip]');
+      await phone.waitForSelector('.sheet .raterow');
+      assert.match(await phone.textContent('.sheet .raterow'), /Rate Amara\s*Private\. Amara won't see your stars\./);
+      assert.ok((await phone.locator('.sheet .raterow').boundingBox()).height >= 48);
+      assert.equal((await sql('select count(*)::int n from reviews where booking_id = $1', [amaraB]))[0].n, 0);
+      await phone.click('.sheet .raterow');
+      await phone.waitForSelector('.dialog.ratesheet');
+      await phone.locator('.dialog.ratesheet .stars').nth(0).locator('.star').nth(4).click();
+      await phone.locator('.dialog.ratesheet .stars').nth(1).locator('.star').nth(3).click();
+      await roundShot(phone, 'rating-sheet-phone');
+      await phone.locator('.dialog.ratesheet .stars').nth(2).locator('.star').nth(4).click();
+      await phone.click('.dialog.ratesheet .ft button[type=submit]');
+      await phone.waitForSelector('.dialog.ratesheet.rated');
+      await phone.click('.dialog.ratesheet.rated .ft [data-a=close]');
+      await phone.waitForFunction(() => !document.querySelector('.sheet .raterow') && !document.querySelector('.dialog.ratesheet'));
+      assert.equal((await sql('select count(*)::int n from reviews where booking_id = $1', [amaraB]))[0].n, 1);
+      ok('in a group booking each sign-off asks for a private rating; Skip leaves a "Rate Amara" row until it\'s sent');
+    }
     await phone.goto(`${BASE}/bookings`);
     await phone.click('h2:has-text("Group bookings") + .list .item:has-text("Autumn campaign")');
     await phone.waitForSelector('.shootday .sd-track >> text=1 of 2 signed off');

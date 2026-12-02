@@ -14,6 +14,8 @@ One more practical point: when a brand books several creatives for the same shoo
 
 A related feature for the same question: brands can ask people in a brief's ranked matches whether they're free on a date (brand-asked availability checks). The creative sees only the role, date and city, anonymised (no brand name, brief or fee), and can only answer "I'm free" or "Not this time". They cannot reply, browse or contact the brand. Does this stay on the right side of the employment agency question?
 
+Brands can also give private star ratings after a booking is signed off; Embr uses them in ranking and never shows them to the creative.
+
 I'm not receiving advice from any other provider on this. I can send the agreement text if you offer an appointment.
 
 ---
