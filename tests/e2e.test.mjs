@@ -339,7 +339,7 @@ try {
     await phone.click('.frow [data-sec=rate]');
     await phone.waitForSelector('.dialog.fsheet [data-a=fapply]:has-text("Show 1 person")');
     const sheet = await phone.evaluate(() => { const d = document.querySelector('.dialog.fsheet'); return { radius: getComputedStyle(d).borderTopLeftRadius, grabber: getComputedStyle(d, '::before').display }; });
-    assert.deepEqual(sheet, { radius: '16px', grabber: 'block' });
+    assert.deepEqual(sheet, { radius: '20px', grabber: 'block' });
     await phone.fill('#f-filters [name=max_rate]', '200');
     await phone.waitForSelector('[data-a=fapply]:has-text("No one matches")');
     await phone.fill('#f-filters [name=max_rate]', '300');

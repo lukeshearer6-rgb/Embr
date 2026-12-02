@@ -4,7 +4,7 @@ Read this before any UI task: a new screen, a layout change, a component, or a r
 
 - **Sources:** iOS screens on Mobbin from Airbnb, Fiverr, Peerspace, Behance and Spotify, checked 2026-11-25. Each rule links the screens behind it. Mobbin has no Android library, so the Android notes come from Google's own guidance (linked).
 - **Numbers:** a size is only stated when it comes from a platform guideline (linked) or from Embr's own `src/style.css`. Mobbin screenshots are previews and are not measured.
-- **Brand:** black, white and Embr orange (`--embr: #ff3b00`). Premium and independent. Talent are professionals, shown as such. Never say "Crew". All copy follows `CLAUDE.md` (no "find work", "apply" or "jobs for you" for talent).
+- **Brand:** the Atelier system (section 6, Decision (Luke, 2026-12-02)): white, stone and ink with Embr orange (`--embr: #ff3b00`) used rarely; Bodoni Moda for names and headlines, Archivo for everything people operate. Premium and independent. Talent are professionals, shown as such. Never say "Crew". All copy follows `CLAUDE.md` (no "find work", "apply" or "jobs for you" for talent).
 - **Where Embr differs today:** each section ends with a "Current app" note, read from `src/style.css` at commit `7265a87` (the interface round 2 redesign, PR #25). These are not fixed in this change. Fix them as part of a UI task, with a test and a changelog entry.
 
 Screen key used below (all iOS, open on Mobbin):
@@ -141,7 +141,7 @@ Screen key used below (all iOS, open on Mobbin):
 
 4.3 **Orange (`--embr`) is rare and means "needs you" or "new"**: the orange action block, notification dots, and a saved state. At most one large orange area on a screen. Never use orange as a page or card background behind talent photos, and never as the active tab colour. Use `--embr-text` (`#c42d00`) when orange is used for text on white.
 
-4.4 **Talent photos lead.** On the board and in profiles, the photo is the biggest thing on the card, shown at a consistent portrait ratio, with name, roles and location in plain black text below. Text on top of a photo is limited to small solid pills (price, "Available") and round icon buttons. No gradients, filters or coloured frames over a professional's photos.
+4.4 **Talent photos lead.** On the board and in profiles, the photo is the biggest thing on the card, shown at a consistent 4:5 portrait ratio, with name, roles and price in plain text below. Text on top of a photo is limited to small solid pills and round icon buttons. One exception: the profile header (rule 6.6) may set the name over the photo on a dark scrim along the bottom edge, as Apple Music's artist page does ([Mobbin](https://mobbin.com/screens/1f46b507-9a0e-409c-93a9-d3dbea03d600)). No filters, colour tints or coloured frames on a professional's photos.
 
 4.5 **Video reels and audio use a black viewer.** When Embr shows a showreel, a video, or a voice or music track, open it full screen on black with white controls (S9, S10). Photos opened full size use the same black viewer. The rest of the app stays white.
 
@@ -168,6 +168,46 @@ Screen key used below (all iOS, open on Mobbin):
 5.3 Never move legal, payment, consent or safety wording into a tip or sheet: agreement and signing text, fees and totals, deposits, refunds and cancellation, the agency declaration, the 18+ check, and privacy notes stay on the screen where they apply.
 
 5.4 Tips are black cards (rule 4.2), never orange: they don't "need you".
+
+## 6. Atelier visual system (type, colour, shape, imagery, motion)
+
+Decision (Luke, 2026-12-02: "Yes, roll it out" on the Atelier preview), after he asked for a full premium redesign of the app and the landing page. Preview: private artifact `Cjz4qbsrm91QRtjCc9XMVE` (file `/mnt/project-files/redesign/atelier-preview.html`). Research and screen links: `docs/dev/atelier-redesign.md`. One system for the app (`src/style.css`) and the marketing site (`marketing/landing/site/`).
+
+**What the apps do (Mobbin, iOS and web, checked 2026-12-02)**
+- The interface is white and black, and the photos carry the colour: [ZARA home](https://mobbin.com/screens/b305776a-2021-4994-9f14-bb2bc856ec56), [Doji feed](https://mobbin.com/screens/31a0a4cf-7d56-4ceb-95af-89fa296fad26), [Alta](https://mobbin.com/screens/2c7fe668-af3c-4084-b176-65ee5f42e850).
+- Names and headlines in a serif, controls in a quiet sans: [Places profile](https://mobbin.com/screens/7a19ab39-da6a-47e3-aa7e-8821841344ef), [Doji tabs](https://mobbin.com/screens/31a0a4cf-7d56-4ceb-95af-89fa296fad26), [Ragged Edge roster](https://mobbin.com/sites/sections/48506d87-4d32-42f0-aa0a-ad334b3fbb86), [Freshman directors](https://mobbin.com/sites/sections/3641b988-b26c-471d-a177-c5fc2254b123).
+- Profiles open on a full-bleed portrait with the name over it: [Apple Music artist](https://mobbin.com/screens/1f46b507-9a0e-409c-93a9-d3dbea03d600), [Posh profile](https://mobbin.com/screens/f373571c-b1c8-401d-bbd7-7c29c3b1fa56).
+- Booking review screens are receipt-like lists with one black rounded button: [Fresha](https://mobbin.com/screens/18644903-663c-467c-9d55-10afae6c79f4), [Marriott Bonvoy](https://mobbin.com/screens/62586c5b-c349-4b2c-bae7-faf05490acef), [Insight Timer](https://mobbin.com/screens/976d6abd-69ff-4fdd-bb78-471821a945cb), [CRED](https://mobbin.com/screens/c64dd8d1-e7be-4c92-9e1f-f18e08ede656).
+- Fashion sites open with very large type and one strong image: [Superpower](https://mobbin.com/sites/sections/57a1e1f4-c526-4fcf-be1d-6ec3bbec1753), [Face Formula](https://mobbin.com/sites/sections/b266b4bd-2c02-4ac4-afb3-9b9efea2c39d).
+
+**Rules**
+
+6.1 **Type.** Two families only, both from Google Fonts at no cost.
+- *Bodoni Moda* (variable, optical sizing on) for display: page titles, talent names, big totals and landing headlines. Never below 15px, never for buttons, labels, form text or paragraphs. Weight 500. Italic only for one emphasised word on marketing pages.
+- *Archivo* at normal width for everything people operate and read: buttons, chips, inputs, body, meta, numbers in tables. The wide (`wdth 125`) and condensed settings and letter-spaced capital buttons are retired.
+- Scale: display 34 (phone page title) / 44 to 92 (landing); name 15.5 to 20 on cards, 36 on the profile header; title 17 Archivo 600; body 15; meta 12 to 13; section label 11 Archivo 600 caps with 0.14em tracking (the only capitals in the app).
+
+6.2 **Colour tokens.** `--paper #ffffff` (page), `--stone #f3f2ef` (search field, panels, chips at rest, info badges), `--hair #e4e2dc` (dividers and outlines), `--ink #111110` (text and primary buttons), `--graphite #5c5b57` (secondary text), `--mist #8e8c86` (tertiary text, inactive tabs), `--embr #ff3b00` and `--embr-text #c42d00` (unchanged). Status colours as rule 4.6. No large black header bands in the app: the page stays white so photos carry the colour (the black viewer in 4.5 is the exception).
+
+6.3 **Orange stays rare.** Logo, "needs you" dots and counts, a saved heart, and on marketing pages one emphasised word. Never a button fill in the app (primary is black), never a background behind photos.
+
+6.4 **Shape.** Buttons and chips are pills (`border-radius: 999px`); primary 48px tall black, secondary 48px with a 1px ink outline, quiet text buttons for tertiary actions. Inputs 48px with a stone fill and 12px radius. Photos have a 3px radius, like prints. Sheets keep a 20px top radius and a grabber (rule 3.1). Cards are not boxed: separate items with space and hairlines, not borders and shadows. Shadows only on floating things (sheets, toasts).
+
+6.5 **Spacing.** 18px side gutter on phone, 16px inside panels, 8px rhythm (8, 12, 16, 24, 32, 48). Fewer things per screen: one section title, then content.
+
+6.6 **Imagery.** Board cards 4:5 with the save heart in a 32px white round button (48px hit area). The profile opens on full-bleed photos (swipe, with a photo counter and a round white save button), then the name in Bodoni (36 to 52px) directly under the photo, role pills and the trust line. The preview's name-over-photo header (white Bodoni on a bottom scrim) may be used on public pages later. Under it, a comp-card grid of measurements (Height, Waist, Hips, Shoe, Hair, Eyes; label 9px caps, value 13px tabular) for models; other roles show their skills and kit in the same grid. No coloured placeholder blocks: a profile without a photo shows a stone tile with the initials in Bodoni.
+
+6.7 **Money screens.** Receipt layout: label left in graphite, value right in ink with tabular numbers, hairline between rows, total in Bodoni at the end, one full-width black pill pinned at the bottom (rule 2.3). Legal and payment wording stays on screen (rule 5.3).
+
+6.8 **Tab bar.** Icons with labels (rule 1.3), 1.5px line icons, active ink, inactive mist, frosted white (`backdrop-filter: blur`) with a hairline on top.
+
+6.9 **Motion.** One curve, `cubic-bezier(.2,.8,.2,1)`. Pressed buttons scale to 0.97 over 0.18s. Photos fade in over 0.4s once loaded. Sheets and pushed screens slide in over 0.28s. All motion stops under `prefers-reduced-motion`.
+
+6.10 **Landing page.** Same tokens and fonts. Hero: logo and "Request an invite" pill, then "Unsigned, not unseen." in Bodoni at 44 to 92px with "not unseen." in italic orange text, one strong black-and-white portrait, one short line, then "I'm a brand" (black pill) and "I'm a professional" (outline pill). Copy rules in `CLAUDE.md` still apply (no "free", no "find work", pilot not described as running).
+
+**Current app**
+- Built in PR 62: the Atelier layer at the end of `src/style.css` restyles every screen; the landing page in `marketing/landing/site/` uses the same tokens. Older layers above it still hold the wide and capitalised settings and are overridden, so read the Atelier layer first when changing a style.
+- The wallet's dark money card (`.vault`) stays black on purpose, as a single money object, not a page band.
 
 ---
 

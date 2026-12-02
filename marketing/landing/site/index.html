@@ -1,0 +1,390 @@
+<meta charset="utf-8">
+<title>Embr</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Embr is a booking app for independent brands and unsigned models, make-up artists, photographers and other professionals. Invite-only, starting in Manchester.">
+<link rel="icon" href="img/embr-logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..700;1,6..96,400..700&display=swap" rel="stylesheet">
+<style>
+/* Layout: Atelier (DESIGN_RULES.md section 6). A white editorial hero with the campaign line in a fashion Didone,
+   three real app screens on a stone stage, white brand pages, a stone band for professionals, and the campaign
+   line again, very large, in an ink footer. Tokens match src/style.css. Single light look by choice. */
+:root{
+  --paper:#ffffff; --stone:#f3f2ef; --stone2:#e9e7e2; --ink:#111110; --graphite:#5c5b57; --mist:#8e8c86; --line:#e4e2dc; --line2:#d3d0c8;
+  --embr:#ff3b00; --embr-text:#c42d00; --embr-tint:#fff3ee; --onink:#ffffff; --onink2:#a9a7a1; --inkline:#2c2b29;
+  --display:"Bodoni Moda","Didot","Bodoni 72",Georgia,serif;
+  --font:Archivo,"Helvetica Neue",Arial,system-ui,sans-serif;
+  --r:12px; --pill:999px; --ease:cubic-bezier(.2,.8,.2,1);
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font);font-size:17px;line-height:1.55;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:60;background:var(--paper)}
+img{display:block;max-width:100%}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--embr);outline-offset:3px}
+h1,h2,h3{margin:0;text-wrap:balance}
+p{margin:0}
+.wrap{max-width:1200px;margin:0 auto;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
+.eyebrow{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.14em;color:var(--graphite)}
+.display{font-family:var(--display);font-weight:500;letter-spacing:-.02em;line-height:.98;font-optical-sizing:auto}
+.display em{font-style:italic;color:var(--embr-text)}
+
+/* buttons: black pills, sentence case */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 24px;border-radius:var(--pill);border:1px solid var(--ink);background:transparent;color:var(--ink);font:600 15px/1 var(--font);text-decoration:none;cursor:pointer;white-space:nowrap;transition:background-color .18s var(--ease),color .18s var(--ease),transform .18s var(--ease)}
+.btn:hover{background:var(--stone)}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:var(--ink);border-color:var(--ink);color:#fff}
+.btn.primary:hover{background:#2a2a28}
+.btn.ghost{background:transparent;border-color:var(--ink);color:var(--ink)}
+
+/* header */
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:50;background:rgba(255,255,255,.88);-webkit-backdrop-filter:saturate(1.4) blur(16px);backdrop-filter:saturate(1.4) blur(16px);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;gap:32px;height:64px}
+.bar .logo img{height:22px;width:auto}
+.bar nav{display:flex;gap:28px;margin-left:auto}
+.bar nav a{font-size:14px;font-weight:500;text-decoration:none;color:var(--graphite);padding:14px 0}
+.bar nav a:hover{color:var(--ink)}
+.bar .btn{min-height:40px;padding:0 18px;font-size:14px}
+@media (max-width:860px){.bar nav{display:none}.bar .btn{margin-left:auto}}
+
+/* hero */
+.hero{padding-top:64px;overflow:hidden}
+.hero .status{display:inline-flex;align-items:center;gap:10px;background:var(--stone);padding:9px 16px;border-radius:var(--pill);font-size:13px;font-weight:500;color:var(--graphite)}
+.hero .status i{width:7px;height:7px;border-radius:50%;background:var(--embr)}
+.hero h1{font-size:clamp(56px,11vw,156px);margin-top:28px}
+.hero h1 span{display:block}
+.hero .lede{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:40px;align-items:end;margin-top:36px}
+.hero .lede p{font-size:clamp(19px,2vw,22px);line-height:1.45;max-width:36ch;color:var(--graphite)}
+.hero .lede p b{font-weight:600;color:var(--ink)}
+.hero .ctas{display:flex;gap:12px;flex-wrap:wrap}
+@media (max-width:860px){.hero .lede{grid-template-columns:1fr;gap:28px}}
+
+/* phone mockups: a real screenshot inside a CSS frame */
+.phone{position:relative;width:100%;max-width:300px;aspect-ratio:390/844;background:#0b0b0b;border-radius:15% / 7%;padding:3.2%;box-shadow:0 40px 80px -36px rgba(17,17,16,.5),0 2px 6px rgba(17,17,16,.1)}
+.phone img{width:100%;height:100%;object-fit:cover;object-position:top;border-radius:12.5% / 5.8%;background:#fff}
+.phone::after{content:"";position:absolute;top:4.4%;left:50%;width:30%;height:3.6%;transform:translateX(-50%);background:#000;border-radius:999px}
+.stage{position:relative;display:flex;justify-content:center;align-items:flex-end;gap:0;margin-top:64px;padding-top:56px;height:clamp(460px,56vw,700px);background:var(--stone);border-radius:24px 24px 0 0;overflow:hidden}
+.stage .phone{flex:none;width:clamp(210px,24vw,300px)}
+.stage .p-side{transform:translateY(80px) rotate(-5deg);margin-right:-30px;z-index:1}
+.stage .p-side.r{transform:translateY(80px) rotate(5deg);margin-right:0;margin-left:-30px}
+.stage .p-mid{z-index:2;transform:translateY(40px)}
+.stage figcaption{position:absolute;left:24px;top:22px;font-size:12px;color:var(--graphite);max-width:30ch;line-height:1.4}
+@media (max-width:700px){.stage .p-side{display:none}.stage{height:auto;margin-top:48px;padding-top:64px}.stage .p-mid{transform:translateY(40px);width:min(72vw,280px)}}
+
+/* roles strip */
+.roles{border-bottom:1px solid var(--line);background:var(--paper);overflow:hidden}
+.roles .wrap{display:flex;align-items:center;gap:28px;padding-block:22px}
+.roles .tag{flex:none;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.14em;color:var(--embr-text)}
+.roles .track{display:flex;gap:28px;white-space:nowrap;font-family:var(--display);font-style:italic;font-weight:500;font-size:clamp(22px,2.6vw,30px);line-height:1.1;overflow:hidden;mask-image:linear-gradient(90deg,#000 85%,transparent)}
+.roles .track span{display:inline-flex;align-items:center;gap:28px}
+.roles .track span::after{content:"";width:5px;height:5px;background:var(--line2);border-radius:50%}
+.roles .track>div{display:flex;gap:28px;animation:roll 48s linear infinite}
+@keyframes roll{to{transform:translateX(-50%)}}
+@media (max-width:700px){.roles .wrap{flex-direction:column;align-items:flex-start;gap:12px}}
+
+section{padding-block:clamp(72px,9vw,128px)}
+.sec-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:end;margin-bottom:56px}
+.sec-head h2{font-size:clamp(40px,5.4vw,72px)}
+.sec-head p{color:var(--graphite);max-width:46ch;font-size:18px}
+@media (max-width:860px){.sec-head{grid-template-columns:1fr;gap:18px;margin-bottom:40px}}
+
+/* how it works: three steps, each a cropped screen */
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;list-style:none;margin:0;padding:0}
+.step{background:var(--stone);border-radius:var(--r);overflow:hidden;display:flex;flex-direction:column}
+.step .shot{height:340px;overflow:hidden;display:flex;justify-content:center;padding-top:36px}
+.step .shot .phone{max-width:250px}
+.step .txt{padding:24px 24px 28px;background:var(--stone);flex:1}
+.step .n{font-family:var(--display);font-style:italic;font-weight:500;font-size:22px;color:var(--embr-text);display:block;margin-bottom:6px}
+.step h3{font-family:var(--display);font-size:26px;font-weight:500;line-height:1.15}
+.step p{margin-top:8px;color:var(--graphite);font-size:16px}
+@media (max-width:860px){.steps{grid-template-columns:1fr}.step .shot{height:300px}}
+
+/* audience split rows */
+.split{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:64px;align-items:center}
+.split h2{font-size:clamp(40px,5vw,66px)}
+.split .sub{font-size:20px;margin-top:20px;max-width:40ch}
+.split .body{color:var(--graphite);margin-top:14px;max-width:52ch}
+.feat{list-style:none;padding:0;margin:32px 0 0;display:grid;gap:0;border-top:1px solid var(--line)}
+.feat li{display:block;padding:18px 0;border-bottom:1px solid var(--line)}
+.feat b{display:block;font-weight:600}
+.feat span{color:var(--graphite);font-size:16px}
+.split .ctas{margin-top:32px;display:flex;gap:12px;flex-wrap:wrap}
+.duo{position:relative;display:flex;justify-content:center;align-items:flex-start;gap:24px}
+.duo .phone{width:min(46%,280px)}
+.duo .phone:nth-child(2){margin-top:72px}
+@media (max-width:860px){.split{grid-template-columns:1fr;gap:48px}.split.rev .duo{order:2}}
+
+/* professionals band: stone, not black */
+.pro{background:var(--stone)}
+.pro .eyebrow{color:var(--embr-text)}
+.pro .feat,.pro .feat li{border-color:var(--line2)}
+.pro .trio{display:flex;justify-content:center;gap:18px;align-items:flex-start}
+.pro .trio .phone{width:min(32%,240px)}
+.pro .trio .phone:nth-child(2){margin-top:56px}
+.pro .trio .phone:nth-child(3){margin-top:112px}
+.pro .note{margin-top:28px;font-size:15px;color:var(--graphite);max-width:52ch;background:var(--paper);border-radius:var(--r);padding:14px 16px}
+
+/* FAQ */
+.faq{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:64px}
+.faq h2{font-size:clamp(40px,5vw,64px)}
+.faq-list{border-top:1px solid var(--ink)}
+.faq details{border-bottom:1px solid var(--line)}
+.faq summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;gap:20px;align-items:center;min-height:64px;padding:16px 0;font-weight:500;font-size:19px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"";flex:none;width:14px;height:14px;background:linear-gradient(var(--ink),var(--ink)) center/14px 1.5px no-repeat,linear-gradient(var(--ink),var(--ink)) center/1.5px 14px no-repeat;transition:transform .24s var(--ease)}
+.faq details[open] summary::after{transform:rotate(45deg)}
+.faq details p{padding:0 40px 22px 0;color:var(--graphite);max-width:62ch}
+@media (max-width:860px){.faq{grid-template-columns:1fr;gap:28px}}
+
+/* invite form */
+.invite{background:var(--stone)}
+.invite .split{align-items:start}
+.invite .lead{color:var(--graphite);margin-top:16px;max-width:44ch}
+.invite .facts{margin-top:28px;display:grid;gap:10px;font-size:15px}
+.invite .facts div{display:flex;gap:10px;align-items:center}
+.invite .facts div::before{content:"";width:5px;height:5px;background:var(--ink);border-radius:50%}
+form.card{background:var(--paper);border-radius:20px;padding:28px;display:grid;gap:18px;box-shadow:0 20px 50px -30px rgba(17,17,16,.25)}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--stone);border-radius:var(--pill);padding:4px}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:var(--pill);font:600 14px/1 var(--font);cursor:pointer;color:var(--graphite)}
+.seg input:checked+label{background:var(--paper);color:var(--ink);box-shadow:0 1px 3px rgba(17,17,16,.14)}
+.seg input:focus-visible+label{outline:2px solid var(--embr);outline-offset:-2px}
+.field{display:grid;gap:6px}
+.field>label,.field>.lbl{font-size:14px;font-weight:500}
+.field .help{font-size:13px;color:var(--mist)}
+.in{width:100%;min-height:48px;border:1px solid transparent;border-radius:var(--r);padding:0 14px;font:16px var(--font);background:var(--stone);color:var(--ink)}
+.in:hover{border-color:var(--line2)}
+.in:focus{border-color:var(--ink);background:var(--paper);outline:none}
+select.in{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--ink) 50%),linear-gradient(135deg,var(--ink) 50%,transparent 50%);background-position:calc(100% - 20px) 21px,calc(100% - 15px) 21px;background-size:5px 5px;background-repeat:no-repeat}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:520px){.two{grid-template-columns:1fr}form.card{padding:20px}}
+.check{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;align-items:start;font-size:15px;cursor:pointer;min-height:44px}
+.check input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--ink)}
+.err{color:#c0281b;font-size:13px;font-weight:600}
+.err:empty{display:none}
+.in[aria-invalid=true]{border-color:#c0281b}
+.done{background:var(--paper);border-radius:20px;padding:28px}
+.done h3{font-family:var(--display);font-size:30px;font-weight:500}
+.done p{margin-top:10px;color:var(--graphite)}
+.preview-note{font-size:13px;color:var(--mist)}
+
+/* footer: the campaign line, very large, in the Didone */
+footer{background:var(--ink);color:var(--onink);padding-top:72px;overflow:hidden}
+footer .cols{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(2,minmax(0,1fr));gap:40px;padding-bottom:56px;border-bottom:1px solid var(--inkline)}
+footer .cols img{height:26px;width:auto}
+footer .cols p,footer li{font-size:15px;color:var(--onink2)}
+footer ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+footer h4{margin:0 0 12px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.14em;color:var(--onink)}
+footer .giant{font-family:var(--display);font-weight:500;line-height:.9;letter-spacing:-.03em;font-size:clamp(64px,14vw,200px);padding-block:40px 16px;color:var(--onink)}
+footer .giant span{display:block}footer .giant em{font-style:italic;color:var(--embr)}
+footer .legal{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;padding-block:20px 28px;font-size:13px;color:var(--onink2);border-top:1px solid var(--inkline)}
+@media (max-width:860px){footer .cols{grid-template-columns:1fr 1fr}footer .cols>div:first-child{grid-column:1/-1}}
+</style>
+
+<header class="top">
+  <div class="wrap bar">
+    <a class="logo" href="#top" aria-label="Embr home"><img src="img/embr-logo.png" alt="embr" width="66" height="26"></a>
+    <nav aria-label="Sections">
+      <a href="#how">How it works</a>
+      <a href="#brands">For brands</a>
+      <a href="#professionals">For professionals</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <a class="btn primary" href="#invite">Request an invite</a>
+  </div>
+</header>
+
+<main id="top">
+  <div class="hero">
+    <div class="wrap">
+      <span class="status"><i></i>Invite-only · Preparing to launch a pilot in Manchester</span>
+      <h1 class="display"><span>Unsigned,</span><span><em>not unseen.</em></span></h1>
+      <div class="lede">
+        <p><b>Distinctive faces. Independent talent. Booked directly.</b> A booking board for independent brands and unsigned models and other professionals.</p>
+        <div class="ctas">
+          <a class="btn primary" href="#invite" data-who="brand">Request an invite</a>
+          <a class="btn ghost" href="#invite" data-who="talent">I'm a professional</a>
+        </div>
+      </div>
+      <figure class="stage" style="margin-inline:0;margin-bottom:0">
+        <div class="phone p-side"><img src="img/bookme.webp" alt="A professional's own Embr booking page with a Book button"></div>
+        <div class="phone p-mid"><img src="img/board.webp" alt="The Embr board, where brands find talent by role, date and city"></div>
+        <div class="phone p-side r"><img src="img/detail.webp" alt="A professional's profile in Embr, with their packages and an Add to group button"></div>
+        <figcaption>Real screens from the Embr app. Profiles shown are test accounts.</figcaption>
+      </figure>
+    </div>
+  </div>
+
+  <div class="roles" aria-label="Who is on Embr">
+    <div class="wrap">
+      <span class="tag">Founded by a model</span>
+      <div class="track" aria-hidden="true"><div>
+        <span>Models</span><span>UGC creators</span><span>Actors</span><span>Content creators</span><span>Photographers</span><span>Videographers</span><span>Make-up artists</span><span>Hair stylists</span><span>Nail technicians</span><span>Stylists</span>
+        <span>Models</span><span>UGC creators</span><span>Actors</span><span>Content creators</span><span>Photographers</span><span>Videographers</span><span>Make-up artists</span><span>Hair stylists</span><span>Nail technicians</span><span>Stylists</span>
+      </div></div>
+      <p style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Models, UGC creators, actors, content creators, photographers, videographers, make-up artists, hair stylists, nail technicians and stylists.</p>
+    </div>
+  </div>
+
+  <section id="how">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2 class="display">Three steps.</h2>
+        <p>Brands search the board and Embr ranks talent against the brief. Talent never apply. You choose who gets an offer, and nothing moves on without you.</p>
+      </div>
+      <ol class="steps">
+        <li class="step">
+          <div class="shot"><div class="phone"><img src="img/brief-top.webp" alt="A brief in Embr showing the date, place and roles"></div></div>
+          <div class="txt"><span class="n">1</span><h3>Post a brief</h3><p>Add every role for your shoot: how many people, which days, a day-rate range, usage, travel and casting.</p></div>
+        </li>
+        <li class="step">
+          <div class="shot"><div class="phone"><img src="img/brief-fit.webp" alt="Embr's best-fit list for a brief, with the reasons each person fits"></div></div>
+          <div class="txt"><span class="n">2</span><h3>See who fits</h3><p>Embr ranks the talent for each role against your brief. Pick up to three options per spot, in your order.</p></div>
+        </li>
+        <li class="step">
+          <div class="shot"><div class="phone"><img src="img/t-sign.webp" alt="The written booking agreement in Embr, ready to sign"></div></div>
+          <div class="txt"><span class="n">3</span><h3>Make the offer</h3><p>You choose who gets an offer. The written agreement and the usage are agreed in one place.</p></div>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="brands" style="padding-top:0">
+    <div class="wrap split rev">
+      <div class="duo">
+        <div class="phone"><img src="img/briefs-list.webp" alt="A brand's briefs in Embr, with a note that talent can't apply"></div>
+        <div class="phone"><img src="img/board.webp" alt="The Embr board with two professionals and their day rates"></div>
+      </div>
+      <div>
+        <span class="eyebrow" style="color:var(--embr-text)">For brands</span>
+        <h2 class="display" style="margin-top:14px">Distinctive faces. Independent talent. Booked directly.</h2>
+        <p class="body">Post one brief with every role for your shoot. Embr ranks the talent who fit each role, and the agreement and the usage sit in one place.</p>
+        <ul class="feat">
+          <li><div><b>Embr ranks. You choose.</b><span>Up to three options per spot, ranked by you.</span></div></li>
+          <li><div><b>Book the whole shoot in one go.</b><span>Model, make-up, hair and photographer on one group booking, with one shoot day screen for everyone.</span></div></li>
+          <li><div><b>One fee, shown before you book.</b><span>You see it before anything is booked.</span></div></li>
+        </ul>
+        <div class="ctas"><a class="btn primary" href="#invite" data-who="brand">Request an invite</a></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="professionals" class="pro">
+    <div class="wrap split">
+      <div>
+        <span class="eyebrow">For professionals</span>
+        <h2 class="display" style="margin-top:14px">Let work find you.</h2>
+        <p class="sub">Your name. Your bookings. All in one place.</p>
+        <p class="body">Embr is built for unsigned professionals: models, UGC creators, actors, content creators, photographers, videographers, make-up artists, hair stylists, nail technicians and stylists. You decide how you appear, and everything about a booking lives in one app.</p>
+        <ul class="feat">
+          <li><div><b>One profile, every role.</b><span>Pick every role you do. Each gets its own portfolio section.</span></div></li>
+          <li><div><b>Your bookings, in one place.</b><span>Offers, terms, call times, usage, travel and messages for every booking.</span></div></li>
+          <li><div><b>Your own booking page.</b><span>Share one link from Instagram, and an enquiry becomes a proper booking with agreed terms.</span></div></li>
+          <li><div><b>Safety tools you can see.</b><span>18+ only. A written agreement on every booking. Messages stay on the booking.</span></div></li>
+        </ul>
+        <p class="note">Brands search the board and send offers. Keep your profile full and your dates up to date.</p>
+        <div class="ctas" style="margin-top:28px"><a class="btn primary" href="#invite" data-who="talent">I'm a professional</a></div>
+      </div>
+      <div class="trio">
+        <div class="phone"><img src="img/t-profile.webp" alt="A professional's Embr profile with every role they do"></div>
+        <div class="phone"><img src="img/t-bookings.webp" alt="A professional's bookings in Embr, with a new offer at the top"></div>
+        <div class="phone"><img src="img/t-review.webp" alt="Review and sign: the day, the pay and what the brand can do with the photos, in plain English"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq">
+    <div class="wrap faq">
+      <h2 class="display">Questions.</h2>
+      <div class="faq-list">
+        <details open><summary>Is Embr an agency?</summary><p>No. Embr is a booking app. Brands choose who to book, and Embr doesn't represent anyone.</p></details>
+        <details><summary>How do I get invited?</summary><p>Embr is invite-only and starting in Manchester. Request an invite below, and we'll email you when yours is ready.</p></details>
+        <details><summary>How does a brand book someone?</summary><p>Post a brief, and Embr ranks the talent who fit each role. You choose who gets an offer. Each booking has a written agreement.</p></details>
+        <details><summary>What does it cost a brand?</summary><p>Brands pay one Embr fee on top of the talent's fee, and you see it before you book.</p></details>
+        <details><summary>Can models and other professionals apply for bookings?</summary><p>No. Brands search the board and send offers. Professionals keep their profile and calendar up to date, and answer when a brand asks about a date.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section id="invite" class="invite">
+    <div class="wrap split">
+      <div>
+        <span class="eyebrow" style="color:var(--embr-text)">Invite-only</span>
+        <h2 class="display" style="margin-top:14px">Request an invite</h2>
+        <p class="lead">Embr is invite-only and starting in Manchester. Tell us who you are and we'll email you when an invite is ready.</p>
+        <div class="facts"><div>Brand-led, starting in Manchester</div><div>18+ only</div><div>A booking app, not an agency</div></div>
+      </div>
+      <div id="form-slot">
+        <form class="card" id="f-invite" novalidate>
+          <div class="seg" role="radiogroup" aria-label="I'm a...">
+            <input type="radio" name="who" id="who-brand" value="brand" checked><label for="who-brand">Brand</label>
+            <input type="radio" name="who" id="who-talent" value="talent"><label for="who-talent">Talent</label>
+          </div>
+          <div class="two">
+            <div class="field"><label for="f-name">Your name</label><input class="in" id="f-name" name="name" autocomplete="name"><span class="err" id="e-name"></span></div>
+            <div class="field"><label for="f-email">Email address</label><input class="in" id="f-email" name="email" type="email" autocomplete="email"><span class="help">We'll only use this about your invite.</span><span class="err" id="e-email"></span></div>
+          </div>
+          <div class="two">
+            <div class="field"><label for="f-city">Where are you based?</label><input class="in" id="f-city" name="city" autocomplete="address-level2"><span class="help">We're starting in Manchester.</span><span class="err" id="e-city"></span></div>
+            <div class="field" data-for="brand"><label for="f-brand">Brand name</label><input class="in" id="f-brand" name="brand" autocomplete="organization"><span class="err" id="e-brand"></span></div>
+            <div class="field" data-for="talent" hidden><label for="f-role">What do you do?</label>
+              <select class="in" id="f-role" name="role"><option value="">Choose</option><option>Model</option><option>UGC creator</option><option>Actor</option><option>Content creator</option><option>Photographer</option><option>Videographer</option><option>Make-up artist</option><option>Hair stylist</option><option>Nail technician</option><option>Stylist</option><option>Other</option></select>
+              <span class="err" id="e-role"></span></div>
+          </div>
+          <div class="field"><label for="f-link">Instagram or website</label><input class="in" id="f-link" name="link" placeholder="Optional"></div>
+          <div data-for="talent" hidden><label class="check"><input type="checkbox" id="f-age" name="age"><span>I'm 18 or over</span></label><span class="err" id="e-age"></span></div>
+          <label class="check"><input type="checkbox" id="f-consent" name="consent"><span>Email me about my invite and Embr updates. I can unsubscribe at any time.</span></label>
+          <button class="btn primary" type="submit">Request an invite</button>
+          <p class="preview-note">Preview: this form doesn't send anything yet.</p>
+        </form>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="on-ink">
+  <div class="wrap">
+    <div class="cols">
+      <div><img src="img/embr-logo.png" alt="embr" width="76" height="30"><p style="margin-top:16px;max-width:36ch">Embr is a booking app, not an agency. An invite-only pilot, starting in Manchester. 18+ only.</p></div>
+      <div><h4>Embr</h4><ul><li><a href="#how">How it works</a></li><li><a href="#brands">For brands</a></li><li><a href="#professionals">For professionals</a></li><li><a href="#faq">FAQ</a></li></ul></div>
+      <div><h4>Legal</h4><ul><li>Terms (coming soon)</li><li>Privacy (coming soon)</li><li>Contact (coming soon)</li></ul></div>
+    </div>
+    <div class="giant" aria-hidden="true"><span>Unsigned,</span><span><em>not unseen.</em></span></div>
+    <div class="legal"><span>Founded by a model.</span><span>App screens show test profiles.</span></div>
+  </div>
+</footer>
+
+<script>
+(() => {
+  const f = document.getElementById('f-invite');
+  const who = () => f.querySelector('[name=who]:checked').value;
+  const sync = () => f.querySelectorAll('[data-for]').forEach((el) => { el.hidden = el.dataset.for !== who(); });
+  f.addEventListener('change', (e) => { if (e.target.name === 'who') sync(); });
+  document.querySelectorAll('[data-who]').forEach((a) => a.addEventListener('click', () => {
+    const r = document.getElementById('who-' + a.dataset.who); if (r) { r.checked = true; sync(); }
+  }));
+  const set = (id, msg) => { const e = document.getElementById('e-' + id); const i = document.getElementById('f-' + id); e.textContent = msg || ''; if (i) i.setAttribute('aria-invalid', msg ? 'true' : 'false'); return !msg; };
+  f.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const v = (n) => (f.elements[n].value || '').trim();
+    let ok = set('name', v('name') ? '' : 'Please add your name.');
+    const em = v('email');
+    ok = set('email', !em ? 'Please add your email address.' : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em) ? '' : "That email doesn't look right. Please check it and try again.") && ok;
+    ok = set('city', v('city') ? '' : "Please tell us where you're based.") && ok;
+    if (who() === 'brand') ok = set('brand', v('brand') ? '' : 'Please add your brand name.') && ok;
+    else {
+      ok = set('role', v('role') ? '' : 'Please choose what you do.') && ok;
+      ok = set('age', f.elements.age.checked ? '' : 'Embr is for people aged 18 or over.') && ok;
+    }
+    if (!ok) { f.querySelector('[aria-invalid=true]')?.focus(); return; }
+    const first = v('name').split(/\s+/)[0];
+    const slot = document.getElementById('form-slot');
+    slot.innerHTML = '<div class="done" role="status"><h3>You’re on the list.</h3><p></p><p class="preview-note" style="margin-top:16px">Preview: nothing was sent. Requests open when Embr goes live.</p></div>';
+    slot.querySelector('p').textContent = `Thanks, ${first}. We'll email ${em} when your invite is ready. Embr is invite-only and starting in Manchester, so it may take a while. You don't need to do anything else.`;
+  });
+})();
+</script>
