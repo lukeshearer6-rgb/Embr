@@ -97,7 +97,8 @@ function wireCode() {
     else if (e.key === 'ArrowLeft' && i > 0) { e.preventDefault(); bx[i - 1].focus(); }
     else if (e.key === 'ArrowRight' && i < bx.length - 1) { e.preventDefault(); bx[i + 1].focus(); }
   });
-  fs.addEventListener('focusin', (e) => { if (e.target.select) setTimeout(() => e.target.select(), 0); });
+  // select the digit only if the box still has focus: fast typing can move on before the timer runs
+  fs.addEventListener('focusin', (e) => { const el = e.target; if (el.select) setTimeout(() => { if (document.activeElement === el) el.select(); }, 0); });
 }
 
 let pendingEmail = '';
