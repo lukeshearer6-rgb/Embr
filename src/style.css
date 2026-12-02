@@ -1527,3 +1527,34 @@ header.top .viewas{color:var(--graphite)} header.top .viewas button[aria-pressed
 /* group booking: the running total stays pinned */
 .rf-top{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
 .rf-n{font-size:14px;font-weight:600}
+
+/* ---------------------------------------------------------------- Mobbin flow round 3 (docs/research/r11-mobbin-flow-audit.md)
+   availability checks (D19) and the "Offer sent" sheet */
+.chk{margin:8px 0 0}
+.chk-btn{min-height:48px}
+.ck-h{font-size:15px;font-weight:600}
+.ck-list{border-top:1px solid var(--line)}
+.ck-row{display:flex;align-items:center;gap:12px;min-height:64px;padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.ck-row .thumb{width:44px;height:44px;border-radius:50%;background:var(--stone) center/cover;display:grid;place-items:center;flex:none}
+.ck-row b{display:block;font-weight:600}
+.ck-row .xs{display:block}
+.ck-row input{width:24px;height:24px;accent-color:var(--ink);flex:none;margin:12px}
+.cd-bar .st{font-size:12px}
+/* talent: the anonymised availability card */
+.avail{display:grid;gap:12px;margin-top:24px}
+.avail-card{border:1px solid var(--line);border-radius:var(--r);padding:18px 16px}
+.av-k{font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;color:var(--embr-text);margin:0}
+.av-q{font-family:var(--display);font-weight:500;font-size:24px;line-height:1.15;margin:6px 0 0}
+.av-kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:16px 0 0;border-top:1px solid var(--line)}
+.av-kv>div{padding:10px 8px 10px 0}
+.av-kv>div+div{padding-left:10px;border-left:1px solid var(--line)}
+.av-kv dt{font-size:10px;letter-spacing:.12em;text-transform:uppercase;font-weight:600;color:var(--mist)}
+.av-kv dd{margin:4px 0 0;font-size:14px;font-weight:600}
+.av-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+.av-acts .btn{width:100%}
+/* "Offer sent": what happens next, in three short steps */
+.sent-steps{list-style:none;margin:0;padding:0;counter-reset:s}
+.sent-steps li{position:relative;padding:0 0 16px 40px;counter-increment:s}
+.sent-steps li:before{content:counter(s);position:absolute;left:0;top:0;width:26px;height:26px;border-radius:50%;background:var(--stone);display:grid;place-items:center;font-size:13px;font-weight:600}
+.sent-steps b{display:block;font-weight:600}
+.sent-steps span{display:block;font-size:13px;color:var(--graphite)}

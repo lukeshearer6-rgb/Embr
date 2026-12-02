@@ -546,6 +546,58 @@ async function main() {
   assert.ok((await call(rivet, 'brief_detail', ga)).roles[0].ranked.some((t) => t.name === 'Amara Okafor'));
   ok('optional gender: a brief casting men leaves out women, keeps people who didn\'t say (after matches), and "any" shows everyone');
 
+  // --- brand-asked availability checks (D19, Decision (Luke, 2026-11-30), r9 option A)
+  {
+    const gaRanked = (await call(rivet, 'brief_detail', ga)).roles[0].ranked.map((t) => t.id);
+    assert.ok(gaRanked.includes(amara.id) && gaRanked.includes(jay.id));
+    await fails(call(amara, 'check_availability', ga, [jay.id], null), /not allowed/i);
+    ok('talent can\'t ask anyone about availability');
+    await fails(call(walkin, 'check_availability', ga, [amara.id], null), /Brief not found/);
+    ok('a brand can only ask about its own brief');
+    await fails(call(rivet, 'check_availability', briefId, [jay.id], null), /only ask people in this brief's matches/);
+    await fails(call(rivet, 'check_availability', ga, [amara.id, jay.id, kid.id, walkin.id], null), /up to three/);
+    ok('a brand can only ask people in that brief\'s matches, up to three at once');
+    const asked = await call(rivet, 'check_availability', ga, [amara.id], null);
+    assert.equal(asked.asked, 1); assert.deepEqual(asked.names, ['Amara']);
+    assert.ok(asked.next.some((t) => t.id === jay.id) && !asked.next.some((t) => t.id === amara.id));
+    assert.ok(asked.next.length <= 2);
+    assert.equal((await call(rivet, 'check_availability', ga, [amara.id], null)).asked, 0);
+    ok('asking returns the next ranked matches to ask, and the same person is never asked twice');
+    const note = (await notesOf(amara))[0];
+    assert.match(note, /^A brand wants to know if you're free on \w{3} \d{1,2} \w{3}\. Answer on Today\.$/);
+    assert.doesNotMatch(note, /Rivet|Any/);
+    const mc = await call(amara, 'my_checks');
+    assert.equal(mc.length, 1);
+    assert.deepEqual(Object.keys(mc[0]).sort(), ['answered_at', 'asked_at', 'city', 'days', 'id', 'role', 'shoot_date', 'status']);
+    assert.doesNotMatch(JSON.stringify(mc), /Rivet|"Any"|rate|fee|brand|title|description/i);
+    assert.equal(mc[0].role, 'Model'); assert.equal(mc[0].status, 'asked');
+    ok('talent see an anonymised check: role, date, days and city, never the brand, the brief or a fee');
+    await fails(as(amara, (q) => q('select * from availability_checks')), /permission denied/);
+    await fails(as(amara, (q) => q('select * from briefs')), /permission denied/);
+    await fails(call(amara, 'brief_detail', ga), /not allowed/i);
+    await fails(call(amara, 'brief_checks', ga), /not allowed/i);
+    assert.deepEqual(await call(walkin, 'brief_checks', ga), []);
+    ok('talent still can\'t read briefs or the checks table, and other brands see nothing');
+    await fails(call(jay, 'answer_check', mc[0].id, true), /Not found/);
+    await fails(call(rivet, 'answer_check', mc[0].id, true), /not allowed/i);
+    ok('only the person asked can answer, and brands can\'t answer for them');
+    const after = await call(amara, 'answer_check', mc[0].id, true);
+    assert.equal(after[0].status, 'free');
+    const amaraRank = (await call(rivet, 'brief_detail', ga)).roles[0].ranked.find((t) => t.id === amara.id);
+    assert.equal(amaraRank.check, 'free');
+    assert.match((await notesOf(rivet))[0], /^Amara is free on .* for “Any”\. Send an offer when you're ready\.$/);
+    await call(rivet, 'check_availability', ga, [jay.id], null);
+    const jc = await call(jay, 'my_checks');
+    await call(jay, 'answer_check', jc[0].id, false);
+    assert.equal((await call(rivet, 'brief_detail', ga)).roles[0].ranked.find((t) => t.id === jay.id).check, 'not_free');
+    assert.deepEqual((await call(rivet, 'brief_checks', ga)).map((c) => c.status).sort(), ['free', 'not_free']);
+    ok('answers show on the brand\'s ranked list as free or not free, and the brand is told');
+    await call(rivet, 'close_brief', ga);
+    assert.equal((await call(amara, 'my_checks')).length, 0);
+    await fails(call(amara, 'answer_check', mc[0].id, false), /no longer needs an answer/);
+    ok('closing the brief clears the check from the talent\'s screen');
+  }
+
   // options
   const ob1 = await call(rivet, 'create_brief', { title: 'Options test', city: 'Manchester', shoot_date: today(45), days: 1,
     roles: [{ category: 'Model', spots: 1, days: 1, rate_min: 100, rate_max: 900, travel: 'covered' }] });

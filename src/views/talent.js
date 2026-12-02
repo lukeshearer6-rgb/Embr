@@ -12,6 +12,7 @@ import { thumb, calendar, groupBookings, bookingItem, linkCards } from './common
 import { rateCard, refreshDates } from './rates.js';
 import { bookingsView, inboxView } from './brand.js';
 import { tip, infoBtn, tipsRow } from '../tips.js';
+import { checkCards } from './checks.js';
 
 const V = VIEWS.talent;
 const T = () => S.me.talent;
@@ -131,7 +132,7 @@ A['confirm-dates'] = async (el) => { busy(el, true, 'Saving…'); await rpc('con
 V.today = async () => {
   await refreshMe();
   const t = T();
-  const [list, pulse, ep] = await Promise.all([rpc('my_bookings'), rpc('talent_pulse').catch(() => null), rpc('embr_pulse').catch(() => null)]);
+  const [list, pulse, ep, checks] = await Promise.all([rpc('my_bookings'), rpc('talent_pulse').catch(() => null), rpc('embr_pulse').catch(() => null), rpc('my_checks').catch(() => [])]);
   const month = today().slice(0, 7);
   const paidM = list.filter((b) => b.status === 'completed' && (b.updated_at || '').slice(0, 7) === month).reduce((s, b) => s + b.talent_fee_p, 0);
   const onWay = list.filter((b) => ['confirmed', 'wrapped'].includes(b.status)).reduce((s, b) => s + b.talent_fee_p, 0);
@@ -144,6 +145,7 @@ V.today = async () => {
   const setupFirst = readiness(t).some((g) => !g[1]) || (life === 0 && strength(t, pulse).steps.length > 0);
   const todoHTML = todo.length ? `<section class="todo" aria-label="Needs you">${todo.map(([b, txt, btn, p]) => `<div class="item">${thumb(b.brand, true)}<div class="grow"><div class="ttl">${esc(b.title)}</div><div class="meta"><span>${esc(txt)}</span></div></div><button class="btn ${p ? 'primary' : ''} sm" data-a="booking" data-id="${b.id}">${btn}</button></div>`).join('')}</section>` : '';
   return `<p class="g">${new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</p><h1 class="display t-72 mt8">Hi ${esc(first(t.name) || 'there')}</h1>
+  ${checkCards(checks)}
   ${todoHTML || setupFirst ? `<div class="needs mt32">${todoHTML}${setupFirst ? strengthPanel(t, pulse) : ''}</div>` : ''}
   <section class="moneyblk mt32"><button class="earn" data-tab="wallet"><span class="l">Paid to you this month</span><span class="big">${gbp(paidM)}</span><span class="earn-sub"><span><b>${gbp(onWay)}</b> on the way, deposits paid</span><span><b>${gbp(life)}</b> earned on Embr, 0% commission</span></span><span class="go">Wallet →</span></button>
   ${statsRow(pulse, t)}</section>

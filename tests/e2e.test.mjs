@@ -732,6 +732,16 @@ try {
   ok('offer form shows the live quote: £300 to talent + 10% = £330');
   await rivet.check('#f-offer [name=agree]');
   await rivet.click('button[form=f-offer]');
+  // Mobbin round 3, item 2: "Offer sent" sheet over the booking, then "See the booking"
+  await rivet.waitForSelector('.dialog.sentsheet');
+  assert.equal(await rivet.textContent('.dialog.sentsheet h2'), 'Offer sent to Amara');
+  assert.match(await rivet.textContent('.dialog.sentsheet .sent-steps'), /Amara reviews the offer.*sign the booking agreement.*You pay only when they accept.*50% deposit.*Nothing is charged before.*We email you/s);
+  assert.deepEqual(await rivet.locator('.dialog.sentsheet .ft .btn').allTextContents(), ['See the booking', 'Done']);
+  for (const b of await rivet.locator('.dialog.sentsheet .ft .btn').all()) assert.ok((await b.boundingBox()).height >= 48);
+  await shot(rivet, '06b-offer-sent-phone');
+  await rivet.click('.dialog.sentsheet [data-a=sent-see]');
+  assert.equal(await rivet.locator('.dialog.sentsheet').count(), 0);
+  ok('after sending, an "Offer sent to Amara" sheet says what happens next, with "See the booking" and "Done"');
   await rivet.waitForSelector('.sheet .st:has-text("Offer sent")');
   await rivet.waitForSelector('.sheet >> text=Booked as Model');
   await rivet.waitForSelector('.sheet >> text=Their phone number shows here once the deposit confirms the booking.');
@@ -1043,7 +1053,12 @@ try {
     await phone.fill('#f-roster [name=notes]', 'Warm tones, chunky knitwear. Bring neutral underwear.');
     await phone.check('#f-roster [name=agree]');
     await phone.click('.sheet .ft .btn.primary');
-    await toastHas(phone, /2 offers sent for Autumn campaign/);
+    await phone.waitForSelector('.dialog.sentsheet');
+    assert.match(await phone.textContent('.dialog.sentsheet h2'), /^Offers sent to \w+ and \w+$/);
+    assert.match(await phone.textContent('.dialog.sentsheet .sent-steps'), /Each person reviews their own offer.*deposits for everyone who has accepted go in one card payment/s);
+    assert.equal(await phone.textContent('.dialog.sentsheet [data-a=sent-see]'), 'See the group booking');
+    await phone.click('.dialog.sentsheet [data-a=sent-see]');
+    ok('a group booking gets the "Offers sent" sheet, with "See the group booking"');
     await phone.waitForSelector('h1:has-text("Bookings")');
     assert.equal(await phone.locator('#rosterbar').count(), 0);
     // Shoot Thread: the brand lands on the shoot, with the brief pinned and one offer card per person
@@ -1303,7 +1318,12 @@ try {
     await phone.click('#f-offer label.chip:has-text("12 hours")');
     await phone.check('#f-offer [name=agree]');
     await phone.click('button[form=f-offer]');
-    await toastHas(phone, /Offer sent/);
+    await phone.waitForSelector('.dialog.sentsheet');
+    assert.equal(await phone.textContent('.dialog.sentsheet h2'), 'Offer sent to Mia');
+    // sent from the brief, so the brief is underneath: "See the booking" opens the booking itself
+    await phone.click('.dialog.sentsheet [data-a=sent-see]');
+    await phone.waitForSelector('.sheet .st:has-text("Offer sent")');
+    ok('an offer sent from a brief gets the "Offer sent" sheet, and "See the booking" opens that booking');
     const [{ h }] = await sql(`select round(extract(epoch from respond_by - now()) / 3600)::int h from brief_options where talent_id = $1`, [mia]);
     assert.equal(h, 12);
     // twelve hours pass with no answer: Embr asks the brand, once, before moving on
@@ -1321,7 +1341,8 @@ try {
     assert.equal(await phone.inputValue('#f-offer [name=day_rate]'), '300'); // her £250 lifted to the bottom of the range
     await phone.check('#f-offer [name=agree]');
     await phone.click('button[form=f-offer]');
-    await toastHas(phone, /Offer sent/);
+    await phone.waitForSelector('.dialog.sentsheet');
+    await phone.click('.dialog.sentsheet [data-a=sent-done]');
     const st2 = await sql(`select t.name, o.status, k.status bk from brief_options o join talents t on t.id = o.talent_id left join bookings k on k.id = o.booking_id order by o.rank`);
     assert.deepEqual(st2.map((x) => [x.name, x.status, x.bk]), [['Mia Lane', 'passed', 'withdrawn'], ['Amara Okafor', 'offered', 'offer']]);
     ok('when option 1 doesn\'t answer in time, Embr asks; moving on withdraws that offer and opens the offer for option 2');
@@ -1430,6 +1451,94 @@ try {
     await shot(otherPhone, '38-usage-info-sheet-phone');
     ok('the usage "i" button opens a plain-English "How usage works" sheet');
     await otherPhone.close();
+  }
+
+  {
+    // Mobbin round 3, item 1 (D19): brand-asked availability checks. The brand asks from a brief's ranked
+    // matches; talent get an anonymised card (role, date, city: no brand, brief or fee) and only answer.
+    for (const [n, h, rate] of [['a3', 'Zara Hope', 280], ['a4', 'Leah Moss', 300]]) {
+      const id = `00000000-0000-4000-8000-0000000000${n}`;
+      await sql(`insert into auth.users (id, email) values ($1, $2)`, [id, `${n}@test.com`]);
+      await sql(`insert into profiles (id, role, email) values ($1, 'talent', $2)`, [id, `${n}@test.com`]);
+      await sql(`insert into talents (id, handle, name, category, roles, city, day_rate, published, age_verified, payouts_enabled, agency_declared_at)
+                 values ($1, $2, $3, 'Model', '{Model}', 'Manchester', $4, true, true, true, now())`, [id, h.split(' ')[0].toLowerCase() + n, h, rate]);
+    }
+    const [{ id: brief }] = await sql(`insert into briefs (brand_id, title, category, city, shoot_date, day_rate) select id, 'Summer lookbook', 'Model', 'Manchester', $1, 300 from brands where name = 'Rivet Studio' returning id`, [iso(52)]);
+    await sql(`insert into brief_roles (brief_id, category, rate_min, rate_max) values ($1, 'Model', 240, 350)`, [brief]);
+    const phone = await person('rivet-checks', true);
+    await phone.goto(`${BASE}/signin`);
+    await signIn(phone, 'sam@rivet.test', '12345678');
+    await phone.waitForSelector('.feed .cc');
+    await phone.goto(`${BASE}/bookings?view=briefs`);
+    await phone.click('.job:has-text("Summer lookbook")');
+    const card = (name) => `.sheet .jrole .fitgrid > div:has-text("${name}")`;
+    await phone.waitForSelector(`${card('Amara Okafor')} [data-a=check-avail]`);
+    assert.equal(await phone.locator('.sheet .jrole .fitgrid [data-a=check-avail]').count(), 4);
+    assert.ok((await phone.locator(`${card('Amara Okafor')} [data-a=check-avail]`).boundingBox()).height >= 44);
+    await phone.click(`${card('Amara Okafor')} [data-a=check-avail]`);
+    await phone.waitForSelector('.dialog.checksheet');
+    assert.match(await phone.textContent('.dialog.checksheet h2'), new RegExp(`Asked Amara if she's free on ${dMedT(iso(52))}`));
+    assert.match(await phone.textContent('.dialog.checksheet'), /not your brand or the brief/);
+    assert.equal(await phone.textContent('.dialog.checksheet .ck-h'), 'Check more at once');
+    assert.equal(await phone.locator('#f-checkmore .ck-row').count(), 2);
+    assert.equal(await phone.locator('#f-checkmore [name=t]:checked').count(), 2);
+    assert.doesNotMatch(await phone.textContent('#f-checkmore'), /Amara/);
+    assert.equal(await phone.textContent('#ck-more'), 'Check 2 more');
+    for (const sel of ['#ck-more', '.dialog.checksheet [data-a=close]', '#f-checkmore .ck-row']) assert.ok((await phone.locator(sel).first().boundingBox()).height >= 48, sel + ' is at least 48px tall');
+    await roundShot(phone, 'check-more-sheet-phone');
+    await phone.locator('#f-checkmore [name=t]').first().uncheck();
+    assert.equal(await phone.textContent('#ck-more'), 'Check 1 more');
+    await phone.locator('#f-checkmore [name=t]').first().check();
+    assert.equal(await phone.textContent('#ck-more'), 'Check 2 more');
+    // the ranked card underneath already shows "Asked"
+    await phone.click('#ck-more');
+    await toastHas(phone, /Asked 2 more people/);
+    assert.equal(await phone.locator('.dialog.checksheet').count(), 0);
+    await phone.waitForFunction(() => document.querySelectorAll('.sheet .jrole .chk[data-check=asked]').length === 3);
+    assert.equal(await phone.locator('.sheet .jrole .fitgrid [data-a=check-avail]').count(), 1);
+    assert.equal((await sql(`select count(*)::int n from availability_checks where brief_id = $1`, [brief]))[0].n, 3);
+    ok('a brand asks one ranked match if they\'re free, then "Check 2 more" asks the next two; the cards say "Asked"');
+
+    // the one left: the talent detail screen has a sticky bar with the day rate and "Check availability"
+    const left = await phone.locator('.sheet .jrole .fitgrid > div:has([data-a=check-avail])').getAttribute('data-match');
+    await phone.click(`.sheet .jrole .fitgrid > div[data-match="${left}"] [data-a=talent]`);
+    await phone.waitForSelector('.sheet .ft .cd-check');
+    assert.match(await phone.locator('.sheet .ft .cd-bar').last().textContent(), /From\s*£\d+\s*a day/);
+    { const ft = await phone.locator('.sheet .ft').last().boundingBox(); assert.ok(ft.y + ft.height >= 843, 'the bar is pinned to the bottom'); }
+    assert.ok((await phone.locator('.sheet .ft .cd-check').boundingBox()).height >= 48);
+    await phone.click('.sheet .ft .cd-check');
+    await phone.waitForSelector('.dialog.checksheet');
+    assert.match(await phone.textContent('.dialog.checksheet .ft'), /Done/);
+    await phone.click('.dialog.checksheet [data-a=close]');
+    await phone.waitForSelector('.sheet .ft >> text=Asked · waiting for an answer');
+    assert.match(await phone.locator('.sheet .ft').last().textContent(), /Send offer/);
+    ok('the talent detail screen from a brief has a sticky bar: "From £x a day" and "Check availability", then "Send offer"');
+
+    // talent: an anonymised card on Today, with "I'm free" and "Not this time"
+    await amara.goto(`${BASE}/today`);
+    await amara.waitForSelector('.avail-card');
+    const ac = await amara.textContent('.avail-card');
+    assert.match(ac, new RegExp(`A brand is asking if you're free.*Date\\s*${dMedT(iso(52))}.*Role\\s*Model.*Where\\s*Manchester`, 's'));
+    assert.doesNotMatch(ac, /Rivet|Summer lookbook|£|apply/i);
+    for (const sel of ['.avail-card [data-free="1"]', '.avail-card [data-free="0"]']) assert.ok((await amara.locator(sel).boundingBox()).height >= 48, sel);
+    assert.equal(await amara.locator('.avail-card a, .avail-card [data-a=chat], .avail-card textarea').count(), 0);
+    await amara.locator('.avail').scrollIntoViewIfNeeded();
+    await roundShot(amara, 'talent-availability-card-phone');
+    await amara.click('.avail-card [data-free="1"]');
+    await toastHas(amara, /They'll see you're free/);
+    await amara.waitForSelector('.avail-card >> text=You said you\'re free');
+    ok('talent see an anonymised availability card (role, date, city only) and answer "I\'m free" or "Not this time"');
+
+    // the brand's ranked list shows Free / Not free / Asked
+    await sql(`update availability_checks set status = 'not_free', answered_at = now() where talent_id = $1 and brief_id = $2`, [left, brief]);
+    await phone.goto(`${BASE}/bookings?view=briefs`);
+    await phone.click('.job:has-text("Summer lookbook")');
+    await phone.waitForSelector(`${card('Amara Okafor')} .chk[data-check=free]`);
+    assert.equal(await phone.textContent(`${card('Amara Okafor')} .chk`), 'Free');
+    assert.equal(await phone.textContent(`.sheet .jrole .fitgrid > div[data-match="${left}"] .chk`), 'Not free');
+    assert.equal(await phone.locator('.sheet .jrole .chk[data-check=asked]').count(), 2);
+    ok('answers show on the brand\'s ranked list: Free, Not free and Asked');
+    await phone.close();
   }
 
   if (errors.length) { console.log('\nBrowser errors:\n' + errors.join('\n')); throw new Error(errors.length + ' browser errors'); }

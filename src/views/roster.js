@@ -439,10 +439,13 @@ export async function sendRoster(form) {
   renderRosterBar();
   if (!failed.length) {
     closeLayer();
-    toast(`${sent.length === 1 ? 'Offer' : plural(sent.length, 'offer')} sent for ${s.title}. You'll be told as each person answers.`, 5000);
     go('/bookings');
     const { openShoot } = await import('./shoot.js');
-    return openShoot(s.shoot_id);
+    await openShoot(s.shoot_id);
+    // "Offer sent" sheet over the group booking (R11 item 2)
+    const { offerSent, layerReady } = await import('./sent.js');
+    await layerReady((l) => l?.shoot === s.shoot_id);
+    return offerSent({ names: sent.map((c) => c.name), group: true, shoot: s.shoot_id });
   }
   openRoster(s.id);
   toast(`${plural(sent.length, 'offer')} sent. ${plural(failed.length, 'offer')} couldn't be sent: see the reason under each name.`, 6000);
