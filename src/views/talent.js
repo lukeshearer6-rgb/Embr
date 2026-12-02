@@ -5,7 +5,7 @@ import { VIEWS, A, F, C, S, go, refreshMe, rerender } from '../state.js';
 import { rpc, action, uploadPhoto, deletePhoto, photoUrl, roleRules, modelOptions, agencyText } from '../api.js';
 import { agencyBox } from './auth.js';
 import { statsForm } from './model.js';
-import { GENDERS, cancelWindow, $, esc, gbp, pounds, pct, dMed, dLong, today, addDays, opts, CITIES, rolesOf, rolesTxt, rolePlural, roleChips, pickedRoles, USAGE, TERMS, TRAVEL_RANGE, TRAVEL_COSTS, nearby, toast, openLayer, closeLayer, formData, plural, first, busy, confirmDialog, emptyState, dRange } from '../ui.js';
+import { GENDERS, cancelWindow, $, esc, gbp, pounds, pct, dMed, dLong, today, addDays, opts, CITIES, rolesOf, rolesTxt, rolePlural, roleChips, pickedRoles, USAGE, TERMS, TRAVEL_RANGE, TRAVEL_COSTS, nearby, toast, openLayer, closeLayer, formData, plural, first, busy, confirmDialog, emptyState, dRange, untilTxt } from '../ui.js';
 import { usagePicker, readUsage, DRAFT_NOTE, usageOk } from './contract.js';
 import { ICON, RICON } from '../icons.js';
 import { thumb, calendar, groupBookings, bookingItem, linkCards } from './common.js';
@@ -172,19 +172,40 @@ V.wallet = async () => {
   const tot = list.filter((b) => b.status === 'completed').reduce((s, b) => s + b.talent_fee_p, 0);
   const onWay = list.filter((b) => ['confirmed', 'wrapped'].includes(b.status)).reduce((s, b) => s + b.talent_fee_p, 0);
   const held = list.filter((b) => b.status === 'disputed').reduce((s, b) => s + b.talent_fee_p, 0);
+  const way = list.filter((b) => ['confirmed', 'wrapped', 'disputed'].includes(b.status)).sort((x, y) => x.shoot_date.localeCompare(y.shoot_date));
   return `<h1 class="display t-48 mb24">Wallet</h1>
   <div class="vault"><span class="l">Paid to you on Embr</span><span class="big">${gbp(tot)}</span><span class="l">${plural(list.filter((b) => b.status === 'completed').length, 'job')} · 0% commission</span>
     <div class="vault-row"><div><span>On the way</span><b>${gbp(onWay)}</b><em>Paid when the brand signs off</em></div>${held ? `<div><span>Paused</span><b>${gbp(held)}</b><em>While a problem is looked at</em></div>` : ''}</div></div>
-  <div class="cols mt48"><section><h2 class="sec">Payments</h2>
-    ${paid.length ? `<div class="list">${paid.map((b) => `<button class="item" data-a="booking" data-id="${b.id}"><div class="grow"><div class="ttl">${esc(b.title)}</div><div class="meta"><span>${esc(b.brand.name)}</span><span>${dRange(b.shoot_date, b.days)}</span></div></div><div class="money" style="color:var(--ok)">+${gbp(b.talent_fee_p)}</div></button>`).join('')}</div>` : '<div class="empty">Payments will appear here.</div>'}
+  <div class="cols mt48"><section class="earnings"><h2 class="sec">Earnings</h2>
+    ${way.length || paid.length ? `${way.length ? `<h3 class="earn-h" id="earn-way">On the way</h3><div class="list" aria-labelledby="earn-way">${way.map((b) => earnRow(b)).join('')}</div>` : ''}
+    ${paid.length ? `<h3 class="earn-h" id="earn-paid">Paid</h3><div class="list" aria-labelledby="earn-paid">${paid.map((b) => earnRow(b)).join('')}</div>` : ''}`
+    : '<div class="empty">Nothing yet. A booking shows here once the brand has paid the deposit.</div>'}
+    <p class="s g mt16 earn-when">Embr sends your full fee to your Stripe account when the brand signs off. Stripe then pays it into your bank on your payout schedule, which you can see in Stripe.</p>
   </section><aside class="stack">
-    <div class="panel"><h3>Payouts</h3>${t.payouts_enabled
-      ? `<p class="s g mt8"><span class="st ok">Set up</span> Embr pays you through Stripe, straight to your bank.</p><button class="btn sm mt12" data-a="stripe-dash">Open Stripe payouts</button>`
-      : `<p class="s g mt8">${t.stripe_account ? 'Stripe needs a few more details before it can pay you.' : 'Embr pays you through Stripe. Add your bank details once and every booking is paid there.'}</p><button class="btn primary sm mt12" data-a="payouts">${t.stripe_account ? 'Finish payout setup' : 'Set up payouts'}</button>`}</div>
+    ${payoutCard(t)}
     <div class="panel"><h3>How you're paid</h3><p class="s g mt8">Brands pay a 50% deposit when you accept, which confirms the booking. After the shoot, mark it wrapped. The brand then has ${S.me.settings.auto_signoff_hours} hours to sign off or report a problem; if they do neither it signs off automatically. At sign-off you get the full fee. If a brand cancels later than ${cancelWindow(S.me.settings)}, you get ${pct(S.me.settings.late_cancel_share)} of the session fee.</p></div>
     <div class="panel"><h3>Membership</h3><p class="s g mt8">No membership fee for founding professionals during the pilot.</p></div>
   </aside></div>`;
 };
+// one booking's money (Rover's payment history): on the way while the deposit is held, paid once signed off
+function earnRow(b) {
+  const sub = b.status === 'completed' ? 'Paid at sign-off'
+    : b.status === 'wrapped' ? (b.auto_signoff_at ? `Waiting for sign-off. It signs off automatically at ${untilTxt(b.auto_signoff_at)}` : 'Waiting for sign-off')
+      : b.status === 'disputed' ? 'Paused while a problem is looked at'
+        : 'Deposit paid and held by Stripe. Paid at sign-off';
+  return `<button class="item" data-a="booking" data-id="${b.id}"><div class="grow"><div class="ttl">${esc(b.title)}</div><div class="meta"><span>${esc(b.brand.name)}</span><span>${dRange(b.shoot_date, b.days)}</span></div><div class="xs g mt4">${sub}</div></div><div class="money"${b.status === 'completed' ? ' style="color:var(--ok)"' : ''}>${b.status === 'completed' ? '+' : ''}${gbp(b.talent_fee_p)}</div></button>`;
+}
+// payouts status (Rover "Receive payments": a tick, "connected to Stripe", "Powered by Stripe"). Bank details stay with Stripe.
+function payoutCard(t) {
+  if (t.payouts_enabled) {
+    return `<div class="panel payout-card"><h3>Payouts</h3>
+      <div class="po-ok mt12"><span class="po-tick" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><div><b>Connected to Stripe</b><span class="xs g">Your bank details stay with Stripe, not Embr.</span></div></div>
+      <button class="btn sm mt16" data-a="stripe-dash">Open Stripe payouts</button>
+      <p class="xs g mt12 po-by">Powered by Stripe</p></div>`;
+  }
+  return `<div class="panel payout-card"><h3>Payouts</h3><p class="s g mt8">${t.stripe_account ? 'Stripe needs a few more details before it can pay you.' : 'Embr pays you through Stripe. Add your bank details once and every booking is paid there.'}</p><button class="btn primary sm mt12" data-a="payouts">${t.stripe_account ? 'Finish payout setup' : 'Set up payouts'}</button>
+    <p class="xs g mt12 po-by">Powered by Stripe</p></div>`;
+}
 A.payouts = async (el) => {
   busy(el, true, 'Opening Stripe…');
   try { const r = await action('connect_onboard'); location.href = r.url; } catch (e) { busy(el, false); throw e; }
@@ -203,11 +224,26 @@ F['f-agency'] = async () => {
   toast(S.me.talent.published ? 'Confirmed. Your profile is live.' : 'Confirmed');
   rerender();
 };
-A.verify = async (el) => {
-  busy(el, true, 'Opening ID check…');
+// Before Stripe opens (Airbnb and LinkedIn ID checks): why Embr asks, what brands see, and who does the check.
+// A pushed screen, not a tip: this is the 18+ check wording, so it stays on the step it applies to (DESIGN_RULES 5.3).
+A.verify = () => {
+  openLayer({
+    kind: 'sheet', cls: 'idintro', label: 'Verify your ID',
+    head: '<div class="grow s g">ID check</div>',
+    body: `<h2 class="display t-48">Verify your ID</h2>
+      <dl class="id-pts mt24">
+        <dt>Why Embr asks</dt><dd>Every professional on Embr is 18 or over. A one-off ID check confirms it before your first booking.</dd>
+        <dt>What brands see</dt><dd>A <b>Verified 18+</b> badge on your profile. Never your ID, its photo or your date of birth.</dd>
+        <dt>Who does the check</dt><dd>Stripe, Embr's payments partner. You'll need your passport, driving licence or ID card, and a selfie. Embr only receives the result and your date of birth.</dd>
+      </dl>`,
+    foot: '<button class="btn quiet" data-a="close">Not now</button><span class="grow"></span><button class="btn primary" data-a="verify-go">Start ID check</button>',
+  });
+};
+A['verify-go'] = async (el) => {
+  busy(el, true, 'Opening Stripe…');
   try {
     const r = await action('identity_start');
-    if (r.verified) { toast('You\'re already verified'); await refreshMe(); rerender(); return; }
+    if (r.verified) { closeLayer(); toast('You\'re already verified'); await refreshMe(); rerender(); return; }
     location.href = r.url;
   } catch (e) { busy(el, false); throw e; }
 };
@@ -246,8 +282,8 @@ V.profile = async () => {
   </div><button class="btn ink mt24" type="submit">Save profile</button></form>
   <section id="work" class="mt48" aria-label="Your work">${workHTML(t, rules, mo)}</section></div>
   <aside class="stack">
-    <div class="panel"><div class="row between"><h3>ID check</h3>${idStatus}</div><p class="s g mt8">Embr is for professionals aged 18 and over. Stripe checks your passport, driving licence or ID card and a selfie. Embr only receives the result and your date of birth.</p>${t.verified ? '' : t.identity_status === 'review' ? '<p class="s mt8">Your check went through. Embr will confirm your age shortly.</p><button class="btn sm mt12" data-a="idcheck">Check again</button>'
-      : t.identity_status === 'processing' ? '<p class="s mt8">Finished the check with Stripe? Tap Check again. If you closed it part way, start again.</p><div class="row mt12"><button class="btn sm primary" data-a="idcheck">Check again</button><button class="btn sm quiet" data-a="verify">Start again</button></div>' : `<button class="btn primary sm mt12" data-a="verify">${t.identity_status ? 'Try again' : 'Verify ID'}</button>`}</div>
+    <div class="panel"><div class="row between"><h3>ID check</h3>${idStatus}</div><p class="s g mt8">Embr is for professionals aged 18 and over. Stripe checks your passport, driving licence or ID card and a selfie. Embr only receives the result and your date of birth.</p>${t.verified ? '' : t.identity_status === 'review' ? `<div class="id-wait mt12"><b>We'll let you know</b><p class="s g mt4">Your check went through with Stripe. Embr is confirming your age and will tell you here and by email.</p></div><button class="btn sm quiet mt8" data-a="idcheck">Check now</button>`
+      : t.identity_status === 'processing' ? `<div class="id-wait mt12"><b>We'll let you know</b><p class="s g mt4">Stripe is checking your ID. You'll hear from Embr here and by email when it's done. You don't need to stay on this page.</p></div><div class="row mt8"><button class="btn sm quiet" data-a="idcheck">Check now</button><button class="btn sm quiet" data-a="verify">Start again</button></div>` : `<button class="btn primary sm mt12" data-a="verify">${t.identity_status ? 'Try again' : 'Verify ID'}</button>`}</div>
     ${phoneCard(ph)}
     ${rateCard(t)}
   </aside></div>`;

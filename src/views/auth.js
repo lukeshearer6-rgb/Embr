@@ -32,30 +32,106 @@ VIEWS.auth.signin = (app) => {
   const q = new URLSearchParams(location.search);
   if (q.get('invite')) setVia({ ...via(), invite: q.get('invite').toUpperCase(), as: q.get('as') || undefined });
   if (q.get('as')) setVia({ ...via(), as: q.get('as') });
-  app.innerHTML = frame(`<h1 class="display t-48">${SITE === 'admin' ? 'Embr admin' : 'Sign in'}</h1>${SITE === 'admin' ? '<p class="s g mt8">For Embr staff. Talent and brands use the app.</p>' : ''}
-    <p class="g mt16 measure">Enter your email and we'll send you a sign-in code. No password needed.</p>
+  app.innerHTML = frame(`<div id="signin-hd"><h1 class="display t-48">${SITE === 'admin' ? 'Embr admin' : 'Sign in'}</h1>${SITE === 'admin' ? '<p class="s g mt8">For Embr staff. Talent and brands use the app.</p>' : ''}
+    <p class="g mt16 measure">Enter your email and we'll send you a sign-in code. No password needed.</p></div>
+    <div id="code-hd" hidden><h1 class="display code-title"><span id="code-lead">Enter your code</span> <span class="code-mail"><span id="code-via">Sent to</span> <span id="code-to"></span></span></h1></div>
     <form id="f-email" class="mt24" style="max-width:420px">
       <label class="field">Email<input class="in" type="email" name="email" required autocomplete="email" inputmode="email" placeholder="you@example.com"></label>
       <button class="btn primary full mt16" type="submit">Email me a code</button>
       <p class="s g mt16"><button class="link s" type="button" data-a="have-code">I already have a code</button></p>
     </form>
-    <form id="f-code" class="mt24" style="max-width:420px" hidden>
-      <p class="s">We sent a code to <b id="code-to"></b>. It can take a minute to arrive.</p>
-      <label class="field mt16">Code from the email<input class="in" name="token" required inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,8}" maxlength="8" style="letter-spacing:.3em;font-size:22px"></label>
-      <button class="btn primary full mt16" type="submit">Sign in</button>
-      <p class="s g mt16"><button class="link s" type="button" data-a="code-back">Use a different email</button> · <button class="link s" type="button" data-a="code-resend">Send a new code</button></p>
+    <form id="f-code" class="mt24" style="max-width:420px" hidden novalidate>
+      <p class="s g">Can't find it? Check your spam folder.</p>
+      <fieldset class="otp mt16" aria-label="Code from the email"><legend class="sr">Code from the email</legend>${otpBoxes(CODE_LEN)}</fieldset>
+      <button class="btn primary full mt24" type="submit">Sign in</button>
+      <div class="code-acts mt16"><button class="btn quiet" type="button" data-a="code-resend" id="code-resend">Send a new code</button><button class="btn quiet" type="button" data-a="code-back">Use a different email</button></div>
     </form>
     <p class="xs g mt32">By signing in you agree to Embr's pilot terms and privacy notice.</p>`);
 };
 
+// Code sign-in (Mobbin, Headway logging in): the email in the heading, one box per digit with the number
+// pad, a spam hint and a resend countdown. Supabase sends 6 digits here (supabase/config.toml otp_length,
+// docs/builds/SETUP.md); newer hosted projects default to 8, so a pasted or typed 8-digit code grows the
+// boxes to 8. The first box keeps autocomplete="one-time-code" so iPhones and Android offer the code.
+const CODE_LEN = 6, CODE_MAX = 8, RESEND_S = 60;
+const box = (i) => `<input class="in otp-d" inputmode="numeric" pattern="[0-9]*" maxlength="${CODE_MAX}" ${i === 0 ? 'name="token" autocomplete="one-time-code"' : 'autocomplete="off"'} aria-label="Digit ${i + 1}" data-i="${i}">`;
+const otpBoxes = (n) => Array.from({ length: n }, (_, i) => box(i)).join('');
+const boxes = () => [...document.querySelectorAll('#f-code .otp-d')];
+export const codeOf = () => boxes().map((b) => b.value).join('');
+function growTo(n) {
+  const fs = $('#f-code .otp');
+  for (let i = boxes().length; i < Math.min(n, CODE_MAX); i++) fs.insertAdjacentHTML('beforeend', box(i));
+  fs.style.setProperty('--n', boxes().length);
+}
+// put digits into the boxes from box `from`, growing to 8 if the code is longer, then focus the next empty box
+function spread(from, ds) {
+  growTo(from + ds.length);
+  const bx = boxes();
+  [...ds].slice(0, bx.length - from).forEach((d, k) => { bx[from + k].value = d; });
+  const next = bx.find((b) => !b.value) || bx[Math.min(from + ds.length, bx.length - 1)];
+  next.focus();
+}
+function wireCode() {
+  const fs = $('#f-code .otp');
+  if (!fs || fs.dataset.wired) return;
+  fs.dataset.wired = '1';
+  fs.addEventListener('input', (e) => {
+    const el = e.target, bx = boxes(), i = bx.indexOf(el);
+    const ds = el.value.replace(/\D/g, '');
+    if (!ds) { el.value = ''; return; }
+    if (e.data?.length === 1 && /\d/.test(e.data) && ds.length <= 2) {
+      // one digit typed: it replaces what was in the box; typed into a full last box, it grows one more
+      const had = ds.length === 2;
+      if (had && i === bx.length - 1 && bx.length < CODE_MAX) { el.value = ds[0]; return spread(i + 1, e.data); }
+      el.value = e.data;
+      (bx[i + 1] || el).focus();
+      return;
+    }
+    // pasted or filled by the phone: a whole code starts from the first box
+    el.value = '';
+    spread(ds.length >= CODE_LEN ? 0 : i, ds.slice(0, CODE_MAX));
+  });
+  fs.addEventListener('keydown', (e) => {
+    const el = e.target, bx = boxes(), i = bx.indexOf(el);
+    if (e.key === 'Backspace' && !el.value && i > 0) { e.preventDefault(); bx[i - 1].value = ''; bx[i - 1].focus(); }
+    else if (e.key === 'ArrowLeft' && i > 0) { e.preventDefault(); bx[i - 1].focus(); }
+    else if (e.key === 'ArrowRight' && i < bx.length - 1) { e.preventDefault(); bx[i + 1].focus(); }
+  });
+  fs.addEventListener('focusin', (e) => { if (e.target.select) setTimeout(() => e.target.select(), 0); });
+}
+
 let pendingEmail = '';
+let resendT = null;
+// "Send a new code in 0:59", then active (Supabase limits how often a new code can be emailed)
+function countdown(s = RESEND_S) {
+  clearInterval(resendT);
+  const btn = $('#code-resend');
+  if (!btn) return;
+  const end = Date.now() + s * 1000 - 1; // shows 0:59 first, as Headway does
+  const tick = () => {
+    const b = $('#code-resend');
+    if (!b) return clearInterval(resendT);
+    const left = Math.floor((end - Date.now()) / 1000);
+    if (left <= 0) { clearInterval(resendT); b.disabled = false; b.textContent = 'Send a new code'; return; }
+    b.disabled = true;
+    b.textContent = `Send a new code in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+  };
+  tick();
+  resendT = setInterval(tick, 1000);
+}
 function showCodeForm(email, sent = true) {
   pendingEmail = email;
   $('#f-email').hidden = true;
+  $('#signin-hd').hidden = true;
+  $('#code-hd').hidden = false;
+  $('#code-via').textContent = sent ? 'Sent to' : 'For';
+  $('#code-to').textContent = email;
   const f2 = $('#f-code');
   f2.hidden = false;
-  f2.querySelector('p.s').innerHTML = sent ? `We sent a code to <b>${esc(email)}</b>. It can take a minute to arrive.` : `Enter the code for <b>${esc(email)}</b>.`;
-  f2.querySelector('input').focus();
+  wireCode();
+  boxes().forEach((b) => { b.value = ''; });
+  if (sent) countdown(); else { clearInterval(resendT); $('#code-resend').disabled = false; $('#code-resend').textContent = 'Send a new code'; }
+  boxes()[0].focus();
 }
 F['f-email'] = async (form, btn) => {
   const email = formData(form).email.trim().toLowerCase();
@@ -70,16 +146,31 @@ A['have-code'] = () => {
   showCodeForm(input.value.trim().toLowerCase(), false);
 };
 F['f-code'] = async (form, btn) => {
+  const token = codeOf().replace(/\D/g, '');
+  if (token.length < CODE_LEN) { (boxes().find((b) => !b.value) || boxes()[0]).focus(); throw new Error(`Enter all ${CODE_LEN} digits from the email`); }
   btn.textContent = 'Checking…';
-  const session = await verifyCode(pendingEmail, formData(form).token.replace(/\s/g, ''));
+  const session = await verifyCode(pendingEmail, token);
+  clearInterval(resendT);
   S.session = session;
   const me = await refreshMe();
   const v = via();
   if (me?.role) setVia({});
   go(v.back || '/', { replace: true });
 };
-A['code-back'] = () => { $('#f-code').hidden = true; $('#f-email').hidden = false; $('#f-email input').focus(); };
-A['code-resend'] = async () => { await sendCode(pendingEmail); toast('New code sent'); };
+A['code-back'] = () => {
+  clearInterval(resendT);
+  $('#f-code').hidden = true; $('#code-hd').hidden = true;
+  $('#f-email').hidden = false; $('#signin-hd').hidden = false;
+  $('#f-email input').focus();
+};
+A['code-resend'] = async (el) => {
+  if (el.disabled) return;
+  await sendCode(pendingEmail);
+  boxes().forEach((b) => { b.value = ''; });
+  boxes()[0].focus();
+  countdown();
+  toast('New code sent');
+};
 
 let AGENCY = '';
 VIEWS.auth.onboarding = async (app) => {

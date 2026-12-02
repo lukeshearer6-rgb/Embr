@@ -147,7 +147,8 @@ export function reviewSheet(b) {
       <label class="check mt16"><input type="checkbox" name="agree" required data-change="sign-ready"> <span>I've read the agreement and I'm 18 or over. Typing my name here is my signature, the same as signing on paper.</span></label>
       <p class="xs g mt8">${DRAFT_NOTE} You and ${esc(b.brand.name)} can both save a copy from the booking.</p>
     </form>`,
-    foot: `<button class="btn quiet" data-a="close">Back</button><span class="grow"></span><button class="btn primary" type="submit" form="f-sign" id="sign-btn" disabled>Sign and accept</button>`,
+    // Docusign keeps "Needs to sign" and the one action pinned at the bottom while the terms scroll
+    foot: `<div class="signbar"><span class="sb-st"><span class="st act">Needs your signature</span><span class="xs g" id="sign-hint">Type your name and tick the box to sign</span></span><button class="btn quiet" data-a="close">Back</button><button class="btn primary" type="submit" form="f-sign" id="sign-btn" disabled>Sign and accept</button></div>`,
   };
 }
 
@@ -155,6 +156,8 @@ C['sign-ready'] = () => {
   const f = $('#f-sign'); const btn = $('#sign-btn');
   if (!f || !btn) return;
   btn.disabled = !(f.agree.checked && f.sign_name.value.replace(/[^\p{L}]/gu, '').length >= 2);
+  const hint = $('#sign-hint');
+  if (hint) hint.textContent = btn.disabled ? 'Type your name and tick the box to sign' : 'Ready to sign';
 };
 
 F['f-sign'] = async (form) => {

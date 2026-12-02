@@ -2,13 +2,15 @@
 // talent and Embr staff, plus the payment actions.
 import { A, F, S, go, rerender, refreshMe } from '../state.js';
 import { rpc, action, photoUrl } from '../api.js';
-import { $, esc, gbp, pounds, pct, dMed, dLong, dShort, dWeekday, tShort, ago, today, toast, openLayer, closeLayer, refreshTop, topLayer, confirmDialog, formData, first, busy, whenTxt, dRange, addDays, andList, cancelWindow } from '../ui.js';
+import { $, esc, gbp, pounds, pct, dMed, dLong, dShort, dWeekday, tShort, ago, today, toast, openLayer, closeLayer, refreshTop, topLayer, confirmDialog, formData, first, busy, untilTxt, dRange, addDays, andList, cancelWindow } from '../ui.js';
 import { ICON, RICON } from '../icons.js';
 import { thumb, status, stHTML } from './common.js';
 import { talentShootSec, talentChangeSec } from './shoot.js';
 import { dirBtn } from './shootday.js';
 import { reviewSheet, agreementDialog, signedRecord, usageLines } from './contract.js';
 import { infoBtn } from '../tips.js';
+
+const LOCK = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 
 function money(b, r) {
   const rows = [
@@ -41,7 +43,7 @@ function steps(b) {
     ['Signed off and paid', b.status === 'completed', b.completed_at],
   ];
   const now = s.findIndex((x) => !x[1]);
-  return `<div class="sched">${s.map(([l, done, at, sub], i) => `<span class="dot ${done ? 'done' : i === now && live ? 'now' : ''}"></span><span class="lbl">${l}</span><span class="xs g">${at ? dMed(at) : sub || ''}</span><span class="sub">${i === 4 && b.status === 'wrapped' && b.auto_signoff_at ? 'Signs off automatically ' + whenTxt(b.auto_signoff_at) : ''}</span>`).join('')}</div>`;
+  return `<div class="sched">${s.map(([l, done, at, sub], i) => `<span class="dot ${done ? 'done' : i === now && live ? 'now' : ''}"></span><span class="lbl">${l}</span><span class="xs g">${at ? dMed(at) : sub || ''}</span><span class="sub">${i === 4 && b.status === 'wrapped' && b.auto_signoff_at ? 'Signs off automatically at ' + untilTxt(b.auto_signoff_at) : ''}</span>`).join('')}</div>`;
 }
 
 function footFor(b, r, me) {
@@ -52,16 +54,17 @@ function footFor(b, r, me) {
     // a group booking's deposits are paid together in one payment (snag list 3)
     if (b.status === 'accepted') return `<button class="btn quiet" data-a="withdraw" data-id="${b.id}">Withdraw</button><span class="grow"></span>${b.shoot_id ? `<button class="btn primary" data-a="shoot-pay" data-id="${b.shoot_id}">Pay the group's deposits</button>` : `<button class="btn primary" data-a="pay" data-id="${b.id}">Pay ${gbp(b.deposit_p)} deposit</button>`}`;
     if (b.status === 'confirmed') return `<button class="btn quiet" data-a="cancel" data-id="${b.id}">Cancel booking</button><button class="btn quiet" data-a="problem" data-id="${b.id}">Report a problem</button><span class="grow"></span><span class="s g">${b.shoot_date > today() ? 'Shoot ' + dMed(b.shoot_date) : 'Waiting for ' + esc(first(t.name)) + ' to mark it wrapped'}</span>`;
-    if (b.status === 'wrapped') return `<button class="btn quiet" data-a="problem" data-id="${b.id}">Report a problem</button><span class="grow"></span>${b.balance_checkout_url ? `<a class="btn primary" href="${esc(b.balance_checkout_url)}">Confirm ${gbp(b.balance_p)} payment</a>` : `<button class="btn primary" data-a="signoff" data-id="${b.id}">Sign off and pay ${gbp(b.balance_p)}</button>`}`;
+    // sign-off (Fiverr's exact deadline, Airtasker's "Payment secured" line): the pay button and Report a problem side by side
+    if (b.status === 'wrapped') return `<div class="sobar"><p class="so-held xs g">${LOCK}Your ${gbp(b.deposit_p)} deposit is held by Stripe until you sign off.</p><button class="btn" data-a="problem" data-id="${b.id}">Report a problem</button>${b.balance_checkout_url ? `<a class="btn primary" href="${esc(b.balance_checkout_url)}">Confirm ${gbp(b.balance_p)} payment</a>` : `<button class="btn primary" data-a="signoff" data-id="${b.id}">Sign off and pay ${gbp(b.balance_p)}</button>`}</div>`;
     if (b.status === 'completed') return `<span class="grow"></span><button class="btn" data-a="offer" data-id="${t.id}">Book again</button>`;
     return '';
   }
   if (r === 'talent') {
     // the pay sits beside the decision (inDrive, Airtasker, Orb Social offer screens)
-    if (b.status === 'offer') return `<div class="payline"><span class="l">You get</span><b class="money">${gbp(b.talent_fee_p)}</b><span class="xs g">0% commission · paid at sign-off</span></div><button class="btn danger" data-a="decline" data-id="${b.id}">Decline</button><span class="grow"></span><button class="btn primary" data-a="accept" data-id="${b.id}">Accept offer</button>`;
+    if (b.status === 'offer') return `<div class="payline"><span class="l">You get</span><b class="money">${gbp(b.talent_fee_p)}</b><span class="xs g">0% commission · paid at sign-off</span></div><button class="btn danger" data-a="decline" data-id="${b.id}">Decline</button><span class="grow"></span><button class="btn primary" data-a="accept" data-id="${b.id}">Review and sign</button>`;
     if (b.status === 'accepted') return `<button class="btn quiet" data-a="pullout" data-id="${b.id}">I can't do it</button><span class="grow"></span><span class="s g">Waiting for ${esc(br.name)} to pay the deposit. You'll be told when it's confirmed.</span>`;
     if (b.status === 'confirmed') return `<button class="btn quiet" data-a="cancel" data-id="${b.id}">Cancel booking</button><button class="btn quiet" data-a="problem" data-id="${b.id}">Report a problem</button><span class="grow"></span>${b.shoot_date <= today() ? `<button class="btn primary" data-a="wrap" data-id="${b.id}">Mark wrapped</button>` : `<span class="s g">Mark it wrapped after the shoot on ${dMed(b.shoot_date)}</span>`}`;
-    if (b.status === 'wrapped') return `<span class="s g">Waiting for ${esc(br.name)} to sign off. ${b.auto_signoff_at ? 'If they don\'t, it signs off automatically ' + whenTxt(b.auto_signoff_at) + '.' : ''}</span>`;
+    if (b.status === 'wrapped') return `<span class="s g">Waiting for ${esc(br.name)} to sign off. ${b.auto_signoff_at ? 'If they don\'t, it signs off automatically at ' + untilTxt(b.auto_signoff_at) + '.' : ''}</span>`;
     return '';
   }
   // Embr staff
@@ -90,12 +93,12 @@ function sheet(b, sh = null) {
   const ph = photoUrl(t.photo);
   const notes = [];
   if (r === 'talent' && b.status === 'offer') {
-    if (!S.me.talent?.verified) notes.push(`<div class="callout act">Before you can accept, <button class="link" data-a="verify">verify your ID (18+)</button>. It takes about two minutes with your passport or driving licence.</div>`);
+    if (!S.me.talent?.verified) notes.push(`<div class="callout act">Before you can accept, <button class="link" data-a="verify">verify your ID (18+)</button>.</div>`);
     else if (!S.me.talent?.payouts_enabled) notes.push(`<div class="callout act">Before you can accept, <button class="link" data-a="payouts">set up payouts</button> so Embr can pay you through Stripe.</div>`);
   }
   if (b.status === 'disputed') notes.push(`<div class="callout bad"><b>Problem reported.</b> ${esc(b.dispute_reason)}<div class="s mt4">Payments are paused. Embr will talk to both sides and decide how the money held is split, in line with the agreement.</div></div>`);
   if (b.status === 'cancelled' || b.status === 'withdrawn' || b.status === 'declined') notes.push(`<div class="callout">${stl}${b.cancel_reason ? ': ' + esc(b.cancel_reason) : '.'}${b.refunded_p ? ` ${gbp(b.refunded_p)} refunded to the brand.` : ''}${b.paid_to_talent_p && b.status === 'cancelled' ? ` ${gbp(b.paid_to_talent_p)} paid to the talent.` : ''}</div>`);
-  if (r === 'brand' && b.status === 'wrapped' && !b.balance_checkout_url) notes.push(`<div class="callout act">${esc(first(t.name))} has wrapped. Sign off to pay the ${gbp(b.balance_p)} balance to the card you used for the deposit. If something went wrong, report a problem instead. It signs off automatically ${whenTxt(b.auto_signoff_at)}.</div>`);
+  if (r === 'brand' && b.status === 'wrapped' && !b.balance_checkout_url) notes.push(`<div class="callout act so-due"><b>${esc(first(t.name))} has wrapped.</b> ${b.auto_signoff_at ? `You have until ${untilTxt(b.auto_signoff_at)} to sign off. After that it signs off automatically.` : 'Sign off when you\'re happy.'}<div class="s mt4">Signing off charges the ${gbp(b.balance_p)} balance to the card you used for the deposit and pays ${esc(first(t.name))} in full. If something went wrong, report a problem instead.</div></div>`);
 
   return {
     kind: 'sheet', label: b.title, bookingId: b.id,

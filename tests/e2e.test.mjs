@@ -49,6 +49,15 @@ async function signIn(page, email, code = '123456', haveCode = false) {
   await page.fill('input[name=token]', code);
   await page.click('#f-code button[type=submit]');
 }
+// Mobbin round screenshots for Luke (phone width, 2x)
+const ROUND = process.env.ROUND_SHOTS || '/mnt/project-files/mobbin-round/';
+const roundShot = async (page, n) => { try { fs.mkdirSync(ROUND, { recursive: true }); await page.waitForTimeout(300); await page.screenshot({ path: path.join(ROUND, n + '.png') }); } catch (e) { console.log('  (round screenshot skipped: ' + e.message + ')'); } };
+// the same "6pm, Thu 12 Dec" the app shows, for a deadline from the database
+const untilTxt = (t) => {
+  const d = new Date(t);
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: 'numeric', minute: '2-digit', hour12: true }).formatToParts(d).map((x) => [x.type, x.value]));
+  return `${+p.hour || 12}${p.minute === '00' ? '' : ':' + p.minute}${String(p.dayPeriod || '').replace(/[^a-z]/gi, '').toLowerCase()}, ${d.toLocaleDateString('en-GB', { timeZone: 'Europe/London', weekday: 'short', day: 'numeric', month: 'short' })}`;
+};
 const shot = async (page, n) => { await page.waitForTimeout(400); await page.evaluate(() => document.getElementById('toast')?.setAttribute('hidden', '')); await page.screenshot({ path: `${SHOTS}/${n}.png`, fullPage: false }); };
 const toastHas = async (page, re) => { await page.waitForFunction((r) => new RegExp(r).test(document.getElementById('toast')?.textContent || ''), re.source); };
 
@@ -67,6 +76,41 @@ try {
   ok('the app\'s welcome screen offers brand and talent only, no staff option');
   assert.equal(await luke.locator('text=/0% of your fee|keep everything they earn/i').count(), 0);
   ok('the welcome screen makes no fee claim (Luke, 2026-11-26)');
+  {
+    // Code sign-in (Mobbin round 1, item 5): the email in the heading, six digit boxes, a spam hint and a resend countdown
+    const phone = await person('signin-phone', true);
+    await phone.goto(`${BASE}/signin`);
+    await phone.fill('input[name=email]', 'new.face@embr.test');
+    await phone.click('#f-email button[type=submit]');
+    await phone.waitForSelector('#f-code:not([hidden])');
+    assert.match(await phone.textContent('#code-hd h1'), /Enter your code\s*Sent to new\.face@embr\.test/);
+    assert.equal(await phone.locator('#f-code .otp-d').count(), 6);
+    assert.equal(await phone.getAttribute('#f-code .otp-d >> nth=0', 'autocomplete'), 'one-time-code');
+    assert.equal(await phone.getAttribute('#f-code .otp-d >> nth=0', 'inputmode'), 'numeric');
+    await phone.waitForSelector('#f-code >> text=Can\'t find it? Check your spam folder.');
+    assert.match(await phone.textContent('#code-resend'), /^Send a new code in 0:(59|5\d)$/);
+    assert.equal(await phone.isDisabled('#code-resend'), true);
+    for (const sel of ['#f-code .otp-d', '#code-resend', '#f-code [data-a=code-back]', '#f-code button[type=submit]']) assert.ok((await phone.locator(sel).first().boundingBox()).height >= 48, sel + ' is at least 48px tall');
+    // typing moves along the boxes; backspace on an empty box goes back and clears the one before
+    const focused = () => phone.evaluate(() => [...document.querySelectorAll('#f-code .otp-d')].indexOf(document.activeElement));
+    await phone.keyboard.type('12');
+    assert.equal(await focused(), 2);
+    await phone.keyboard.press('Backspace');
+    assert.equal(await focused(), 1);
+    assert.equal(await phone.inputValue('#f-code .otp-d >> nth=1'), '');
+    await phone.keyboard.type('2345');
+    assert.equal(await focused(), 5);
+    await roundShot(phone, 'signin-code-phone');
+    // a whole code pasted or filled by the phone spreads across the boxes; an 8-digit code grows them to 8
+    await phone.fill('#f-code .otp-d >> nth=0', '87654321');
+    assert.equal(await phone.locator('#f-code .otp-d').count(), 8);
+    assert.deepEqual(await phone.locator('#f-code .otp-d').evaluateAll((b) => b.map((x) => x.value).join('')), '87654321');
+    await phone.click('#f-code [data-a=code-back]');
+    await phone.waitForSelector('#f-email:not([hidden])');
+    assert.equal(await phone.locator('#code-hd').isHidden(), true);
+    await phone.close();
+    ok('code sign-in: the email in the heading, six digit boxes that move on as you type and back on delete, paste and 8-digit codes, spam hint, resend countdown');
+  }
   await luke.goto(`${BASE}/admin/join?invite=${opsCode}`);
   await luke.waitForSelector('h1:has-text("Embr admin")');
   await signIn(luke, 'luke@embr.test');
@@ -249,7 +293,24 @@ try {
   assert.equal((await amara.textContent('#newp')).trim(), '', 'the new-profile card goes once there are photos');
   assert.equal(await amara.locator('[data-role-sec="Model"] label.p-first').count(), 0);
   ok('modelling photos compressed and uploaded, UGC video links added, profile goes live');
+  // Mobbin round 1, item 6: back from Stripe while it's still checking, talent see a calm "We'll let you know", not "Tap Check again"
+  await sql("update talents set identity_status = 'processing' where handle = 'amara'");
+  await amara.reload();
+  await amara.waitForSelector('.panel:has-text("ID check") >> text=We\'ll let you know');
+  assert.equal(await amara.locator('text=/Tap Check again/').count(), 0);
+  await amara.waitForSelector('.panel:has-text("ID check") button[data-a=idcheck]:has-text("Check now")');
+  await sql("update talents set identity_status = null where handle = 'amara'");
+  await amara.reload();
+  // before Stripe opens: why Embr asks, what brands see, who does the check
   await amara.click('.panel button[data-a=verify]');
+  await amara.waitForSelector('.sheet.idintro');
+  const intro = await amara.textContent('.sheet.idintro');
+  assert.match(intro, /18 or over/); assert.match(intro, /Verified 18\+/); assert.match(intro, /Never your ID/); assert.match(intro, /Stripe/);
+  assert.doesNotMatch(intro, /minute|hour|\bdays?\b/i, 'no time promise without a source');
+  assert.ok((await amara.locator('.sheet.idintro [data-a=verify-go]').boundingBox()).height >= 48);
+  await shot(amara, '02d-id-check-intro-phone');
+  ok('ID check: a screen before Stripe says why Embr asks, that brands only see "Verified 18+", and that Stripe does the check; waiting is "We\'ll let you know"');
+  await amara.click('.sheet.idintro [data-a=verify-go]:has-text("Start ID check")');
   await amara.waitForURL(/__fake_stripe\/identity/);
   await amara.click('#verify');
   await amara.waitForURL(/\/profile/);
@@ -260,8 +321,12 @@ try {
   await amara.waitForURL(/__fake_stripe\/onboard/);
   await amara.click('#submit');
   await amara.waitForURL(/\/wallet/);
-  await amara.waitForSelector('.panel >> text=Set up');
-  ok('payouts set up with Stripe Connect');
+  await amara.waitForSelector('.payout-card >> text=Connected to Stripe');
+  await amara.waitForSelector('.payout-card >> text=Powered by Stripe');
+  await amara.waitForSelector('.payout-card button[data-a=stripe-dash]:has-text("Open Stripe payouts")');
+  await amara.waitForSelector('.earnings >> text=Nothing yet. A booking shows here once the brand has paid the deposit.');
+  await amara.waitForSelector('.earnings >> text=/Embr sends your full fee to your Stripe account when the brand signs off/');
+  ok('payouts set up with Stripe Connect: a ticked "Connected to Stripe" card, "Powered by Stripe", and when money arrives');
   // phone tab bar: Profile sits in the bar, Today moves into More (snag list 2026-11-26)
   assert.deepEqual(await amara.locator('.botnav button span:not(.flag)').allTextContents(), ['Bookings', 'Wallet', 'Messages', 'Profile', 'More']);
   await amara.click('.botnav button[data-a=more]');
@@ -660,6 +725,11 @@ try {
   await amara.waitForSelector('.sheet >> text=Posts on their own Instagram, TikTok and similar. Not paid ads.');
   await amara.waitForSelector('.sheet >> text=Up to 10 a day, including breaks');
   assert.equal(await amara.isDisabled('#sign-btn'), true);
+  // Mobbin round 1, item 8: "Needs your signature" and the action stay pinned at the bottom while the terms scroll
+  await amara.waitForSelector('.sheet .ft .signbar >> text=Needs your signature');
+  assert.equal(await amara.locator('.sheet .ft .signbar #sign-btn').count(), 1);
+  { const ft = await amara.locator('.sheet:has(#f-sign) .ft').boundingBox(); const vp = amara.viewportSize(); assert.ok(ft.y + ft.height >= vp.height - 1, 'the signature bar sits at the bottom of the screen'); }
+  ok('review and sign: "Needs your signature" and Sign and accept are pinned at the bottom');
   await amara.check('#f-sign [name=agree]');
   assert.equal(await amara.isDisabled('#sign-btn'), true);
   await amara.fill('#f-sign [name=sign_name]', 'Amara Okafor');
@@ -692,6 +762,11 @@ try {
   await rivet.waitForSelector('.sheet .st:has-text("Confirmed")');
   await shot(rivet, '08-booking-confirmed');
   ok('brand pays the £165 deposit through Stripe Checkout; booking confirmed');
+  await amara.goto(`${BASE}/wallet`);
+  await amara.waitForSelector('#earn-way');
+  assert.match(await amara.textContent('.earnings .list[aria-labelledby=earn-way]'), /Drop 4 lookbook.*Rivet Studio.*Deposit paid and held by Stripe\. Paid at sign-off.*£300/s);
+  assert.equal(await amara.locator('#earn-paid').count(), 0);
+  ok('talent earnings: a booking with its deposit paid shows as on the way, from Embr\'s own booking data');
 
   // messages
   await rivet.fill('#f-msg [name=body]', 'See you at 9! Bring white trainers.');
@@ -710,6 +785,27 @@ try {
   await amara.waitForSelector('.sheet .st:has-text("Wrapped")');
   ok('talent marks the job wrapped on the day');
   await rivet.goto(`${BASE}/booking/${b1}`);
+  // Mobbin round 1, item 3: the exact deadline as a date and time, the pay button with Report a problem beside it, and the deposit held by Stripe
+  {
+    const [{ at }] = await sql('select auto_signoff_at at from bookings where id = $1', [b1]);
+    const due = untilTxt(at);
+    assert.match(due, /^\d{1,2}(:\d\d)?[ap]m, \w{3} \d{1,2} \w{3}$/);
+    assert.ok((await rivet.textContent('.sheet .so-due')).includes(`You have until ${due} to sign off. After that it signs off automatically.`));
+    assert.match(await rivet.textContent('.sheet .ft .sobar'), /Your £165 deposit is held by Stripe until you sign off\.\s*Report a problem\s*Sign off and pay £165/);
+    assert.doesNotMatch(await rivet.textContent('.sheet'), /Signs off automatically (in|on|shortly|within)/);
+    const phone = await person('rivet-signoff-phone', true);
+    await phone.goto(`${BASE}/signin`);
+    await signIn(phone, 'sam@rivet.test', '12345678');
+    await phone.waitForSelector('.feed .cc');
+    await phone.goto(`${BASE}/booking/${b1}`);
+    await phone.waitForSelector('.sheet .so-due');
+    for (const sel of ['.sheet .ft [data-a=problem]', '.sheet .ft [data-a=signoff]']) assert.ok((await phone.locator(sel).boundingBox()).height >= 48, sel + ' is at least 48px tall');
+    const [pb, sb] = [await phone.locator('.sheet .ft [data-a=problem]').boundingBox(), await phone.locator('.sheet .ft [data-a=signoff]').boundingBox()];
+    assert.ok(Math.abs(pb.y - sb.y) < 2 && pb.x < sb.x, 'Report a problem sits beside the pay button');
+    await roundShot(phone, 'signoff-sheet-phone');
+    await phone.close();
+    ok('sign-off: "You have until 6pm, Thu 12 Dec to sign off", Sign off and pay with Report a problem beside it, and the deposit held by Stripe');
+  }
   await rivet.click('.sheet button[data-a=signoff]');
   await rivet.click('[data-a=cd-yes]');
   await rivet.waitForSelector('.sheet .st:has-text("Paid")');
@@ -718,6 +814,8 @@ try {
   ok('sign-off charges the £165 balance and transfers £300 to the talent (Embr keeps £30)');
   await amara.goto(`${BASE}/wallet`);
   await amara.waitForSelector('.vault >> text=£300');
+  assert.match(await amara.textContent('.earnings .list[aria-labelledby=earn-paid]'), /Drop 4 lookbook.*Paid at sign-off.*\+£300/s);
+  assert.equal(await amara.locator('#earn-way').count(), 0);
   await shot(amara, '09-talent-wallet-phone');
   ok('talent wallet shows £300 paid, 0% commission');
 
@@ -906,6 +1004,7 @@ try {
     assert.equal(await phone.locator('#rosterbar').count(), 0);
     // Shoot Thread: the brand lands on the shoot, with the brief pinned and one offer card per person
     await phone.waitForSelector('.sheet.shootthread .sbrief >> text=Sent to 2 people');
+    assert.match(await phone.textContent('.shootthread .signcount'), /Agreements\s*0 signed, 2 waiting/);
     assert.equal(await phone.locator('.shootthread .sbrief .mood-i img').count(), 1);
     assert.equal(await phone.locator('.shootthread .sall .ocard').count(), 2);
     assert.equal(await phone.locator('.shootthread .pchip').count(), 3);
@@ -953,6 +1052,9 @@ try {
     await amara.fill('#f-sign [name=sign_name]', 'Amara Okafor');
     await amara.click('#sign-btn');
     await amara.waitForSelector('.sheet .st:has-text("Accepted, awaiting deposit")');
+    await phone.click('.shootthread .pchip.all');
+    await phone.waitForSelector('.shootthread .signcount >> text=1 signed, 1 waiting');
+    ok('group booking: the brand sees how many people have signed the agreement and how many are still to sign');
     await sql(`update talents set stripe_account = 'acct_jade_test' where name = 'Jade Park'`);
     await sql(`update bookings set status = 'accepted', talent_agreed_at = now() where id = $1`, [jadeB]);
     // one sticky pay bar for the shoot, then one checkout with every deposit, the cancellation timeline and the protections
@@ -1047,7 +1149,7 @@ try {
     await phone.waitForSelector('.sheet.shootthread');
     await phone.click('.shootthread .sdlink');
     await phone.waitForSelector('.shootday .sd-band >> text=Today');
-    assert.match(await phone.textContent('.shootday .sd-track li.now'), /Signed off and paid.*Needs you.*0 of 2 signed off.*Amara has wrapped.*Signs off automatically/s);
+    assert.match(await phone.textContent('.shootday .sd-track li.now'), /Signed off and paid.*Needs you.*0 of 2 signed off.*Amara has wrapped.*You have until \d{1,2}(:\d\d)?[ap]m, \w{3} \d{1,2} \w{3}\. After that it signs off automatically/s);
     assert.match(await phone.textContent('.shootday .sd-track'), /1 of 2 marked wrapped/);
     await phone.locator('.shootday .sd-track').scrollIntoViewIfNeeded();
     await shot(phone, '23-shoot-day-tracker-phone');

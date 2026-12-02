@@ -103,9 +103,18 @@ function personThread(p, s) {
   return `<div class="sthread" id="sthread">${items.map((i) => i.html).join('')}${end}</div>`;
 }
 
+// who has signed the booking agreement (Docusign's "Waiting for others"): each person signs when they accept
+export function signCount(s) {
+  const lv = s.people.filter(LIVE);
+  if (!lv.length) return '';
+  const waiting = lv.filter((p) => p.status === 'offer').length;
+  const signed = lv.length - waiting;
+  return `<div class="signcount mb12"><span class="sc-l">Agreements</span><b>${signed} signed, ${waiting} waiting</b>${waiting ? '' : '<span class="st ok xs">Everyone has signed</span>'}</div>`;
+}
+
 function everyone(s) {
   const lv = s.people.filter(LIVE);
-  return `<p class="s g mb12">${lv.length ? `Messages go to all ${people(lv.length)}, each in their own chat.` : 'No one is booked on this shoot right now.'}</p>
+  return `${signCount(s)}<p class="s g mb12">${lv.length ? `Messages go to all ${people(lv.length)}, each in their own chat.` : 'No one is booked on this shoot right now.'}</p>
     <div class="sall">${s.people.map((p) => offerCard(p, s, { compact: true })).join('')}</div>`;
 }
 

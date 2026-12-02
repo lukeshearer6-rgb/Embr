@@ -16,7 +16,7 @@
 // the final round would need). Directions open the phone's own maps app through a plain link, no map API.
 import { A, F } from '../state.js';
 import { rpc } from '../api.js';
-import { esc, dMed, dLong, today, toast, openLayer, refreshTop, topLayer, belowTop, closeLayer, formData, first, ago, whenTxt, dRangeLong, andList, dRange } from '../ui.js';
+import { esc, dMed, dLong, today, toast, openLayer, refreshTop, topLayer, belowTop, closeLayer, formData, first, ago, untilTxt, dRangeLong, andList, dRange } from '../ui.js';
 import { RICON } from '../icons.js';
 import { thumb, status } from './common.js';
 
@@ -90,9 +90,9 @@ function tracker(s) {
   const now = toSign.length ? 2 : steps.findIndex((x) => !x.done && !x.soon);
   const card = (x) => {
     if (x.k === 'sign' && toSign.length) {
-      return `<div class="sd-now">${toSign.map((p) => `<div class="sd-sign">${thumb(p.talent)}<span class="grow"><b>${esc(first(p.talent.name))} has wrapped</b><span class="xs g">${p.auto_signoff_at ? 'Signs off automatically ' + esc(whenTxt(p.auto_signoff_at)) : 'Waiting for you'}</span></span>
+      return `<div class="sd-now">${toSign.map((p) => `<div class="sd-sign">${thumb(p.talent)}<span class="grow"><b>${esc(first(p.talent.name))} has wrapped</b><span class="xs g">${p.auto_signoff_at ? 'You have until ' + esc(untilTxt(p.auto_signoff_at)) + '. After that it signs off automatically.' : 'Waiting for you'}</span></span>
         <button type="button" class="btn sm ink" data-a="booking" data-id="${p.id}">Sign off</button></div>`).join('')}
-        <p class="xs g">Signing off opens the booking, with the balance shown before you pay. Something wrong? Report a problem there instead.</p></div>`;
+        <p class="xs g">Signing off opens the booking, with the balance shown before you pay. Each deposit is held by Stripe until you sign off. Something wrong? Report a problem there instead.</p></div>`;
     }
     if (x.k === 'wrap' && dayDone) return `<div class="sd-now"><p class="s g">Waiting for everyone to mark it wrapped.</p></div>`;
     return '';
