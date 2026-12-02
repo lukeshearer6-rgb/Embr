@@ -39,6 +39,25 @@ export function whenTxt(t) {
   if (h < 24) return 'in ' + Math.round(h) + ' hours';
   return 'on ' + dMed(t) + ' at ' + tShort(t);
 }
+// an exact deadline in UK time: "6pm, Thu 12 Dec", "6:30pm, Thu 12 Dec" (Fiverr: "You have until Jun 12 at 2:53 PM")
+// "1 day 23 hours" until a time (the offer reply window); '' once it has passed
+export function leftTxt(t) {
+  const ms = new Date(t) - Date.now();
+  if (!(ms > 0)) return '';
+  const mins = Math.floor(ms / 60000), d = Math.floor(mins / 1440), h = Math.floor((mins % 1440) / 60), m = mins % 60;
+  const u = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  if (d) return u(d, 'day') + (h ? ' ' + u(h, 'hour') : '');
+  if (h) return u(h, 'hour') + (m && h < 3 ? ' ' + u(m, 'minute') : '');
+  return u(Math.max(m, 1), 'minute');
+}
+export function untilTxt(t) {
+  const d = new Date(t);
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: 'numeric', minute: '2-digit', hour12: true })
+    .formatToParts(d).map((x) => [x.type, x.value]));
+  const ap = String(p.dayPeriod || '').replace(/[^a-z]/gi, '').toLowerCase();
+  const day = d.toLocaleDateString('en-GB', { timeZone: 'Europe/London', weekday: 'short', day: 'numeric', month: 'short' });
+  return `${+p.hour || 12}${p.minute === '00' ? '' : ':' + p.minute}${ap}, ${day}`;
+}
 export const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
 export const opts = (arr, v) => arr.map((x) => `<option ${x === v ? 'selected' : ''}>${esc(x)}</option>`).join('');
 

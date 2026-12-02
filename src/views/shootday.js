@@ -12,11 +12,12 @@
 //
 // Rules kept: the tracker only reads the existing flow (confirmed → wrapped by the creative → signed off,
 // which pays the creative). Signing off still happens on each booking, which shows the money first.
-// Deliverables and reviews have no data on Embr yet, so they show as not started (see the doc for what
-// the final round would need). Directions open the phone's own maps app through a plain link, no map API.
-import { A, F } from '../state.js';
+// Deliverables have no data on Embr yet, so they show as not started (see the doc for what the final
+// round would need). Ratings are private and asked for on each booking straight after sign-off, so the
+// tracker has no review step. Directions open the phone's own maps app through a plain link, no map API.
+import { A, F, S } from '../state.js';
 import { rpc } from '../api.js';
-import { esc, dMed, dLong, today, toast, openLayer, refreshTop, topLayer, belowTop, closeLayer, formData, first, ago, whenTxt, dRangeLong, andList, dRange } from '../ui.js';
+import { esc, dMed, dLong, today, toast, openLayer, refreshTop, topLayer, belowTop, closeLayer, formData, first, ago, untilTxt, dRangeLong, andList, dRange, addDays, cancelWindow } from '../ui.js';
 import { RICON } from '../icons.js';
 import { thumb, status } from './common.js';
 
@@ -86,15 +87,14 @@ function tracker(s) {
     { k: 'wrap', l: 'Wrapped', done: on.length > 0 && wrapped.length === on.length, sub: solo ? (wrapped.length ? `Marked wrapped by ${nm}` : `Not marked wrapped by ${nm} yet`) : `${wrapped.length} of ${on.length} marked wrapped by the creative` },
     { k: 'sign', l: 'Signed off and paid', done: on.length > 0 && signed.length === on.length, sub: solo ? (signed.length ? `Signed off. ${nm} has been paid.` : `Not signed off yet. ${nm} is paid in full when you sign off.`) : `${signed.length} of ${on.length} signed off. Each creative is paid in full when you sign off.` },
     { k: 'files', l: 'Deliverables', soon: true },
-    { k: 'review', l: 'Review', soon: true },
   ];
   // anyone waiting for sign-off makes that the step that needs the brand, even if others haven't wrapped
   const now = toSign.length ? 2 : steps.findIndex((x) => !x.done && !x.soon);
   const card = (x) => {
     if (x.k === 'sign' && toSign.length) {
-      return `<div class="sd-now">${toSign.map((p) => `<div class="sd-sign">${thumb(p.talent)}<span class="grow"><b>${esc(first(p.talent.name))} has wrapped</b><span class="xs g">${p.auto_signoff_at ? 'Signs off automatically ' + esc(whenTxt(p.auto_signoff_at)) : 'Waiting for you'}</span></span>
+      return `<div class="sd-now">${toSign.map((p) => `<div class="sd-sign">${thumb(p.talent)}<span class="grow"><b>${esc(first(p.talent.name))} has wrapped</b><span class="xs g">${p.auto_signoff_at ? 'You have until ' + esc(untilTxt(p.auto_signoff_at)) + '. After that it signs off automatically.' : 'Waiting for you'}</span></span>
         <button type="button" class="btn sm ink" data-a="booking" data-id="${p.id}">Sign off</button></div>`).join('')}
-        <p class="xs g">Signing off opens the booking, with the balance shown before you pay. Something wrong? Report a problem there instead.</p></div>`;
+        <p class="xs g">Signing off opens the booking, with the balance shown before you pay. Each deposit is held by Stripe until you sign off. Something wrong? Report a problem there instead.</p></div>`;
     }
     if (x.k === 'wrap' && dayDone) return `<div class="sd-now"><p class="s g">Waiting for ${solo ? nm : 'everyone'} to mark it wrapped.</p></div>`;
     return '';
@@ -102,6 +102,39 @@ function tracker(s) {
   return `<ol class="sd-track" aria-label="After the shoot">${steps.map((x, i) => `<li class="${x.done ? 'done' : i === now ? (x.k === 'sign' ? 'now act' : 'now') : x.soon ? 'soon' : ''}">
       <span class="sd-dot" aria-hidden="true"></span><div class="grow"><div class="sd-l"><b>${x.l}</b>${x.done ? '<span class="st ok xs">Done</span>' : i === now ? `<span class="st ${x.k === 'sign' ? 'act' : 'wait'} xs">${x.k === 'sign' ? 'Needs you' : 'Next'}</span>` : x.soon ? '<span class="xs m">Not on Embr yet</span>' : ''}</div>
       ${x.sub ? `<div class="xs g">${x.sub}</div>` : ''}${i === now ? card(x) : ''}</div></li>`).join('')}</ol>`;
+}
+
+// the day before and the shoot day itself: getting there comes first (Airbnb "Getting there", Vrbo arrival guide)
+const near = (s) => s.shoot_date === today() || s.shoot_date === addDays(1)
+  || (s.days > 1 && s.shoot_date <= today() && addDays(s.days - 1, s.shoot_date) >= today());
+function gettingThere(s, call) {
+  return `<section class="sd-there" aria-label="Getting there">
+    <div class="sd-when"><span class="sd-tag">${whenLabel(s.shoot_date)}</span><span>${dRangeLong(s.shoot_date, s.days)}</span></div>
+    <h3 class="sd-th">Getting there</h3>
+    ${s.location ? `<a class="sd-addr" href="${esc(mapsUrl(s.location))}" target="_blank" rel="noopener" data-maps>${RICON.pin}<span class="grow"><b>${esc(s.location)}</b><span class="xs g">Open in maps</span></span><span aria-hidden="true">›</span></a>`
+      : '<p class="s g">The address isn\'t set yet. Add it in the group booking so everyone gets it.</p>'}
+    <div class="sd-call"><span class="xs g">Call time</span><b>${call ? esc(call) : 'To confirm'}</b></div>
+    ${s.location ? `<div class="sd-acts2"><a class="btn primary" href="${esc(mapsUrl(s.location))}" target="_blank" rel="noopener" data-maps>Get directions</a><button type="button" class="btn" data-a="copy-place" data-place="${esc(s.location)}">Copy address</button></div>` : ''}
+  </section>`;
+}
+// "Need to make a change?" with the real no-cost cancellation deadline, the same rule as each booking
+// (free_cancel_until and late_cancel_p from the database; GetYourGuide puts it as a sentence with a date)
+function changeBlock(s, on) {
+  const live = on.filter((p) => p.status === 'confirmed');
+  if (!live.length) return '';
+  const st = S.me.settings;
+  const lastDay = live.map((p) => p.free_cancel_until).sort()[0];
+  const same = live.every((p) => p.free_cancel_until === lastDay);
+  const open = lastDay >= today();
+  // one person: solo wording (Luke, 2026-12-02)
+  const solo = s.people.length === 1;
+  const nm = solo ? esc(first(s.people[0].talent.name)) : '';
+  const who = solo ? nm : 'anyone', they = 'their';
+  return `<section class="sd-change"><h3 class="rsec">Need to make a change?</h3>
+    <p class="s">${open
+      ? `Cancel ${who} until 11:59pm on ${dMed(lastDay)}${same ? '' : ' (the earliest of their dates)'} and ${they} deposit is refunded in full. That's ${cancelWindow(st)}. After that, they're paid part of their session fee from the deposit and the rest is refunded.`
+      : `It's past the no-cost cancellation time (${cancelWindow(st)}). If you cancel ${solo ? nm : 'someone'} now, they're paid part of their session fee from the deposit and the rest is refunded.`}</p>
+    <p class="xs g mt8">${solo ? `Cancel from ${nm}'s booking` : "Cancel from each person's booking"}, where the amounts are shown before you confirm.</p></section>`;
 }
 
 function hubLayer(s) {
@@ -116,12 +149,12 @@ function hubLayer(s) {
   return {
     kind: 'sheet', cls: 'shootday', shootday: s.id, label: s.title + ' shoot day',
     head: `<div class="grow st-hd"><b class="st-ttl">${esc(s.title)}</b><span class="xs g">Shoot day</span></div>`,
-    body: `<section class="sd-band" aria-label="When and where">
+    body: `${near(s) ? gettingThere(s, call) : `<section class="sd-band" aria-label="When and where">
         <div class="sd-when"><span class="sd-tag">${whenLabel(s.shoot_date)}</span><span>${dRangeLong(s.shoot_date, s.days)}</span></div>
         <div class="sd-kv"><div><span class="xs">Call time</span><b>${call ? esc(call) : 'To confirm'}</b></div>
           <div><span class="xs">Location</span><b>${s.location ? esc(s.location) : 'To confirm'}</b></div></div>
-        ${s.location ? `<div class="sd-acts">${dirBtn(s.location, 'onblack')}<button type="button" class="btn quiet onblack" data-a="copy-place" data-place="${esc(s.location)}">Copy</button></div>` : ''}
-      </section>
+        ${s.location ? `<div class="sd-acts">${dirBtn(s.location, 'onblack')}<button type="button" class="btn quiet onblack" data-a="copy-place" data-place="${esc(s.location)}">Copy address</button></div>` : ''}
+      </section>`}
 
       <h3 class="rsec">On set${solo ? '' : ` <span class="g">· ${on.length} confirmed</span>`}</h3>
       <div class="sd-roster">${on.map((p) => rosterRow(p, s)).join('') || '<p class="s g">No one is confirmed yet.</p>'}</div>
@@ -133,7 +166,8 @@ function hubLayer(s) {
         <button type="button" class="btn quiet sd-thread" data-a="shoot" data-id="${s.id}">${RICON.chat}<span>${solo ? 'Open the full chat' : 'Open each person\'s chat'}</span></button></div>
 
       <h3 class="rsec">Deliverables and review</h3>
-      ${tracker(s)}`,
+      ${tracker(s)}
+      ${changeBlock(s, on)}`,
   };
 }
 

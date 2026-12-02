@@ -5,12 +5,13 @@
 //            plus a black showreel tile with a play button when the creative has a
 //            video link (TikTok and Behance thumbnails mark video with a play icon)
 //   on top   day rate on a small black pill, heart top right (PR 27, DESIGN_RULES 4.4)
-//   below    name with the rating or trust line on the right (Airbnb), then role and city
+//   below    name with the trust line on the right (Airbnb), then role and city
 //   action   "Add to group" for brands only, leading to the group booking (was "Add to shoot", snag list 3). Talent never see it and can't apply.
 //
-// The card only shows a star rating when the data has one (t.rating and t.reviews).
-// Embr has no reviews yet, so today the right of the name shows "Rebooked by N brands"
-// when that is true, and nothing otherwise. No made-up numbers.
+// Star ratings are private: brands rate after sign-off, talent never see stars, and ratings
+// only feed ranking (Decision (Luke, 2026-12-02)). The card never shows a rating or a review
+// count, whatever the data holds. The right of the name shows "Rebooked by N brands" when
+// that is true, and nothing otherwise. No made-up numbers.
 import { S } from '../state.js';
 import { photoUrl } from '../api.js';
 import { esc, pounds, plural, rolesOf, rolesTxt } from '../ui.js';
@@ -19,7 +20,6 @@ import { ICON } from '../icons.js';
 
 const MAX_PHOTOS = 5;
 const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>';
-const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.8 6.2.9-4.5 4.4 1.1 6.3L12 17.4l-5.6 3 1.1-6.3L3 9.7l6.2-.9z" fill="currentColor"/></svg>';
 
 // where a video link lives, for the showreel tile ("Vimeo", "TikTok"); unknown hosts say "Video"
 const HOSTS = [['youtu', 'YouTube'], ['vimeo', 'Vimeo'], ['tiktok', 'TikTok'], ['instagram', 'Instagram'], ['drive.google', 'Google Drive']];
@@ -45,8 +45,8 @@ function slide(m, t, i, n) {
   return `<div class="cc-slide" aria-label="${label}, photo"><img src="${esc(m.src)}" alt="" loading="${i ? 'lazy' : 'eager'}" decoding="async" draggable="false"></div>`;
 }
 
-function ratingTxt(t) {
-  if (t.reviews > 0 && t.rating) return `<span class="cc-rating" aria-label="Rated ${esc(t.rating)} from ${plural(t.reviews, 'review')}">${STAR}${Number(t.rating).toFixed(1)}<span class="cc-n">(${esc(t.reviews)})</span></span>`;
+// trust line only: never a star rating or review count (ratings are private, see above)
+function trustTxt(t) {
   if (t.rebooked_by) return `<span class="cc-trust">Rebooked by ${plural(t.rebooked_by, 'brand')}</span>`;
   return '';
 }
@@ -71,7 +71,7 @@ export function creativeCard(t, { save = true, cta = true } = {}) {
       ${save && brand ? `<button class="save" data-a="save" data-id="${t.id}" aria-pressed="${!!t.saved}" aria-label="${t.saved ? 'Remove from shortlist' : 'Save to shortlist'}">${ICON.heart}</button>` : ''}
     </div>
     <div class="cc-body">
-      <div class="cc-top"><button type="button" class="cc-nm" data-a="talent" data-id="${t.id}" aria-label="${esc(what)}">${esc(t.name)}${t.verified ? ICON.tick : ''}</button>${ratingTxt(t)}</div>
+      <div class="cc-top"><button type="button" class="cc-nm" data-a="talent" data-id="${t.id}" aria-label="${esc(what)}">${esc(t.name)}${t.verified ? ICON.tick : ''}</button>${trustTxt(t)}</div>
       <div class="cc-role">${esc(rolesTxt(t))}</div>
       <div class="cc-meta">${esc(place)}</div>
     </div>

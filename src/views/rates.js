@@ -62,10 +62,13 @@ export function rateCard(t) {
 // ---------------------------------------------------------------- the editor
 const hoursOpts = (k, v) => { const { lo, hi } = PKG[k]; let h = ''; for (let i = lo; i <= hi; i++) h += `<option value="${i}" ${+v === i ? 'selected' : ''}>${i} hours</option>`; return h; };
 
+// Fiverr's "Upcoming unavailable dates" list with Edit, plus one line on what blocking does. The rule is in the
+// database: _is_free() refuses an offer on a blocked day and a date search leaves the talent out.
 function blockedList(t) {
-  const rs = rangesOf(t.off_days);
+  const rs = rangesOf(t.off_days).filter((r) => r.to >= today());
   if (!rs.length) return '<p class="s g blk-none">No dates blocked. Every day is open to offers.</p>';
-  return `<ul class="blk-list">${rs.map((r) => `<li><span class="grow"><b>${rangeTxt(r)}</b><span class="xs g">${plural(r.n, 'day')}</span></span><button type="button" class="btn sm quiet" data-a="unblock" data-from="${r.from}" data-to="${r.to}" aria-label="Unblock ${esc(rangeTxt(r))}">Unblock</button></li>`).join('')}</ul>`;
+  return `<h3 class="blk-h">Upcoming unavailable dates</h3><p class="s g blk-say">Brands can't send you an offer for these days, and you don't show in searches for them.</p>
+    <ul class="blk-list">${rs.map((r) => `<li><span class="grow"><b>${rangeTxt(r)}</b><span class="xs g">${plural(r.n, 'day')}</span></span><button type="button" class="btn sm quiet" data-a="blk-edit" data-from="${r.from}" data-to="${r.to}" aria-label="Edit ${esc(rangeTxt(r))}">Edit</button><button type="button" class="btn sm quiet" data-a="unblock" data-from="${r.from}" data-to="${r.to}" aria-label="Unblock ${esc(rangeTxt(r))}">Unblock</button></li>`).join('')}</ul>`;
 }
 
 function preview(form) {
@@ -155,10 +158,30 @@ export function refreshDates() {
 }
 F['f-block'] = async (form) => {
   const d = formData(form);
+  const { editFrom, editTo } = form.dataset;
+  // editing a range: free the old days, then block the new ones
+  if (editFrom) S.me = await rpc('set_off_range', { p_from: editFrom, p_to: editTo, p_off: false });
   S.me = await rpc('set_off_range', { p_from: d.from, p_to: d.to, p_off: true });
+  blkFormReset(form);
   refreshDates();
-  toast(d.from === d.to ? `${dMed(d.from)} blocked` : `${dMed(d.from)} to ${dMed(d.to)} blocked`);
+  toast(`${editFrom ? 'Changed to ' : ''}${d.from === d.to ? `${dMed(d.from)}` : `${dMed(d.from)} to ${dMed(d.to)}`}${editFrom ? '' : ' blocked'}`);
 };
+function blkFormReset(form) {
+  delete form.dataset.editFrom; delete form.dataset.editTo;
+  form.querySelector('button[type=submit]').textContent = 'Block these dates';
+  form.querySelector('[data-a=blk-cancel]')?.remove();
+}
+A['blk-edit'] = (el) => {
+  const form = $('#f-block');
+  if (!form) return;
+  form.dataset.editFrom = el.dataset.from; form.dataset.editTo = el.dataset.to;
+  form.from.value = el.dataset.from; form.to.min = el.dataset.from; form.to.value = el.dataset.to;
+  form.querySelector('button[type=submit]').textContent = 'Save these dates';
+  if (!form.querySelector('[data-a=blk-cancel]')) form.insertAdjacentHTML('beforeend', '<button type="button" class="btn quiet full" data-a="blk-cancel">Cancel</button>');
+  form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  form.from.focus({ preventScroll: true });
+};
+A['blk-cancel'] = () => { const form = $('#f-block'); if (form) { blkFormReset(form); form.from.value = form.to.value = today(); } };
 A.unblock = async (el) => {
   const { from, to } = el.dataset;
   S.me = await rpc('set_off_range', { p_from: from, p_to: to, p_off: false });

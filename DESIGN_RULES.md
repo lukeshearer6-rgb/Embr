@@ -119,6 +119,8 @@ Screen key used below (all iOS, open on Mobbin):
 
 3.6 For Embr: brand "Make an offer" and talent "Accept" follow 3.3. Saving talent to a shortlist, quick status changes and "more options" follow 3.1. Board filters follow 3.2.
 
+3.7 **Private rating after sign-off** follows 3.1: a short sheet straight after the money is released, one row of five stars per question (each star a 48px target, ink not orange), "Amara won't see your stars", an optional note, Skip and Send, then a thank-you that replaces the sheet. Evidence: Airtasker releasing payment, separate star ratings with "Usama won't see your star rating" ([Mobbin](https://mobbin.com/flows/5fa506cb-6266-4f20-8ca4-3eae48c9c825), checked 2026-12-02 in docs/research/r11-mobbin-flow-audit.md flow 15). Like the "Offer sent" sheet, it opens over the booking it belongs to (the one allowed exception to 3.5, because it closes back to that booking); its second step replaces it rather than stacking.
+
 **Current app** (`src/style.css` lines 161-171, 416-419, 502-503)
 - `.dialog` becomes a bottom sheet with a grabber at 820px and below, but at **560px and below (most phones) it loses its rounded corners and grabber** (`.dialog{border-radius:0}`, `.dialog:before{display:none}`). Every sheet observed keeps both (rule 3.1). Square corners can stay elsewhere for the brand look, but a sheet needs the grabber so people know it can be swiped away.
 - `.sheet` (booking and profile detail) is a full-screen panel that slides in from the right. This matches rule 3.3 for booking steps.

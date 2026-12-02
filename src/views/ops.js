@@ -28,8 +28,17 @@ V.bookings = async () => {
 };
 A.opsfilter = (el) => { filter = el.dataset.s; rerender(); };
 
+// private brand ratings (Decision (Luke, 2026-12-02)): staff read them here; talent and brands never see them
+function ratingsSec(list) {
+  const n = (v) => (v == null ? '–' : Number(v).toFixed(1));
+  return `<h2 class="sec">Private ratings (${list.length})</h2><p class="s g measure mb12">Brands rate each person after sign-off, out of 5. Talent never see these. From 3 reviews they nudge the brief ranking a little (between -4 and +4 on portfolio depth); below 3 they have no effect.</p>
+  ${list.length ? `<div class="list mb48 ops-ratings">${list.map((r) => `<div class="item"><div class="grow"><div class="ttl">${esc(r.name || '(no name)')} <span class="s g">${plural(r.count, 'review')}</span></div>
+    <div class="meta"><span>Punctuality ${n(r.punctuality)}</span><span>Communication ${n(r.communication)}</span><span>As on profile ${n(r.as_profile)}</span><span>Overall ${n(r.overall)}</span><span>${r.count >= 3 ? 'Ranking nudge ' + (r.nudge > 0 ? '+' : '') + r.nudge : 'Not used in ranking yet'}</span></div>
+    ${r.notes.length ? `<ul class="plain-list s mt8">${r.notes.map((x) => `<li>“${esc(x.note)}” <span class="g">${esc(x.brand)}, ${esc(x.title)}, ${dMed(x.at)}</span></li>`).join('')}</ul>` : ''}</div></div>`).join('')}</div>` : '<div class="empty mb48" style="padding:16px 0">No ratings yet.</div>'}`;
+}
+
 V.people = async () => {
-  const p = await rpc('ops_people');
+  const [p, ratings] = await Promise.all([rpc('ops_people'), rpc('ops_reviews')]);
   const idSt = (t) => (t.verified ? '<span class="st ok">18+ verified</span>' : t.identity_status === 'under_18' ? '<span class="st bad">Under 18</span>' : t.identity_status === 'review' ? '<span class="st warn">ID: confirm age</span>' : t.identity_status ? `<span class="st wait">${esc(t.identity_status)}</span>` : '<span class="st off">No ID check</span>');
   const review = p.talent.filter((t) => t.identity_status === 'review' && !t.verified);
   return `<h1 class="display t-48 mb24">People</h1>
@@ -37,6 +46,7 @@ V.people = async () => {
     <div class="list mt12">${review.map((t) => `<div class="item"><div class="grow"><div class="ttl">${esc(t.name || '(no name yet)')}</div><div class="meta"><span>${esc(t.email)}</span></div></div><a class="btn sm quiet" href="https://dashboard.stripe.com/test/identity/verification-sessions" target="_blank" rel="noopener">Open Stripe</a><button class="btn sm primary" data-a="confirm-age" data-id="${t.id}" data-name="${esc(t.name || t.email)}">Confirm 18+</button></div>`).join('')}</div></section>` : ''}
   <h2 class="sec">Talent (${p.talent.length})</h2>${p.talent.length ? `<div class="list mb48">${p.talent.map((t) => `<button class="item" data-a="talent" data-id="${t.id}">${thumb(t)}<div class="grow"><div class="ttl">${esc(t.name || '(no name yet)')}${t.handle ? ' <span class="s g">@' + esc(t.handle) + '</span>' : ''}</div><div class="meta"><span>${esc(t.email)}</span><span>${esc(rolesTxt(t))}, ${esc(t.city)}</span>${t.published ? "" : "<span>Hidden: profile not finished</span>"}<span>${t.day_rate ? pounds(t.day_rate) + ' a day' : 'No rate'}</span><span>Joined ${dMed(t.joined)}</span><span>${plural(t.bookings, 'booking')}</span></div></div>
     <div class="amt"><div>${idSt(t)}</div><div class="mt4">${t.payouts_enabled ? '<span class="st ok">Payouts</span>' : '<span class="st off">No payouts</span>'}</div><div class="mt4">${t.published ? '<span class="st ok">Live</span>' : '<span class="st off">Hidden</span>'}</div></div></button>`).join('')}</div>` : '<div class="empty">No talent yet. Send some invites.</div>'}
+  ${ratingsSec(ratings)}
   <h2 class="sec">Brands (${p.brands.length})</h2>${p.brands.length ? `<div class="list">${p.brands.map((b) => `<div class="item">${thumb(b, true)}<div class="grow"><div class="ttl">${esc(b.name || '(no name yet)')}</div><div class="meta"><span>${esc(b.contact_name || '')}</span><span>${esc(b.email)}</span><span>${esc(b.city)}</span><span>Joined ${dMed(b.joined)}</span><span>${plural(b.briefs, 'brief')}, ${plural(b.bookings, 'booking')}</span></div></div></div>`).join('')}</div>` : '<div class="empty">No brands yet.</div>'}`;
 };
 

@@ -720,7 +720,7 @@ header.top .viewas{color:#a7a9ae} header.top .viewas button[aria-pressed=true]{b
 .fcount{margin:16px 0 12px}
 /* CreativeCard (src/views/card.js, docs/dev/creative-card.md): swipeable media with dots (Airbnb),
    play badge and black showreel tile for video (TikTok, Behance), day rate pill and 48px heart (PR 27),
-   name with rating or trust line on the right (Airbnb), one "Add to shoot" action (brands only) */
+   name with the trust line on the right (Airbnb; star ratings are private and never shown), one "Add to shoot" action (brands only) */
 .feed{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:28px 16px}
 .cc{position:relative;display:flex;flex-direction:column;min-width:0;cursor:pointer;animation:rise .45s cubic-bezier(.2,.8,.2,1) both}
 .cc-frame{position:relative;border-radius:var(--r);overflow:hidden;background:var(--backdrop)}
@@ -749,9 +749,6 @@ header.top .viewas{color:#a7a9ae} header.top .viewas button[aria-pressed=true]{b
 .cc-top{display:flex;align-items:baseline;gap:8px;justify-content:space-between}
 .cc-nm{font-weight:700;font-size:var(--fs-body);min-width:0;text-align:left;padding:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cc-nm .verified{width:14px;height:14px}
-.cc-rating{flex:none;display:inline-flex;align-items:center;gap:3px;font-size:var(--fs-sub);font-weight:600}
-.cc-rating svg{width:12px;height:12px}
-.cc-rating .cc-n{color:var(--graphite);font-weight:400}
 .cc-trust{flex:none;font-size:var(--fs-meta);font-weight:600;color:var(--ok);white-space:nowrap}
 .cc-role{font-size:var(--fs-sub);color:var(--ink);line-height:1.4;margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cc:hover .cc-nm{text-decoration:underline;text-underline-offset:3px}
@@ -1435,3 +1432,153 @@ header.top .viewas{color:var(--graphite)} header.top .viewas button[aria-pressed
 .cc-add.btn,.cd-add.btn,.seg.bkseg button,.estate .es-acts .btn,.btn.sm.dirbtn,.blk-list .btn.sm,.sd-acts .btn,.fitacts .btn,.oc-acts .btn{height:48px;min-height:48px}
 .cc-add.btn{font-size:14px}
 @media (max-width:820px){.btn.sm{height:48px;padding:0 16px;font-size:14px}}
+
+/* ---------------------------------------------------------------- Mobbin flow round 1 (docs/research/r11-mobbin-flow-audit.md)
+   code sign-in, ID check intro, payouts card and earnings, exact sign-off deadline, pinned signature bar */
+/* code sign-in (Headway): email in the heading, one box per digit, resend countdown */
+.code-title{font-size:34px;line-height:1.1}
+.code-mail{display:block;margin-top:12px;font-weight:500;color:var(--graphite);font-family:Archivo,system-ui,sans-serif;font-size:17px;letter-spacing:0;line-height:1.35;overflow-wrap:anywhere}
+#code-to{color:var(--ink);font-weight:600}
+.otp{--n:6;display:grid;grid-template-columns:repeat(var(--n),minmax(0,56px));gap:8px;border:0;padding:0;margin:16px 0 0;min-width:0}
+.otp .otp-d{height:56px;padding:0;text-align:center;font-size:24px;font-weight:600;font-variant-numeric:tabular-nums;caret-color:var(--ink)}
+.code-acts{display:flex;flex-wrap:wrap;gap:4px;margin-left:-12px}
+.code-acts .btn:disabled{color:var(--mist);opacity:1;cursor:default}
+.code-acts .btn:disabled:hover{background:transparent}
+/* ID check intro and the calm "we'll let you know" state */
+.id-pts dt{font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;color:var(--mist);margin-top:24px}
+.id-pts dt:first-child{margin-top:0}
+.id-pts dd{margin:6px 0 0;font-size:15px;line-height:1.5}
+.id-wait{background:var(--stone);border-radius:var(--r);padding:14px 16px}
+.id-wait b{font-weight:600}
+/* payouts card (Rover): a tick, "Connected to Stripe", "Powered by Stripe" */
+.po-ok{display:flex;gap:12px;align-items:center}
+.po-ok b{display:block;font-weight:600}
+.po-ok .xs{display:block}
+.po-tick{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--ok-tint);color:var(--ok)}
+.po-by{letter-spacing:.02em}
+.earn-h{font-size:13px;font-weight:600;color:var(--graphite);margin:20px 0 4px}
+.earnings .earn-h:first-of-type{margin-top:4px}
+.earnings .item .money{font-weight:600;white-space:nowrap}
+/* sign-off bar: deposit line, then Report a problem beside the pay button */
+.sheet .ft:has(.sobar){display:block}
+.sobar{display:grid;grid-template-columns:auto 1fr;gap:8px 10px;align-items:center;width:100%}
+.sobar .so-held{grid-column:1/-1;display:flex;align-items:center;gap:6px;margin:0}
+.sobar .btn{min-height:48px}
+.sobar .btn.primary{justify-content:center}
+.so-due b{font-weight:600}
+/* review and sign: "Needs your signature" pinned with the action (Docusign) */
+.sheet .ft:has(.signbar){display:block}
+.signbar{display:flex;align-items:center;gap:8px;width:100%;flex-wrap:wrap}
+.signbar .sb-st{flex:1 1 180px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.signbar .btn{min-height:48px}
+@media (max-width:560px){.signbar .sb-st{flex-basis:100%}.signbar .btn.primary{flex:1;justify-content:center}}
+/* group booking: how many have signed */
+.signcount{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.signcount .sc-l{font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;color:var(--mist)}
+.signcount b{font-weight:600}
+
+/* ---------------------------------------------------------------- Mobbin flow round 2 (docs/research/r11-mobbin-flow-audit.md)
+   usage cards, shoot day "Getting there", unavailable dates, brand setup, numbered tips, group total bar */
+/* usage in three calm cards (Redfin) */
+.ucards{display:grid;gap:8px;margin:4px 0 16px}
+.ucard{display:flex;gap:14px;align-items:flex-start;background:var(--stone);border-radius:var(--r);padding:14px 16px}
+.ucard b{display:block;font-size:13px;font-weight:600;color:var(--graphite)}
+.ucard p{margin:2px 0 0;font-size:13px;line-height:1.45;color:var(--graphite)}
+.ucard .uc-v{font-size:16px;font-weight:600;color:var(--ink);margin-top:2px}
+.uc-ic{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--paper);color:var(--ink)}
+.info-sheet .ucards{margin-top:0}
+/* shoot day: getting there first (Airbnb, Vrbo), the change deadline lower down (GetYourGuide) */
+.sd-there{padding:4px 0 20px;border-bottom:1px solid var(--line);margin-bottom:8px}
+.sd-there .sd-when{color:var(--graphite)}
+.sd-there .sd-tag{background:var(--ink);color:#fff;border-radius:var(--pill);padding:3px 10px}
+.sd-th{font-family:var(--display);font-weight:500;font-size:28px;line-height:1.1;margin:16px 0 12px}
+.sd-addr{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 14px;background:var(--stone);border-radius:var(--r);color:var(--ink);text-decoration:none}
+.sd-addr svg{flex:none;width:22px;height:22px}
+.sd-addr b{display:block;font-weight:600}
+.sd-addr .xs{display:block}
+.sd-call{display:flex;justify-content:space-between;align-items:baseline;padding:14px 0;border-bottom:1px solid var(--line)}
+.sd-call b{font-family:var(--display);font-weight:500;font-size:22px}
+.sd-acts2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+.sd-acts2 .btn{width:100%}
+.sd-change{margin-top:8px}
+/* blocked dates: "Upcoming unavailable dates" (Fiverr) */
+.blk-h{font-size:15px;font-weight:600;margin:0}
+.blk-say{margin:4px 0 8px}
+.blk-list li .btn+.btn{margin-left:-4px}
+/* brand "Get set up": segmented bar and ticks (Nextdoor, monday.com) */
+.setup{background:var(--stone);border-radius:var(--r);padding:18px 16px 14px}
+.setup h3{font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:600}
+.segbar{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px}
+.segbar i{height:4px;border-radius:2px;background:var(--line2)}
+.segbar i.on{background:var(--ink)}
+.setup-l{list-style:none;margin:0;padding:0}
+.setup-l li{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.setup-l li:last-child{border-bottom:0}
+.setup-l b{display:block;font-weight:600;font-size:14px}
+.setup-l .xs{display:block}
+.setup-l li.ok b{color:var(--graphite)}
+.su-tick{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--line2);color:#fff}
+.setup-l li.ok .su-tick{background:var(--ink);border-color:var(--ink)}
+/* numbered tips ("2 of 3") */
+.tip-n{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;color:#a7a9ae;margin-bottom:2px}
+/* group booking: the running total stays pinned */
+.rf-top{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.rf-n{font-size:14px;font-weight:600}
+
+/* ---------------------------------------------------------------- Mobbin flow round 3 (docs/research/r11-mobbin-flow-audit.md)
+   availability checks (D19) and the "Offer sent" sheet */
+.chk{margin:8px 0 0}
+.chk-btn{min-height:48px}
+.ck-h{font-size:15px;font-weight:600}
+.ck-list{border-top:1px solid var(--line)}
+.ck-row{display:flex;align-items:center;gap:12px;min-height:64px;padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.ck-row .thumb{width:44px;height:44px;border-radius:50%;background:var(--stone) center/cover;display:grid;place-items:center;flex:none}
+.ck-row b{display:block;font-weight:600}
+.ck-row .xs{display:block}
+.ck-row input{width:24px;height:24px;accent-color:var(--ink);flex:none;margin:12px}
+.cd-bar .st{font-size:12px}
+/* talent: the anonymised availability card */
+.avail{display:grid;gap:12px;margin-top:24px}
+.avail-card{border:1px solid var(--line);border-radius:var(--r);padding:18px 16px}
+.av-k{font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;color:var(--embr-text);margin:0}
+.av-q{font-family:var(--display);font-weight:500;font-size:24px;line-height:1.15;margin:6px 0 0}
+.av-kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:16px 0 0;border-top:1px solid var(--line)}
+.av-kv>div{padding:10px 8px 10px 0}
+.av-kv>div+div{padding-left:10px;border-left:1px solid var(--line)}
+.av-kv dt{font-size:10px;letter-spacing:.12em;text-transform:uppercase;font-weight:600;color:var(--mist)}
+.av-kv dd{margin:4px 0 0;font-size:14px;font-weight:600}
+.av-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+.av-acts .btn{width:100%}
+/* "Offer sent": what happens next, in three short steps */
+.sent-steps{list-style:none;margin:0;padding:0;counter-reset:s}
+.sent-steps li{position:relative;padding:0 0 16px 40px;counter-increment:s}
+.sent-steps li:before{content:counter(s);position:absolute;left:0;top:0;width:26px;height:26px;border-radius:50%;background:var(--stone);display:grid;place-items:center;font-size:13px;font-weight:600}
+.sent-steps b{display:block;font-weight:600}
+.sent-steps span{display:block;font-size:13px;color:var(--graphite)}
+/* optional offer reply window (expiry option) */
+.sent-reply{margin:0 0 12px;padding:12px 14px;border-radius:12px;background:var(--stone)}
+.reply-left{color:var(--graphite)}
+p.reply-left{margin:0 0 12px}
+/* private star ratings after sign-off (R11 item 7; Airtasker "won't see your star rating"). Stars are ink, never orange (6.3). */
+.rate-private{margin:0 0 8px;padding:12px 14px;border-radius:12px;background:var(--stone)}
+.rate-row{border:0;margin:0;padding:12px 0 0;min-width:0}
+.rate-l{display:flex;flex-direction:column;gap:2px;padding:0;font-size:15px}
+.rate-l b{font-weight:600}
+.stars{display:flex;margin:-2px 0 0 -10px}
+.star{position:relative;display:grid;place-items:center;width:48px;height:48px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.star input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}
+.star svg{width:30px;height:30px;fill:none;stroke:var(--mist);stroke-width:1.5;stroke-linejoin:round;transition:fill .18s cubic-bezier(.2,.8,.2,1),stroke .18s cubic-bezier(.2,.8,.2,1),transform .18s cubic-bezier(.2,.8,.2,1)}
+.star:active svg{transform:scale(.9)}
+.star input:focus-visible+svg{outline:2px solid var(--ink);outline-offset:3px;border-radius:4px}
+.stars[data-v="1"] .star:nth-child(-n+1) svg,.stars[data-v="2"] .star:nth-child(-n+2) svg,.stars[data-v="3"] .star:nth-child(-n+3) svg,
+.stars[data-v="4"] .star:nth-child(-n+4) svg,.stars[data-v="5"] .star:nth-child(-n+5) svg{fill:var(--ink);stroke:var(--ink)}
+.rate-note{margin-top:16px}
+.rate-note .hint{font-weight:400}
+.rate-err{color:var(--bad);margin:10px 0 0}
+.ratesheet .ft .btn{min-height:48px;flex:1}
+.raterow{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:10px 16px;background:var(--stone);color:var(--ink);border-radius:12px;text-align:left}
+.raterow .grow{display:flex;flex-direction:column;line-height:1.3}
+.raterow b{font-weight:600}
+.rr-stars{display:flex;gap:2px;flex:none}
+.rr-stars svg{width:14px;height:14px;fill:none;stroke:var(--graphite);stroke-width:1.6}
+@media (prefers-reduced-motion:reduce){.star svg{transition:none}.star:active svg{transform:none}}

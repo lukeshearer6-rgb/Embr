@@ -546,6 +546,58 @@ async function main() {
   assert.ok((await call(rivet, 'brief_detail', ga)).roles[0].ranked.some((t) => t.name === 'Amara Okafor'));
   ok('optional gender: a brief casting men leaves out women, keeps people who didn\'t say (after matches), and "any" shows everyone');
 
+  // --- brand-asked availability checks (D19, Decision (Luke, 2026-11-30), r9 option A)
+  {
+    const gaRanked = (await call(rivet, 'brief_detail', ga)).roles[0].ranked.map((t) => t.id);
+    assert.ok(gaRanked.includes(amara.id) && gaRanked.includes(jay.id));
+    await fails(call(amara, 'check_availability', ga, [jay.id], null), /not allowed/i);
+    ok('talent can\'t ask anyone about availability');
+    await fails(call(walkin, 'check_availability', ga, [amara.id], null), /Brief not found/);
+    ok('a brand can only ask about its own brief');
+    await fails(call(rivet, 'check_availability', briefId, [jay.id], null), /only ask people in this brief's matches/);
+    await fails(call(rivet, 'check_availability', ga, [amara.id, jay.id, kid.id, walkin.id], null), /up to three/);
+    ok('a brand can only ask people in that brief\'s matches, up to three at once');
+    const asked = await call(rivet, 'check_availability', ga, [amara.id], null);
+    assert.equal(asked.asked, 1); assert.deepEqual(asked.names, ['Amara']);
+    assert.ok(asked.next.some((t) => t.id === jay.id) && !asked.next.some((t) => t.id === amara.id));
+    assert.ok(asked.next.length <= 2);
+    assert.equal((await call(rivet, 'check_availability', ga, [amara.id], null)).asked, 0);
+    ok('asking returns the next ranked matches to ask, and the same person is never asked twice');
+    const note = (await notesOf(amara))[0];
+    assert.match(note, /^A brand wants to know if you're free on \w{3} \d{1,2} \w{3}\. Answer on Today\.$/);
+    assert.doesNotMatch(note, /Rivet|Any/);
+    const mc = await call(amara, 'my_checks');
+    assert.equal(mc.length, 1);
+    assert.deepEqual(Object.keys(mc[0]).sort(), ['answered_at', 'asked_at', 'city', 'days', 'id', 'role', 'shoot_date', 'status']);
+    assert.doesNotMatch(JSON.stringify(mc), /Rivet|"Any"|rate|fee|brand|title|description/i);
+    assert.equal(mc[0].role, 'Model'); assert.equal(mc[0].status, 'asked');
+    ok('talent see an anonymised check: role, date, days and city, never the brand, the brief or a fee');
+    await fails(as(amara, (q) => q('select * from availability_checks')), /permission denied/);
+    await fails(as(amara, (q) => q('select * from briefs')), /permission denied/);
+    await fails(call(amara, 'brief_detail', ga), /not allowed/i);
+    await fails(call(amara, 'brief_checks', ga), /not allowed/i);
+    assert.deepEqual(await call(walkin, 'brief_checks', ga), []);
+    ok('talent still can\'t read briefs or the checks table, and other brands see nothing');
+    await fails(call(jay, 'answer_check', mc[0].id, true), /Not found/);
+    await fails(call(rivet, 'answer_check', mc[0].id, true), /not allowed/i);
+    ok('only the person asked can answer, and brands can\'t answer for them');
+    const after = await call(amara, 'answer_check', mc[0].id, true);
+    assert.equal(after[0].status, 'free');
+    const amaraRank = (await call(rivet, 'brief_detail', ga)).roles[0].ranked.find((t) => t.id === amara.id);
+    assert.equal(amaraRank.check, 'free');
+    assert.match((await notesOf(rivet))[0], /^Amara is free on .* for “Any”\. Send an offer when you're ready\.$/);
+    await call(rivet, 'check_availability', ga, [jay.id], null);
+    const jc = await call(jay, 'my_checks');
+    await call(jay, 'answer_check', jc[0].id, false);
+    assert.equal((await call(rivet, 'brief_detail', ga)).roles[0].ranked.find((t) => t.id === jay.id).check, 'not_free');
+    assert.deepEqual((await call(rivet, 'brief_checks', ga)).map((c) => c.status).sort(), ['free', 'not_free']);
+    ok('answers show on the brand\'s ranked list as free or not free, and the brand is told');
+    await call(rivet, 'close_brief', ga);
+    assert.equal((await call(amara, 'my_checks')).length, 0);
+    await fails(call(amara, 'answer_check', mc[0].id, false), /no longer needs an answer/);
+    ok('closing the brief clears the check from the talent\'s screen');
+  }
+
   // options
   const ob1 = await call(rivet, 'create_brief', { title: 'Options test', city: 'Manchester', shoot_date: today(45), days: 1,
     roles: [{ category: 'Model', spots: 1, days: 1, rate_min: 100, rate_max: 900, travel: 'covered' }] });
@@ -689,6 +741,161 @@ async function main() {
   await fails(call(rivet, 'svc_shoot_deposits_due', '00000000-0000-0000-0000-000000000000', rivet.id), /permission denied/);
   await fails(call(rivet, 'svc_set_shoot_checkout', 'cs_x', []), /permission denied/);
   ok('only the server can see or set group deposit payments');
+
+  // --- optional: offers lapse after the reply window (settings.offer_reply_hours, 48 by default)
+  {
+    const P = (d) => ({ talent_id: amara.id, title: 'Reply window ' + d, shoot_date: today(d), days: 1, day_rate: 200, usage_terms: { where: ['social'], months: 6, area: 'uk' }, agree: true });
+    assert.equal((await call(rivet, 'me')).settings.offer_reply_hours, 48);
+    const e1 = await call(rivet, 'create_offer', P(120));
+    const hrs = async (id) => +(await db.query('select extract(epoch from reply_by - now()) / 3600 h from bookings where id = $1', [id])).rows[0].h;
+    assert.ok(Math.abs(await hrs(e1) - 48) < 0.1, 'a new offer has 48 hours');
+    const d1 = await call(amara, 'booking_detail', e1);
+    assert.ok(Math.abs((new Date(d1.reply_by) - Date.now()) / 3.6e6 - 48) < 0.1); ok('a new offer gets a 48-hour reply window, from the one setting');
+    // the brand changes the terms: the clock restarts
+    await db.query("update bookings set reply_by = now() + interval '2 hours' where id = $1", [e1]);
+    await db.query('update bookings set day_rate = 210 where id = $1', [e1]);
+    assert.ok(Math.abs(await hrs(e1) - 48) < 0.1);
+    await db.query("update bookings set reply_by = now() + interval '2 hours' where id = $1", [e1]);
+    await db.query("update bookings set location = 'Studio B' where id = $1", [e1]);
+    assert.ok(Math.abs(await hrs(e1) - 2) < 0.1); ok('changing the money, date or usage restarts the reply window; other edits don\'t');
+    // time runs out: talent can't accept, and opening the booking lapses it
+    await db.query("update bookings set reply_by = now() - interval '1 minute' where id = $1", [e1]);
+    await fails(call(amara, 'respond_offer', e1, true, true, null, 'Amara Okafor'), /lapsed/);
+    const lapsed = await call(rivet, 'booking_detail', e1);
+    assert.equal(lapsed.status, 'withdrawn'); assert.equal(lapsed.reply_by, null);
+    assert.match(lapsed.cancel_reason || '', /Not accepted within 48 hours/);
+    assert.match((await notesOf(rivet))[0], /Amara didn't reply to “Reply window 120” in time, so the offer has lapsed\. Nothing was charged\./);
+    assert.match((await notesOf(amara))[0], /offer for “Reply window 120” has lapsed/);
+    ok('an offer not accepted in time can\'t be accepted, lapses to withdrawn, and both sides are told');
+    // the 15-minute job lapses the rest; only the server can run it
+    const e2 = await call(rivet, 'create_offer', P(121));
+    await db.query("update bookings set reply_by = now() - interval '1 minute' where id = $1", [e2]);
+    await fails(call(rivet, 'svc_expire_offers'), /permission denied/);
+    assert.equal((await db.query('select public.svc_expire_offers() n')).rows[0].n, 1);
+    assert.equal((await db.query('select status from bookings where id = $1', [e2])).rows[0].status, 'withdrawn');
+    ok('svc_expire_offers lapses overdue offers and is server-only');
+    // option offers keep their own respond_by, so they never lapse here
+    const opt = (await db.query("select count(*)::int n from bookings b join brief_options o on o.booking_id = b.id where b.reply_by is not null")).rows[0].n;
+    assert.equal(opt, 0);
+    assert.ok((await db.query('select count(*)::int n from brief_options where booking_id is not null')).rows[0].n > 0, 'there are option offers to check');
+    ok('offers sent to an option from a brief have no reply window of their own');
+    // the setting changes the window
+    await db.query('update settings set offer_reply_hours = 24 where id = 1');
+    const e3 = await call(rivet, 'create_offer', P(122));
+    assert.ok(Math.abs(await hrs(e3) - 24) < 0.1);
+    await db.query('update settings set offer_reply_hours = 48 where id = 1');
+    await call(rivet, 'withdraw_offer', e3).catch(() => db.query("update bookings set status = 'withdrawn' where id = $1", [e3]));
+    ok('the reply window follows settings.offer_reply_hours');
+  }
+
+  // --- private star reviews (Decision (Luke, 2026-12-02): brands rate after sign-off; talent never see stars;
+  // ratings only feed ranking)
+  {
+    const done = (await db.query("select id, brand_id from bookings where talent_id = $1 and status = 'completed' order by created_at", [amara.id])).rows;
+    const rivetDone = done.filter((x) => x.brand_id === rivet.id).map((x) => x.id);
+    const walkinDone = done.filter((x) => x.brand_id === walkin.id).map((x) => x.id);
+    assert.ok(rivetDone.length >= 3 && walkinDone.length >= 1, 'completed bookings to rate');
+    const open = await call(rivet, 'create_offer', { talent_id: amara.id, title: 'Not done yet', shoot_date: today(140), day_rate: 250, agree: true });
+
+    // the ranking fixture: Amara and Jay tie on everything before portfolio depth, with equal depth, so the
+    // earlier sign-up (Amara) comes first. Restored at the end of this block.
+    const keep = (await db.query('select id, city, day_rate, age_verified, gender from talents where id = any($1)', [[amara.id, jay.id]])).rows;
+    const ka = keep.find((x) => x.id === amara.id);
+    await db.query('update talents set city = $2, day_rate = $3, age_verified = $4, gender = $5 where id = $1', [jay.id, ka.city, ka.day_rate, ka.age_verified, ka.gender]);
+    const depth = async (id) => +(await db.query("select (select count(*) from talent_photos where talent_id = $1 and role = 'Model') + (select count(*) from talent_links where talent_id = $1 and role = 'Model') n", [id])).rows[0].n;
+    const gap = (await depth(amara.id)) - (await depth(jay.id));
+    const pad = gap > 0 ? jay.id : amara.id;
+    for (let i = 0; i < Math.abs(gap); i++) await db.query("insert into talent_links (talent_id, role, url) values ($1, 'Model', 'https://example.com/pad')", [pad]);
+    assert.equal(await depth(amara.id), await depth(jay.id));
+    const rb = await call(rivet, 'create_brief', { title: 'Ranking check', city: ka.city, shoot_date: today(150), roles: [{ category: 'Model', rate_min: 5, rate_max: 900, travel: 'covered' }] });
+    const order = async () => (await call(rivet, 'brief_detail', rb)).roles[0].ranked.map((t) => t.id).filter((id) => id === amara.id || id === jay.id);
+    assert.deepEqual(await order(), [amara.id, jay.id]);
+
+    // the one place for the threshold and weight
+    const nudge = async (n, avg) => (await db.query('select public._review_nudge_for($1, $2) v', [n, avg])).rows[0].v;
+    assert.equal(await nudge(0, null), 0); assert.equal(await nudge(2, 5), 0); assert.equal(await nudge(2, 1), 0);
+    assert.equal(await nudge(3, 5), 4); assert.equal(await nudge(3, 1), -4); assert.equal(await nudge(3, 3), 0);
+    assert.equal(await nudge(10, 4), 2); assert.equal(await nudge(50, 4.8), 4);
+    ok('the ranking nudge is 0 below 3 reviews, then round((average - 3) x 2), never more than 4 either way');
+    await fails(call(rivet, '_review_nudge', amara.id), /permission denied/);
+    await fails(call(amara, '_review_nudge_for', 3, 5), /permission denied/);
+    ok('nobody signed in can call the ranking nudge helpers');
+
+    // who can rate what
+    await fails(call(amara, 'submit_review', rivetDone[0], 5, 5, 5, null), /not allowed/i);
+    await fails(call(amara, 'booking_review', rivetDone[0]), /not allowed/i);
+    ok('talent can\'t rate or ask about ratings');
+    await fails(call(rivet, 'submit_review', open, 5, 5, 5, null), /once the booking is signed off/);
+    assert.deepEqual(await call(rivet, 'booking_review', open), { rated: false, can_rate: false });
+    ok('only completed (signed-off) bookings can be rated');
+    await fails(call(walkin, 'submit_review', rivetDone[0], 5, 5, 5, null), /Booking not found/);
+    await fails(call(walkin, 'booking_review', rivetDone[0]), /Booking not found/);
+    ok('a brand can only rate its own bookings');
+    await fails(call(rivet, 'submit_review', rivetDone[0], 0, 5, 5, null), /star on each row/);
+    await fails(call(rivet, 'submit_review', rivetDone[0], 5, null, 5, null), /star on each row/);
+    await fails(call(rivet, 'submit_review', rivetDone[0], 5, 5, 5, 'x'.repeat(1001)), /1,000/);
+    ok('each of the three rows needs 1 to 5 stars, and the note is capped');
+
+    assert.deepEqual(await call(rivet, 'booking_review', rivetDone[0]), { rated: false, can_rate: true });
+    const r1 = await call(rivet, 'submit_review', rivetDone[0], 1, 1, 1, '  Arrived an hour late.  ');
+    assert.deepEqual(r1, { rated: true, can_rate: false });
+    assert.deepEqual(await call(rivet, 'booking_review', rivetDone[0]), { rated: true, can_rate: false });
+    await fails(call(rivet, 'submit_review', rivetDone[0], 5, 5, 5, null), /already rated/);
+    const row = (await db.query('select * from reviews where booking_id = $1', [rivetDone[0]])).rows[0];
+    assert.equal(row.note, 'Arrived an hour late.'); assert.equal(row.talent_id, amara.id); assert.equal(row.brand_id, rivet.id);
+    ok('a brand rates a completed booking once, with an optional private note');
+
+    // nobody but staff reads them
+    for (const u of [amara, rivet, walkin]) await fails(as(u, (q) => q('select * from reviews')), /permission denied/);
+    await fails(as('anon', (q) => q('select * from reviews')), /permission denied/);
+    await fails(call(amara, 'ops_reviews'), /not allowed/i);
+    await fails(call(rivet, 'ops_reviews'), /not allowed/i);
+    ok('no one signed in can read the reviews table, and only staff see the ratings');
+    const leak = /punctuality|as_profile|"(rating|ratings|reviews?|reviewed|stars|communication|nudge)"|hour late/i;
+    for (const [u, fn, ...a] of [[amara, 'booking_detail', rivetDone[0]], [amara, 'me'], [amara, 'notifications'], [amara, 'my_bookings'],
+      [rivet, 'booking_detail', rivetDone[0]], [rivet, 'talent_detail', amara.id], [walkin, 'talent_detail', amara.id], [rivet, 'search_talent', {}],
+      [rivet, 'brief_detail', rb], ['anon', 'public_talent', 'AMARA']]) {
+      assert.doesNotMatch(JSON.stringify(await call(u, fn, ...a)), leak, `${fn} must not carry ratings`);
+    }
+    assert.doesNotMatch((await notesOf(amara)).join(' '), /\bstars?\b|\brat(ed|ings?)\b|reviewed you|left a review|hour late/i);
+    assert.equal((await db.query("select count(*)::int n from booking_events where booking_id = $1 and text ~* 'rat|review|star'", [rivetDone[0]])).rows[0].n, 0);
+    ok('no booking, profile, card, ranked list, notification or booking history shows a rating to talent or brands');
+
+    // walkin rates its own booking; rivet can't see it, and walkin can't see rivet's
+    await call(walkin, 'submit_review', walkinDone[0], 1, 2, 1, null);
+    await fails(call(rivet, 'booking_review', walkinDone[0]), /Booking not found/);
+    ok('brands can\'t read or ask about other brands\' ratings');
+
+    // two reviews: still below the threshold, so the ranking is unchanged
+    assert.equal((await db.query('select public._review_nudge($1) v', [amara.id])).rows[0].v, 0);
+    assert.deepEqual(await order(), [amara.id, jay.id]);
+    ok('with fewer than 3 reviews the ranking doesn\'t move');
+    // a third low review: the nudge applies and Amara drops below Jay, who is otherwise equal
+    await call(rivet, 'submit_review', rivetDone[1], 1, 1, 2, null);
+    assert.equal((await db.query('select public._review_nudge($1) v', [amara.id])).rows[0].v, -4);
+    assert.deepEqual(await order(), [jay.id, amara.id]);
+    ok('from 3 reviews the ratings nudge the ranking among otherwise equal matches');
+    // bounded: it never beats a better day-rate fit
+    await db.query('update talents set day_rate = 2000 where id = $1', [jay.id]);
+    const rb2 = await call(rivet, 'create_brief', { title: 'Ranking range', city: ka.city, shoot_date: today(151), roles: [{ category: 'Model', rate_min: 5, rate_max: 900, travel: 'covered' }] });
+    const r2 = (await call(rivet, 'brief_detail', rb2)).roles[0].ranked.map((t) => t.id);
+    assert.ok(r2.indexOf(amara.id) < r2.indexOf(jay.id) || !r2.includes(jay.id));
+    ok('the nudge is bounded: low ratings never put someone below a match outside the day-rate range');
+
+    // staff see averages and notes
+    const or = await call(ops, 'ops_reviews');
+    const oa = or.find((x) => x.talent_id === amara.id);
+    assert.equal(oa.count, 3); assert.equal(oa.nudge, -4);
+    assert.equal(+oa.punctuality, 1); assert.equal(+oa.communication, 1.3); assert.equal(+oa.as_profile, 1.3);
+    assert.deepEqual(oa.notes.map((n) => n.note), ['Arrived an hour late.']);
+    ok('Embr staff see each person\'s average ratings and the notes, read-only');
+
+    // restore the fixture
+    await db.query("delete from talent_links where url = 'https://example.com/pad'");
+    for (const k of keep) await db.query('update talents set city = $2, day_rate = $3, age_verified = $4, gender = $5 where id = $1', [k.id, k.city, k.day_rate, k.age_verified, k.gender]);
+    await call(rivet, 'close_brief', rb); await call(rivet, 'close_brief', rb2);
+    await call(rivet, 'withdraw_offer', open);
+  }
 
   // --- ops
   const people = await call(ops, 'ops_people');

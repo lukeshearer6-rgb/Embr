@@ -47,19 +47,24 @@ export const photoUrl = (path) => (path ? `${SUPABASE_URL}/storage/v1/object/pub
 
 // Resize on the phone before upload: longest side 1600px, JPEG. Keeps uploads
 // small and well inside Supabase's free 1 GB storage.
-async function compress(file, max = 1600, quality = 0.82) {
+// square: true crops the middle square (brand logos show in square tiles on offers and bookings)
+async function compress(file, max = 1600, quality = 0.82, { square = false } = {}) {
   const bmp = await createImageBitmap(file).catch(() => null);
   if (!bmp) throw new ApiError('That file isn\'t an image we can read. Try a JPEG or PNG.');
-  const s = Math.min(1, max / Math.max(bmp.width, bmp.height));
+  const side = Math.min(bmp.width, bmp.height);
+  const [sx, sy, sw, sh] = square ? [(bmp.width - side) / 2, (bmp.height - side) / 2, side, side] : [0, 0, bmp.width, bmp.height];
+  const s = Math.min(1, max / Math.max(sw, sh));
   const c = document.createElement('canvas');
-  c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
-  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  c.width = Math.round(sw * s); c.height = Math.round(sh * s);
+  const g = c.getContext('2d');
+  if (square) { g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); } // transparent logos stay on white as JPEG
+  g.drawImage(bmp, sx, sy, sw, sh, 0, 0, c.width, c.height);
   return new Promise((ok) => c.toBlob(ok, 'image/jpeg', quality));
 }
 
 // a brand's moodboard image: same bucket and folder rule as portfolio photos, but not added to a profile
-export async function uploadImage(userId, file, prefix = 'mood') {
-  const blob = await compress(file);
+export async function uploadImage(userId, file, prefix = 'mood', { square = false } = {}) {
+  const blob = await compress(file, square ? 800 : 1600, 0.82, { square });
   const path = `${userId}/${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
   const { error } = await sb.storage.from('photos').upload(path, blob, { contentType: 'image/jpeg', upsert: false, cacheControl: '31536000' });
   if (error) throw new ApiError(error.message);

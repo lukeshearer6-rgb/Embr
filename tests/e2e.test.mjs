@@ -49,6 +49,16 @@ async function signIn(page, email, code = '123456', haveCode = false) {
   await page.fill('input[name=token]', code);
   await page.click('#f-code button[type=submit]');
 }
+// Mobbin round screenshots for Luke (phone width, 2x)
+const ROUND = process.env.ROUND_SHOTS || '/mnt/project-files/mobbin-round/';
+const roundShot = async (page, n) => { try { fs.mkdirSync(ROUND, { recursive: true }); await page.waitForTimeout(300); await page.evaluate(() => document.getElementById('toast')?.setAttribute('hidden', '')); await page.screenshot({ path: path.join(ROUND, n + '.png') }); } catch (e) { console.log('  (round screenshot skipped: ' + e.message + ')'); } };
+// the same "6pm, Thu 12 Dec" the app shows, for a deadline from the database
+const untilTxt = (t) => {
+  const d = new Date(t);
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: 'numeric', minute: '2-digit', hour12: true }).formatToParts(d).map((x) => [x.type, x.value]));
+  return `${+p.hour || 12}${p.minute === '00' ? '' : ':' + p.minute}${String(p.dayPeriod || '').replace(/[^a-z]/gi, '').toLowerCase()}, ${d.toLocaleDateString('en-GB', { timeZone: 'Europe/London', weekday: 'short', day: 'numeric', month: 'short' })}`;
+};
+const dMedT = (d) => new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 const shot = async (page, n) => { await page.waitForTimeout(400); await page.evaluate(() => document.getElementById('toast')?.setAttribute('hidden', '')); await page.screenshot({ path: `${SHOTS}/${n}.png`, fullPage: false }); };
 const toastHas = async (page, re) => { await page.waitForFunction((r) => new RegExp(r).test(document.getElementById('toast')?.textContent || ''), re.source); };
 
@@ -67,6 +77,41 @@ try {
   ok('the app\'s welcome screen offers brand and talent only, no staff option');
   assert.equal(await luke.locator('text=/0% of your fee|keep everything they earn/i').count(), 0);
   ok('the welcome screen makes no fee claim (Luke, 2026-11-26)');
+  {
+    // Code sign-in (Mobbin round 1, item 5): the email in the heading, six digit boxes, a spam hint and a resend countdown
+    const phone = await person('signin-phone', true);
+    await phone.goto(`${BASE}/signin`);
+    await phone.fill('input[name=email]', 'new.face@embr.test');
+    await phone.click('#f-email button[type=submit]');
+    await phone.waitForSelector('#f-code:not([hidden])');
+    assert.match(await phone.textContent('#code-hd h1'), /Enter your code\s*Sent to new\.face@embr\.test/);
+    assert.equal(await phone.locator('#f-code .otp-d').count(), 6);
+    assert.equal(await phone.getAttribute('#f-code .otp-d >> nth=0', 'autocomplete'), 'one-time-code');
+    assert.equal(await phone.getAttribute('#f-code .otp-d >> nth=0', 'inputmode'), 'numeric');
+    await phone.waitForSelector('#f-code >> text=Can\'t find it? Check your spam folder.');
+    assert.match(await phone.textContent('#code-resend'), /^Send a new code in 0:(59|5\d)$/);
+    assert.equal(await phone.isDisabled('#code-resend'), true);
+    for (const sel of ['#f-code .otp-d', '#code-resend', '#f-code [data-a=code-back]', '#f-code button[type=submit]']) assert.ok((await phone.locator(sel).first().boundingBox()).height >= 48, sel + ' is at least 48px tall');
+    // typing moves along the boxes; backspace on an empty box goes back and clears the one before
+    const focused = () => phone.evaluate(() => [...document.querySelectorAll('#f-code .otp-d')].indexOf(document.activeElement));
+    await phone.keyboard.type('12');
+    assert.equal(await focused(), 2);
+    await phone.keyboard.press('Backspace');
+    assert.equal(await focused(), 1);
+    assert.equal(await phone.inputValue('#f-code .otp-d >> nth=1'), '');
+    await phone.keyboard.type('2345');
+    assert.equal(await focused(), 5);
+    await roundShot(phone, 'signin-code-phone');
+    // a whole code pasted or filled by the phone spreads across the boxes; an 8-digit code grows them to 8
+    await phone.fill('#f-code .otp-d >> nth=0', '87654321');
+    assert.equal(await phone.locator('#f-code .otp-d').count(), 8);
+    assert.deepEqual(await phone.locator('#f-code .otp-d').evaluateAll((b) => b.map((x) => x.value).join('')), '87654321');
+    await phone.click('#f-code [data-a=code-back]');
+    await phone.waitForSelector('#f-email:not([hidden])');
+    assert.equal(await phone.locator('#code-hd').isHidden(), true);
+    await phone.close();
+    ok('code sign-in: the email in the heading, six digit boxes that move on as you type and back on delete, paste and 8-digit codes, spam hint, resend countdown');
+  }
   await luke.goto(`${BASE}/admin/join?invite=${opsCode}`);
   await luke.waitForSelector('h1:has-text("Embr admin")');
   await signIn(luke, 'luke@embr.test');
@@ -176,6 +221,26 @@ try {
     await amara.click('#f-block button[type=submit]');
     await amara.waitForSelector('#blk-list li >> text=3 days');
     assert.equal(await amara.locator('#cal .d.off').count(), 3);
+    // Mobbin round 2, item 11: "Upcoming unavailable dates" with what it does, and Edit or Unblock on each row
+    assert.match(await amara.textContent('#blk-list'), /Upcoming unavailable dates\s*Brands can't send you an offer for these days, and you don't show in searches for them\./);
+    await amara.click('#blk-list [data-a=blk-edit]');
+    assert.equal(await amara.inputValue('#f-block [name=from]'), iso(38));
+    assert.equal(await amara.textContent('#f-block button[type=submit]'), 'Save these dates');
+    await amara.fill('#f-block [name=to]', iso(41));
+    await amara.click('#f-block button[type=submit]');
+    await amara.waitForSelector('#blk-list li >> text=4 days');
+    await amara.click('#blk-list [data-a=blk-edit]');
+    await amara.fill('#f-block [name=to]', iso(40));
+    await amara.click('#f-block button[type=submit]');
+    await amara.waitForSelector('#blk-list li >> text=3 days');
+    assert.equal(await amara.textContent('#f-block button[type=submit]'), 'Block these dates');
+    for (const sel of ['#blk-list [data-a=blk-edit]', '#blk-list [data-a=unblock]']) assert.ok((await amara.locator(sel).boundingBox()).height >= 48, sel + ' is at least 48px tall');
+    // the two tips on this screen are numbered
+    assert.equal(await amara.textContent('.sheet .tip[data-tip=talent-packages] .tip-n'), '1 of 2');
+    assert.equal(await amara.textContent('.sheet .tip[data-tip=talent-blocked-dates] .tip-n'), '2 of 2');
+    await amara.click('.sheet .tip[data-tip=talent-packages] .tip-ok');
+    await amara.waitForFunction(() => !document.querySelector('.sheet .tip[data-tip=talent-blocked-dates] .tip-n'));
+    ok('rates editor: "Upcoming unavailable dates" says brands can\'t book those days, each range can be edited or unblocked, and the two tips are numbered');
     await amara.locator('#blk').scrollIntoViewIfNeeded();
     await shot(amara, '02f-blocked-dates-phone');
     // a single day can be freed from the grid, and the range list follows
@@ -249,7 +314,24 @@ try {
   assert.equal((await amara.textContent('#newp')).trim(), '', 'the new-profile card goes once there are photos');
   assert.equal(await amara.locator('[data-role-sec="Model"] label.p-first').count(), 0);
   ok('modelling photos compressed and uploaded, UGC video links added, profile goes live');
+  // Mobbin round 1, item 6: back from Stripe while it's still checking, talent see a calm "We'll let you know", not "Tap Check again"
+  await sql("update talents set identity_status = 'processing' where handle = 'amara'");
+  await amara.reload();
+  await amara.waitForSelector('.panel:has-text("ID check") >> text=We\'ll let you know');
+  assert.equal(await amara.locator('text=/Tap Check again/').count(), 0);
+  await amara.waitForSelector('.panel:has-text("ID check") button[data-a=idcheck]:has-text("Check now")');
+  await sql("update talents set identity_status = null where handle = 'amara'");
+  await amara.reload();
+  // before Stripe opens: why Embr asks, what brands see, who does the check
   await amara.click('.panel button[data-a=verify]');
+  await amara.waitForSelector('.sheet.idintro');
+  const intro = await amara.textContent('.sheet.idintro');
+  assert.match(intro, /18 or over/); assert.match(intro, /Verified 18\+/); assert.match(intro, /Never your ID/); assert.match(intro, /Stripe/);
+  assert.doesNotMatch(intro, /minute|hour|\bdays?\b/i, 'no time promise without a source');
+  assert.ok((await amara.locator('.sheet.idintro [data-a=verify-go]').boundingBox()).height >= 48);
+  await shot(amara, '02d-id-check-intro-phone');
+  ok('ID check: a screen before Stripe says why Embr asks, that brands only see "Verified 18+", and that Stripe does the check; waiting is "We\'ll let you know"');
+  await amara.click('.sheet.idintro [data-a=verify-go]:has-text("Start ID check")');
   await amara.waitForURL(/__fake_stripe\/identity/);
   await amara.click('#verify');
   await amara.waitForURL(/\/profile/);
@@ -260,8 +342,12 @@ try {
   await amara.waitForURL(/__fake_stripe\/onboard/);
   await amara.click('#submit');
   await amara.waitForURL(/\/wallet/);
-  await amara.waitForSelector('.panel >> text=Set up');
-  ok('payouts set up with Stripe Connect');
+  await amara.waitForSelector('.payout-card >> text=Connected to Stripe');
+  await amara.waitForSelector('.payout-card >> text=Powered by Stripe');
+  await amara.waitForSelector('.payout-card button[data-a=stripe-dash]:has-text("Open Stripe payouts")');
+  await amara.waitForSelector('.earnings >> text=Nothing yet. A booking shows here once the brand has paid the deposit.');
+  await amara.waitForSelector('.earnings >> text=/Embr sends your full fee to your Stripe account when the brand signs off/');
+  ok('payouts set up with Stripe Connect: a ticked "Connected to Stripe" card, "Powered by Stripe", and when money arrives');
   // phone tab bar: Profile sits in the bar, Today moves into More (snag list 2026-11-26)
   assert.deepEqual(await amara.locator('.botnav button span:not(.flag)').allTextContents(), ['Bookings', 'Wallet', 'Messages', 'Profile', 'More']);
   await amara.click('.botnav button[data-a=more]');
@@ -294,6 +380,13 @@ try {
   await rivet.fill('#f-onboard [name=contact_name]', 'Sam');
   await rivet.click('#f-onboard button[type=submit]');
   await rivet.waitForSelector('h1:has-text("Find talent")');
+  // Mobbin round 2, item 12: a new brand sees "Get set up" with a segmented bar; company details are already in from sign-up
+  await rivet.waitForSelector('.setup >> text=Get set up');
+  assert.match(await rivet.textContent('.setup'), /1 of 3.*Add your company details.*Done.*Add your logo.*Post a brief or send your first offer.*No card is needed until someone accepts your offer/s);
+  assert.equal(await rivet.locator('.setup .segbar i').count(), 3);
+  assert.equal(await rivet.locator('.setup .segbar i.on').count(), 1);
+  await shot(rivet, '05a-brand-get-set-up');
+  ok('brand board: a "Get set up" card with a segmented bar and ticks for details, logo and a first brief or offer');
   await rivet.waitForSelector('.cc >> text=Amara Okafor');
   // photos lead on the board: the day rate sits on a small pill on the photo, name, roles and city below it
   assert.match(await rivet.textContent('.feed .cc .cc-rate'), /£250 a day/);
@@ -639,7 +732,22 @@ try {
   ok('offer form shows the live quote: £300 to talent + 10% = £330');
   await rivet.check('#f-offer [name=agree]');
   await rivet.click('button[form=f-offer]');
+  // Mobbin round 3, item 2: "Offer sent" sheet over the booking, then "See the booking"
+  await rivet.waitForSelector('.dialog.sentsheet');
+  assert.equal(await rivet.textContent('.dialog.sentsheet h2'), 'Offer sent to Amara');
+  assert.match(await rivet.textContent('.dialog.sentsheet .sent-reply'), /^Amara has 48 hours to reply\. If it isn't accepted in that time, the offer lapses and nothing is charged\.$/);
+  assert.match(await rivet.textContent('.dialog.sentsheet .sent-steps'), /Amara reviews the offer.*sign the booking agreement.*You pay only when they accept.*50% deposit.*Nothing is charged before.*We email you/s);
+  assert.deepEqual(await rivet.locator('.dialog.sentsheet .ft .btn').allTextContents(), ['See the booking', 'Done']);
+  for (const b of await rivet.locator('.dialog.sentsheet .ft .btn').all()) assert.ok((await b.boundingBox()).height >= 48);
+  await shot(rivet, '06b-offer-sent-phone');
+  await rivet.click('.dialog.sentsheet [data-a=sent-see]');
+  assert.equal(await rivet.locator('.dialog.sentsheet').count(), 0);
+  ok('after sending, an "Offer sent to Amara" sheet says what happens next, with "See the booking" and "Done"');
   await rivet.waitForSelector('.sheet .st:has-text("Offer sent")');
+  // optional expiry: 48 hours to reply (settings.offer_reply_hours), shown on the brand's offer
+  await rivet.waitForSelector('.sheet .ft .reply-left');
+  assert.equal(await rivet.textContent('.sheet .ft .reply-left'), 'Amara has 1 day 23 hours to reply');
+  ok('expiry option: the brand\'s offer counts down "Amara has 1 day 23 hours to reply"');
   await rivet.waitForSelector('.sheet >> text=Booked as Model');
   await rivet.waitForSelector('.sheet >> text=Their phone number shows here once the deposit confirms the booking.');
   assert.doesNotMatch(await rivet.textContent('.sheet'), /7700/);
@@ -654,12 +762,29 @@ try {
   // the pay sits beside Accept, not only further down the sheet
   assert.match(await amara.textContent('.sheet .ft .payline'), /You get£\d+/);
   await amara.locator('.sheet .ft button[data-a=accept]').waitFor();
+  assert.match(await amara.textContent('.sheet .reply-left'), /^You have 1 day 23 hours to reply, until .+\. After that the offer lapses\.$/);
+  ok('expiry option: the talent\'s offer says how long they have to reply');
   await shot(amara, '07-talent-offer-phone');
+  // Mobbin round 2, item 9: usage as three calm cards, from this offer's own terms, before the detail
+  assert.equal(await amara.locator('.sheet .usage-sum .ucard').count(), 3);
+  { const uc = await amara.textContent('.sheet .usage-sum .ucards');
+    assert.match(uc, /Where the photos can go.*social.*In the UK\..*For how long\s*6 months.*first goes live.*What the usage fee pays you\s*£50.*on top of your day rate of £250\. Paid to you in full at sign-off\./s); }
+  assert.ok(await amara.evaluate(() => !!(document.querySelector('.sheet .usage-sum').compareDocumentPosition(document.querySelector('.sheet .kv')) & Node.DOCUMENT_POSITION_FOLLOWING)), 'the cards come before the detail');
+  await amara.locator('.sheet .usage-sum').scrollIntoViewIfNeeded();
+  await roundShot(amara, 'usage-cards-phone');
+  ok('usage on an offer: three cards (where, how long, what the usage fee pays) built from the booking, before the detail');
   await amara.click('.sheet button[data-a=accept]');
   await amara.waitForSelector('.sheet >> text=Review and sign');
   await amara.waitForSelector('.sheet >> text=Posts on their own Instagram, TikTok and similar. Not paid ads.');
+  await amara.waitForSelector('.sheet:has(#f-sign) .ucard');
+  assert.equal(await amara.locator('.sheet:has(#f-sign) .ucard').count(), 3);
   await amara.waitForSelector('.sheet >> text=Up to 10 a day, including breaks');
   assert.equal(await amara.isDisabled('#sign-btn'), true);
+  // Mobbin round 1, item 8: "Needs your signature" and the action stay pinned at the bottom while the terms scroll
+  await amara.waitForSelector('.sheet .ft .signbar >> text=Needs your signature');
+  assert.equal(await amara.locator('.sheet .ft .signbar #sign-btn').count(), 1);
+  { const ft = await amara.locator('.sheet:has(#f-sign) .ft').boundingBox(); const vp = amara.viewportSize(); assert.ok(ft.y + ft.height >= vp.height - 1, 'the signature bar sits at the bottom of the screen'); }
+  ok('review and sign: "Needs your signature" and Sign and accept are pinned at the bottom');
   await amara.check('#f-sign [name=agree]');
   assert.equal(await amara.isDisabled('#sign-btn'), true);
   await amara.fill('#f-sign [name=sign_name]', 'Amara Okafor');
@@ -692,6 +817,11 @@ try {
   await rivet.waitForSelector('.sheet .st:has-text("Confirmed")');
   await shot(rivet, '08-booking-confirmed');
   ok('brand pays the £165 deposit through Stripe Checkout; booking confirmed');
+  await amara.goto(`${BASE}/wallet`);
+  await amara.waitForSelector('#earn-way');
+  assert.match(await amara.textContent('.earnings .list[aria-labelledby=earn-way]'), /Drop 4 lookbook.*Rivet Studio.*Deposit paid and held by Stripe\. Paid at sign-off.*£300/s);
+  assert.equal(await amara.locator('#earn-paid').count(), 0);
+  ok('talent earnings: a booking with its deposit paid shows as on the way, from Embr\'s own booking data');
 
   // messages
   await rivet.fill('#f-msg [name=body]', 'See you at 9! Bring white trainers.');
@@ -710,14 +840,64 @@ try {
   await amara.waitForSelector('.sheet .st:has-text("Wrapped")');
   ok('talent marks the job wrapped on the day');
   await rivet.goto(`${BASE}/booking/${b1}`);
+  // Mobbin round 1, item 3: the exact deadline as a date and time, the pay button with Report a problem beside it, and the deposit held by Stripe
+  {
+    const [{ at }] = await sql('select auto_signoff_at at from bookings where id = $1', [b1]);
+    const due = untilTxt(at);
+    assert.match(due, /^\d{1,2}(:\d\d)?[ap]m, \w{3} \d{1,2} \w{3}$/);
+    assert.ok((await rivet.textContent('.sheet .so-due')).includes(`You have until ${due} to sign off. After that it signs off automatically.`));
+    assert.match(await rivet.textContent('.sheet .ft .sobar'), /Your £165 deposit is held by Stripe until you sign off\.\s*Report a problem\s*Sign off and pay £165/);
+    assert.doesNotMatch(await rivet.textContent('.sheet'), /Signs off automatically (in|on|shortly|within)/);
+    const phone = await person('rivet-signoff-phone', true);
+    await phone.goto(`${BASE}/signin`);
+    await signIn(phone, 'sam@rivet.test', '12345678');
+    await phone.waitForSelector('.feed .cc');
+    await phone.goto(`${BASE}/booking/${b1}`);
+    await phone.waitForSelector('.sheet .so-due');
+    for (const sel of ['.sheet .ft [data-a=problem]', '.sheet .ft [data-a=signoff]']) assert.ok((await phone.locator(sel).boundingBox()).height >= 48, sel + ' is at least 48px tall');
+    const [pb, sb] = [await phone.locator('.sheet .ft [data-a=problem]').boundingBox(), await phone.locator('.sheet .ft [data-a=signoff]').boundingBox()];
+    assert.ok(Math.abs(pb.y - sb.y) < 2 && pb.x < sb.x, 'Report a problem sits beside the pay button');
+    await roundShot(phone, 'signoff-sheet-phone');
+    await phone.close();
+    ok('sign-off: "You have until 6pm, Thu 12 Dec to sign off", Sign off and pay with Report a problem beside it, and the deposit held by Stripe');
+  }
   await rivet.click('.sheet button[data-a=signoff]');
   await rivet.click('[data-a=cd-yes]');
   await rivet.waitForSelector('.sheet .st:has-text("Paid")');
+  // private star rating straight after sign-off (R11 item 7; Decision (Luke, 2026-12-02))
+  {
+    await rivet.waitForSelector('.dialog.ratesheet');
+    assert.equal(await rivet.textContent('.dialog.ratesheet h2'), 'How was Amara?');
+    assert.equal((await rivet.textContent('.dialog.ratesheet .rate-private')).trim(), 'Amara won\'t see your stars. They help Embr suggest the right people.');
+    assert.deepEqual((await rivet.locator('.dialog.ratesheet .rate-l b').allTextContents()), ['Punctuality', 'Communication', 'As on their profile']);
+    assert.equal(await rivet.locator('.dialog.ratesheet .star').count(), 15);
+    assert.deepEqual(await rivet.locator('.dialog.ratesheet .ft .btn').allTextContents(), ['Skip', 'Send']);
+    await rivet.click('.dialog.ratesheet .ft button[type=submit]');
+    assert.equal(await rivet.isVisible('.dialog.ratesheet .rate-err'), true);
+    assert.equal((await sql('select count(*)::int n from reviews'))[0].n, 0);
+    for (const [row, n] of [[0, 5], [1, 4], [2, 5]]) await rivet.locator('.dialog.ratesheet .stars').nth(row).locator('.star').nth(n - 1).click();
+    assert.equal(await rivet.getAttribute('.dialog.ratesheet .stars >> nth=1', 'data-v'), '4');
+    await rivet.fill('.dialog.ratesheet [name=note]', 'Brilliant on set.');
+    await rivet.click('.dialog.ratesheet .ft button[type=submit]');
+    await rivet.waitForSelector('.dialog.ratesheet.rated h2:has-text("Thanks")');
+    const [rv] = await sql('select punctuality, communication, as_profile, note from reviews where booking_id = $1', [b1]);
+    assert.deepEqual(rv, { punctuality: 5, communication: 4, as_profile: 5, note: 'Brilliant on set.' });
+    await rivet.click('.dialog.ratesheet.rated .ft [data-a=close]');
+    await rivet.waitForFunction(() => !document.querySelector('.dialog.ratesheet') && !document.querySelector('.sheet .raterow'));
+    ok('after sign-off the brand gets "How was Amara?" with three star rows, a private note, Send and Skip, then a thank-you');
+    await amara.goto(`${BASE}/booking/${b1}`);
+    await amara.waitForSelector('.sheet .st:has-text("Paid")');
+    assert.doesNotMatch(await amara.textContent('body'), /\bstars?\b|rated|rating|Brilliant on set/i);
+    assert.equal(await amara.locator('.raterow, .ratesheet, .stars').count(), 0);
+    ok('talent never see a rating, a rating row or the note on their booking');
+  }
   let L = (await ledger()).ledger.filter((x) => x.booking === b1);
   assert.deepEqual(L.map((x) => [x.type, x.amount]), [['charge', 16500], ['charge', 16500], ['transfer', 16500], ['transfer', 13500]]);
   ok('sign-off charges the £165 balance and transfers £300 to the talent (Embr keeps £30)');
   await amara.goto(`${BASE}/wallet`);
   await amara.waitForSelector('.vault >> text=£300');
+  assert.match(await amara.textContent('.earnings .list[aria-labelledby=earn-paid]'), /Drop 4 lookbook.*Paid at sign-off.*\+£300/s);
+  assert.equal(await amara.locator('#earn-way').count(), 0);
   await shot(amara, '09-talent-wallet-phone');
   ok('talent wallet shows £300 paid, 0% commission');
 
@@ -837,6 +1017,11 @@ try {
   await luke.goto(`${BASE}/admin/people`);
   await luke.waitForSelector('text=18+ verified');
   await shot(luke, '13-ops-people');
+  // staff read each person's private ratings and notes (read-only: no buttons in the section)
+  await luke.waitForSelector('.ops-ratings >> text=Amara Okafor');
+  assert.match(await luke.textContent('.ops-ratings'), /Amara Okafor\s*1 review.*Punctuality 5\.0.*Communication 4\.0.*As on profile 5\.0.*Not used in ranking yet.*“Brilliant on set\.” Rivet Studio, Drop 4 lookbook/s);
+  assert.equal(await luke.locator('.ops-ratings button, .ops-ratings input, .ops-ratings textarea').count(), 0);
+  ok('admin People shows each person\'s private average ratings and notes, read-only');
   await rivet.goto(`${BASE}/bookings`);
   await shot(rivet, '14-brand-bookings');
   ok('admin People shows ID and payout status');
@@ -892,6 +1077,12 @@ try {
     assert.ok(need.includes('Need a photographer?') && !need.includes('Need a make-up artist?'), need.join());
     const total = (await phone.textContent('#rquote .r.t')).match(/£[\d,.]+/)[0];
     assert.equal(await phone.textContent('#rtotal'), total);
+    // Mobbin round 2, item 14: the pinned bar reads "£x · 2 people" and the deposits due when they accept, from the same quotes
+    assert.equal(await phone.textContent('#rcount'), '· 2 people');
+    const depSum = (await phone.textContent('#rquote .r.sub:has-text("Deposits")')).match(/£[\d,.]+/)[0];
+    assert.equal(await phone.textContent('#rdep'), `Deposits ${depSum} when they accept`);
+    { const ft = await phone.locator('.sheet:has(#f-roster) .ft').boundingBox(); assert.ok(ft.y + ft.height >= 843, 'the total bar is pinned to the bottom'); }
+    ok('group booking: a pinned bar shows the running total, head count and deposits due when they accept');
     assert.match(await phone.textContent('.sheet .ft .btn.primary'), /Send 2 offers/);
     await shot(phone, '16-shoot-roster-two-phone');
     // the shared brief: a moodboard image, a link and notes for everyone
@@ -901,11 +1092,18 @@ try {
     await phone.fill('#f-roster [name=notes]', 'Warm tones, chunky knitwear. Bring neutral underwear.');
     await phone.check('#f-roster [name=agree]');
     await phone.click('.sheet .ft .btn.primary');
-    await toastHas(phone, /2 offers sent for Autumn campaign/);
+    await phone.waitForSelector('.dialog.sentsheet');
+    assert.match(await phone.textContent('.dialog.sentsheet h2'), /^Offers sent to \w+ and \w+$/);
+    assert.match(await phone.textContent('.dialog.sentsheet .sent-steps'), /Each person reviews their own offer.*deposits for everyone who has accepted go in one card payment/s);
+    assert.equal(await phone.textContent('.dialog.sentsheet [data-a=sent-see]'), 'See the group booking');
+    assert.match(await phone.textContent('.dialog.sentsheet .sent-reply'), /Each person has 48 hours to reply/);
+    await phone.click('.dialog.sentsheet [data-a=sent-see]');
+    ok('a group booking gets the "Offers sent" sheet, with "See the group booking"');
     await phone.waitForSelector('h1:has-text("Bookings")');
     assert.equal(await phone.locator('#rosterbar').count(), 0);
     // Shoot Thread: the brand lands on the shoot, with the brief pinned and one offer card per person
     await phone.waitForSelector('.sheet.shootthread .sbrief >> text=Sent to 2 people');
+    assert.match(await phone.textContent('.shootthread .signcount'), /Agreements\s*0 signed, 2 waiting/);
     assert.equal(await phone.locator('.shootthread .sbrief .mood-i img').count(), 1);
     assert.equal(await phone.locator('.shootthread .sall .ocard').count(), 2);
     assert.equal(await phone.locator('.shootthread .pchip').count(), 3);
@@ -953,6 +1151,9 @@ try {
     await amara.fill('#f-sign [name=sign_name]', 'Amara Okafor');
     await amara.click('#sign-btn');
     await amara.waitForSelector('.sheet .st:has-text("Accepted, awaiting deposit")');
+    await phone.click('.shootthread .pchip.all');
+    await phone.waitForSelector('.shootthread .signcount >> text=1 signed, 1 waiting');
+    ok('group booking: the brand sees how many people have signed the agreement and how many are still to sign');
     await sql(`update talents set stripe_account = 'acct_jade_test' where name = 'Jade Park'`);
     await sql(`update bookings set status = 'accepted', talent_agreed_at = now() where id = $1`, [jadeB]);
     // one sticky pay bar for the shoot, then one checkout with every deposit, the cancellation timeline and the protections
@@ -1021,8 +1222,12 @@ try {
     for (const sel of ['.shootday .sd-row', '.shootday a.dirbtn', '.shootday [data-a=copy-place]', '#f-daymsg .in', '#f-daymsg .btn', '.shootday .sd-thread']) assert.ok((await phone.locator(sel).first().boundingBox()).height >= 48, sel + ' is at least 48px tall');
     assert.match(await phone.textContent('.shootday .sd-track li.now'), /Shoot day.*Next/s);
     assert.equal(await phone.locator('.shootday .sd-track li.now.act').count(), 0); // nothing needs the brand before the day, so no orange
-    assert.equal(await phone.locator('.shootday .sd-track li.soon').count(), 2);
+    assert.equal(await phone.locator('.shootday .sd-track li.soon').count(), 1); // Deliverables; ratings are asked on each booking after sign-off
     await shot(phone, '22-shoot-day-hub-phone');
+    // Mobbin round 2, item 10: a month out there's no "Getting there" yet; lower down, the real no-cost cancellation date
+    assert.equal(await phone.locator('.shootday .sd-there').count(), 0);
+    assert.match(await phone.textContent('.shootday .sd-change'), new RegExp(`Need to make a change\\?\\s*Cancel anyone until 11:59pm on ${dMedT(iso(27))} and their deposit is refunded in full\\. That's 48 hours before the shoot day\\.`));
+    ok('shoot day: "Need to make a change?" gives the no-cost cancellation deadline as a sentence with a date');
     // the group chat: one message reaches everyone, each in their own chat, and shows once
     await phone.fill('#f-daymsg [name=body]', 'Running 10 minutes late, start at 8.10.');
     await phone.click('#f-daymsg button[type=submit]');
@@ -1046,8 +1251,21 @@ try {
     await phone.click('.shootday .sd-thread');
     await phone.waitForSelector('.sheet.shootthread');
     await phone.click('.shootthread .sdlink');
-    await phone.waitForSelector('.shootday .sd-band >> text=Today');
-    assert.match(await phone.textContent('.shootday .sd-track li.now'), /Signed off and paid.*Needs you.*0 of 2 signed off.*Amara has wrapped.*Signs off automatically/s);
+    await phone.waitForSelector('.shootday .sd-there >> text=Today');
+    // on the day, "Getting there" comes first: the address opens maps, then call time, Get directions and Copy address
+    assert.equal(await phone.locator('.shootday .sd-band').count(), 0);
+    assert.ok(await phone.evaluate(() => document.querySelector('.shootday .bd').firstElementChild.classList.contains('sd-there')));
+    assert.match(await phone.textContent('.shootday .sd-there'), /Getting there.*Mayfield Depot.*Open in maps.*Call time\s*8am.*Get directions.*Copy address/s);
+    assert.equal(await phone.getAttribute('.shootday .sd-addr', 'href'), 'https://www.google.com/maps/dir/?api=1&destination=Mayfield%20Depot');
+    for (const sel of ['.shootday .sd-addr', '.shootday .sd-acts2 a', '.shootday .sd-acts2 [data-a=copy-place]']) assert.ok((await phone.locator(sel).boundingBox()).height >= 48, sel + ' is at least 48px tall');
+    await phone.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: BASE });
+    await phone.click('.shootday .sd-acts2 [data-a=copy-place]');
+    await toastHas(phone, /Address copied/);
+    assert.match(await phone.textContent('.shootday .sd-change'), /past the no-cost cancellation time/);
+    await phone.locator('.shootday .bd').evaluate((el) => { el.scrollTop = 0; });
+    await roundShot(phone, 'shootday-getting-there-phone');
+    ok('shoot day: on the day, "Getting there" sits at the top with the address, call time, Get directions and Copy address');
+    assert.match(await phone.textContent('.shootday .sd-track li.now'), /Signed off and paid.*Needs you.*0 of 2 signed off.*Amara has wrapped.*You have until \d{1,2}(:\d\d)?[ap]m, \w{3} \d{1,2} \w{3}\. After that it signs off automatically/s);
     assert.match(await phone.textContent('.shootday .sd-track'), /1 of 2 marked wrapped/);
     await phone.locator('.shootday .sd-track').scrollIntoViewIfNeeded();
     await shot(phone, '23-shoot-day-tracker-phone');
@@ -1057,6 +1275,30 @@ try {
     await phone.click('[data-a=cd-yes]');
     await phone.waitForSelector('.sheet .st:has-text("Paid")');
     assert.equal((await sql(`select status from bookings where id = $1`, [amaraB]))[0].status, 'completed');
+    // each person in a group booking gets their own private rating after sign-off; Skip leaves a "Rate" row
+    {
+      await phone.waitForSelector('.dialog.ratesheet');
+      assert.equal(await phone.textContent('.dialog.ratesheet h2'), 'How was Amara?');
+      for (const el of await phone.locator('.dialog.ratesheet .star').all()) { const bb = await el.boundingBox(); assert.ok(bb.height >= 48 && bb.width >= 48, 'each star is a 48px target'); }
+      for (const el of await phone.locator('.dialog.ratesheet .ft .btn').all()) assert.ok((await el.boundingBox()).height >= 48);
+      await phone.click('.dialog.ratesheet [data-a=rate-skip]');
+      await phone.waitForSelector('.sheet .raterow');
+      assert.match(await phone.textContent('.sheet .raterow'), /Rate Amara\s*Private\. Amara won't see your stars\./);
+      assert.ok((await phone.locator('.sheet .raterow').boundingBox()).height >= 48);
+      assert.equal((await sql('select count(*)::int n from reviews where booking_id = $1', [amaraB]))[0].n, 0);
+      await phone.click('.sheet .raterow');
+      await phone.waitForSelector('.dialog.ratesheet');
+      await phone.locator('.dialog.ratesheet .stars').nth(0).locator('.star').nth(4).click();
+      await phone.locator('.dialog.ratesheet .stars').nth(1).locator('.star').nth(3).click();
+      await roundShot(phone, 'rating-sheet-phone');
+      await phone.locator('.dialog.ratesheet .stars').nth(2).locator('.star').nth(4).click();
+      await phone.click('.dialog.ratesheet .ft button[type=submit]');
+      await phone.waitForSelector('.dialog.ratesheet.rated');
+      await phone.click('.dialog.ratesheet.rated .ft [data-a=close]');
+      await phone.waitForFunction(() => !document.querySelector('.sheet .raterow') && !document.querySelector('.dialog.ratesheet'));
+      assert.equal((await sql('select count(*)::int n from reviews where booking_id = $1', [amaraB]))[0].n, 1);
+      ok('in a group booking each sign-off asks for a private rating; Skip leaves a "Rate Amara" row until it\'s sent');
+    }
     await phone.goto(`${BASE}/bookings`);
     await phone.click('h2:has-text("Group bookings") + .list .item:has-text("Autumn campaign")');
     await phone.waitForSelector('.shootday .sd-track >> text=1 of 2 signed off');
@@ -1178,7 +1420,12 @@ try {
     await phone.click('#f-offer label.chip:has-text("12 hours")');
     await phone.check('#f-offer [name=agree]');
     await phone.click('button[form=f-offer]');
-    await toastHas(phone, /Offer sent/);
+    await phone.waitForSelector('.dialog.sentsheet');
+    assert.equal(await phone.textContent('.dialog.sentsheet h2'), 'Offer sent to Mia');
+    // sent from the brief, so the brief is underneath: "See the booking" opens the booking itself
+    await phone.click('.dialog.sentsheet [data-a=sent-see]');
+    await phone.waitForSelector('.sheet .st:has-text("Offer sent")');
+    ok('an offer sent from a brief gets the "Offer sent" sheet, and "See the booking" opens that booking');
     const [{ h }] = await sql(`select round(extract(epoch from respond_by - now()) / 3600)::int h from brief_options where talent_id = $1`, [mia]);
     assert.equal(h, 12);
     // twelve hours pass with no answer: Embr asks the brand, once, before moving on
@@ -1196,7 +1443,8 @@ try {
     assert.equal(await phone.inputValue('#f-offer [name=day_rate]'), '300'); // her £250 lifted to the bottom of the range
     await phone.check('#f-offer [name=agree]');
     await phone.click('button[form=f-offer]');
-    await toastHas(phone, /Offer sent/);
+    await phone.waitForSelector('.dialog.sentsheet');
+    await phone.click('.dialog.sentsheet [data-a=sent-done]');
     const st2 = await sql(`select t.name, o.status, k.status bk from brief_options o join talents t on t.id = o.talent_id left join bookings k on k.id = o.booking_id order by o.rank`);
     assert.deepEqual(st2.map((x) => [x.name, x.status, x.bk]), [['Mia Lane', 'passed', 'withdrawn'], ['Amara Okafor', 'offered', 'offer']]);
     ok('when option 1 doesn\'t answer in time, Embr asks; moving on withdraws that offer and opens the offer for option 2');
@@ -1237,6 +1485,19 @@ try {
     await phone.setInputFiles('#f-brand [data-change=brand-logo]', PHOTOS[0]);
     await toastHas(phone, /Logo saved/);
     await phone.waitForSelector('#f-brand .logo-sq.lg[style*="background-image"]');
+    // the logo is cropped to a square from the middle before upload (the test photo is portrait)
+    { const [{ logo: lp }] = await sql(`select logo from brands where name = 'Rivet Studio'`);
+      const dims = await phone.evaluate((u) => new Promise((ok) => { const i = new Image(); i.onload = () => ok([i.naturalWidth, i.naturalHeight]); i.src = u; }), `${BASE}/storage/v1/object/public/photos/${lp}`);
+      assert.equal(dims[0], dims[1], 'logo is square: ' + dims.join('x')); }
+    await phone.goto(`${BASE}/board`);
+    await phone.waitForSelector('h1:has-text("Find talent")');
+    assert.equal(await phone.locator('.setup').count(), 0, 'Get set up goes once every step is done');
+    await phone.goto(`${BASE}/account`);
+    await phone.click('.tips-row [data-a=tips-reset]');
+    await toastHas(phone, /Tips will show again/);
+    ok('brand logos are cropped square; "Get set up" goes when done; brands can show tips again from Account');
+    await phone.goto(`${BASE}/account`);
+    await phone.waitForSelector('#f-brand .logo-sq.lg[style*="background-image"]');
     const [{ logo }] = await sql(`select logo from brands where name = 'Rivet Studio'`);
     assert.ok(logo && logo.startsWith((await sql(`select id from brands where name = 'Rivet Studio'`))[0].id + '/logo-'), logo);
     await shot(phone, '36-brand-logo-phone');
@@ -1275,14 +1536,111 @@ try {
     await otherPhone.waitForSelector('h1:has-text("Booking links")');
     assert.equal(await otherPhone.locator('.tip[data-tip=talent-links]').count(), 0);
     ok('a first-time tip shows once, and "Got it" hides it for good, on this phone and on another device');
+    // Mobbin round 2, item 13: "Show tips again" brings them back, on this phone and on the sign-in
+    await otherPhone.goto(`${BASE}/profile`);
+    await otherPhone.click('.tips-row [data-a=tips-reset]');
+    await toastHas(otherPhone, /Tips will show again/);
+    await otherPhone.goto(`${BASE}/invite`);
+    await otherPhone.waitForSelector('.tip[data-tip=talent-links]');
+    ok('"Show tips again" in Profile brings the first-time tips back');
     // usage guidance stays one tap away
     await otherPhone.click('button[data-a=linknew]');
     await otherPhone.click('#f-link [data-a=info][data-info=usage]');
     await otherPhone.waitForSelector('.info-sheet h2:has-text("How usage works")');
     assert.match(await otherPhone.textContent('.info-sheet'), /on top of the day rate/);
+    assert.equal(await otherPhone.locator('.info-sheet .ucard').count(), 3);
+    assert.match(await otherPhone.textContent('.info-sheet .ucards'), /Where the photos can go.*For how long.*What the usage fee pays you/s);
     await shot(otherPhone, '38-usage-info-sheet-phone');
     ok('the usage "i" button opens a plain-English "How usage works" sheet');
     await otherPhone.close();
+  }
+
+  {
+    // Mobbin round 3, item 1 (D19): brand-asked availability checks. The brand asks from a brief's ranked
+    // matches; talent get an anonymised card (role, date, city: no brand, brief or fee) and only answer.
+    for (const [n, h, rate] of [['a3', 'Zara Hope', 280], ['a4', 'Leah Moss', 300]]) {
+      const id = `00000000-0000-4000-8000-0000000000${n}`;
+      await sql(`insert into auth.users (id, email) values ($1, $2)`, [id, `${n}@test.com`]);
+      await sql(`insert into profiles (id, role, email) values ($1, 'talent', $2)`, [id, `${n}@test.com`]);
+      await sql(`insert into talents (id, handle, name, category, roles, city, day_rate, published, age_verified, payouts_enabled, agency_declared_at)
+                 values ($1, $2, $3, 'Model', '{Model}', 'Manchester', $4, true, true, true, now())`, [id, h.split(' ')[0].toLowerCase() + n, h, rate]);
+    }
+    const [{ id: brief }] = await sql(`insert into briefs (brand_id, title, category, city, shoot_date, day_rate) select id, 'Summer lookbook', 'Model', 'Manchester', $1, 300 from brands where name = 'Rivet Studio' returning id`, [iso(52)]);
+    await sql(`insert into brief_roles (brief_id, category, rate_min, rate_max) values ($1, 'Model', 240, 350)`, [brief]);
+    const phone = await person('rivet-checks', true);
+    await phone.goto(`${BASE}/signin`);
+    await signIn(phone, 'sam@rivet.test', '12345678');
+    await phone.waitForSelector('.feed .cc');
+    await phone.goto(`${BASE}/bookings?view=briefs`);
+    await phone.click('.job:has-text("Summer lookbook")');
+    const card = (name) => `.sheet .jrole .fitgrid > div:has-text("${name}")`;
+    await phone.waitForSelector(`${card('Amara Okafor')} [data-a=check-avail]`);
+    assert.equal(await phone.locator('.sheet .jrole .fitgrid [data-a=check-avail]').count(), 4);
+    assert.ok((await phone.locator(`${card('Amara Okafor')} [data-a=check-avail]`).boundingBox()).height >= 44);
+    await phone.click(`${card('Amara Okafor')} [data-a=check-avail]`);
+    await phone.waitForSelector('.dialog.checksheet');
+    assert.match(await phone.textContent('.dialog.checksheet h2'), new RegExp(`Asked Amara if she's free on ${dMedT(iso(52))}`));
+    assert.match(await phone.textContent('.dialog.checksheet'), /not your brand or the brief/);
+    assert.equal(await phone.textContent('.dialog.checksheet .ck-h'), 'Check more at once');
+    assert.equal(await phone.locator('#f-checkmore .ck-row').count(), 2);
+    assert.equal(await phone.locator('#f-checkmore [name=t]:checked').count(), 2);
+    assert.doesNotMatch(await phone.textContent('#f-checkmore'), /Amara/);
+    assert.equal(await phone.textContent('#ck-more'), 'Check 2 more');
+    for (const sel of ['#ck-more', '.dialog.checksheet [data-a=close]', '#f-checkmore .ck-row']) assert.ok((await phone.locator(sel).first().boundingBox()).height >= 48, sel + ' is at least 48px tall');
+    await roundShot(phone, 'check-more-sheet-phone');
+    await phone.locator('#f-checkmore [name=t]').first().uncheck();
+    assert.equal(await phone.textContent('#ck-more'), 'Check 1 more');
+    await phone.locator('#f-checkmore [name=t]').first().check();
+    assert.equal(await phone.textContent('#ck-more'), 'Check 2 more');
+    // the ranked card underneath already shows "Asked"
+    await phone.click('#ck-more');
+    await toastHas(phone, /Asked 2 more people/);
+    assert.equal(await phone.locator('.dialog.checksheet').count(), 0);
+    await phone.waitForFunction(() => document.querySelectorAll('.sheet .jrole .chk[data-check=asked]').length === 3);
+    assert.equal(await phone.locator('.sheet .jrole .fitgrid [data-a=check-avail]').count(), 1);
+    assert.equal((await sql(`select count(*)::int n from availability_checks where brief_id = $1`, [brief]))[0].n, 3);
+    ok('a brand asks one ranked match if they\'re free, then "Check 2 more" asks the next two; the cards say "Asked"');
+
+    // the one left: the talent detail screen has a sticky bar with the day rate and "Check availability"
+    const left = await phone.locator('.sheet .jrole .fitgrid > div:has([data-a=check-avail])').getAttribute('data-match');
+    await phone.click(`.sheet .jrole .fitgrid > div[data-match="${left}"] [data-a=talent]`);
+    await phone.waitForSelector('.sheet .ft .cd-check');
+    assert.match(await phone.locator('.sheet .ft .cd-bar').last().textContent(), /From\s*£\d+\s*a day/);
+    { const ft = await phone.locator('.sheet .ft').last().boundingBox(); assert.ok(ft.y + ft.height >= 843, 'the bar is pinned to the bottom'); }
+    assert.ok((await phone.locator('.sheet .ft .cd-check').boundingBox()).height >= 48);
+    await phone.click('.sheet .ft .cd-check');
+    await phone.waitForSelector('.dialog.checksheet');
+    assert.match(await phone.textContent('.dialog.checksheet .ft'), /Done/);
+    await phone.click('.dialog.checksheet [data-a=close]');
+    await phone.waitForSelector('.sheet .ft >> text=Asked · waiting for an answer');
+    assert.match(await phone.locator('.sheet .ft').last().textContent(), /Send offer/);
+    ok('the talent detail screen from a brief has a sticky bar: "From £x a day" and "Check availability", then "Send offer"');
+
+    // talent: an anonymised card on Today, with "I'm free" and "Not this time"
+    await amara.goto(`${BASE}/today`);
+    await amara.waitForSelector('.avail-card');
+    const ac = await amara.textContent('.avail-card');
+    assert.match(ac, new RegExp(`A brand is asking if you're free.*Date\\s*${dMedT(iso(52))}.*Role\\s*Model.*Where\\s*Manchester`, 's'));
+    assert.doesNotMatch(ac, /Rivet|Summer lookbook|£|apply/i);
+    for (const sel of ['.avail-card [data-free="1"]', '.avail-card [data-free="0"]']) assert.ok((await amara.locator(sel).boundingBox()).height >= 48, sel);
+    assert.equal(await amara.locator('.avail-card a, .avail-card [data-a=chat], .avail-card textarea').count(), 0);
+    await amara.locator('.avail').scrollIntoViewIfNeeded();
+    await roundShot(amara, 'talent-availability-card-phone');
+    await amara.click('.avail-card [data-free="1"]');
+    await toastHas(amara, /They'll see you're free/);
+    await amara.waitForSelector('.avail-card >> text=You said you\'re free');
+    ok('talent see an anonymised availability card (role, date, city only) and answer "I\'m free" or "Not this time"');
+
+    // the brand's ranked list shows Free / Not free / Asked
+    await sql(`update availability_checks set status = 'not_free', answered_at = now() where talent_id = $1 and brief_id = $2`, [left, brief]);
+    await phone.goto(`${BASE}/bookings?view=briefs`);
+    await phone.click('.job:has-text("Summer lookbook")');
+    await phone.waitForSelector(`${card('Amara Okafor')} .chk[data-check=free]`);
+    assert.equal(await phone.textContent(`${card('Amara Okafor')} .chk`), 'Free');
+    assert.equal(await phone.textContent(`.sheet .jrole .fitgrid > div[data-match="${left}"] .chk`), 'Not free');
+    assert.equal(await phone.locator('.sheet .jrole .chk[data-check=asked]').count(), 2);
+    ok('answers show on the brand\'s ranked list: Free, Not free and Asked');
+    await phone.close();
   }
 
   if (errors.length) { console.log('\nBrowser errors:\n' + errors.join('\n')); throw new Error(errors.length + ' browser errors'); }

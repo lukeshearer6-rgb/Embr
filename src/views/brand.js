@@ -3,7 +3,7 @@
 import { VIEWS, A, F, C, S, go, refreshMe, rerender } from '../state.js';
 import { rpc, photoUrl, roleRules, modelOptions, uploadImage } from '../api.js';
 import { specsFields, readSpecs, specsTxt, DRESS, SUITS } from './model.js';
-import { confirmDialog, $, esc, gbp, pounds, pct, dMed, dLong, today, addDays, opts, CATS, CITIES, USAGE, TERMS, toast, openLayer, closeLayer, replaceLayer, topLayer, formData, loading, skelCards, emptyState, plural, first, whenTxt, rolesOf, rolesTxt, rolePlural, travelTxt, dRange, dRangeLong, andList, cancelWindow, genderTxt } from '../ui.js';
+import { confirmDialog, $, esc, gbp, pounds, pct, dMed, dLong, today, addDays, opts, CATS, CITIES, USAGE, TERMS, toast, openLayer, closeLayer, replaceLayer, topLayer, layerCount, refreshTop, formData, loading, skelCards, emptyState, plural, first, untilTxt, rolesOf, rolesTxt, rolePlural, travelTxt, dRange, dRangeLong, andList, cancelWindow, genderTxt } from '../ui.js';
 import { usagePicker, readUsage, usageOk, skillPicker, readSkills } from './contract.js';
 import { ICON, RICON } from '../icons.js';
 import { creativeCard, videoHost } from './card.js';
@@ -13,7 +13,9 @@ import './jobs.js';
 import { groupRow, isSolo, groupIsPast, groupNeedsYou, afterGroupPay } from './shoot.js';
 import { briefsList } from './jobs.js';
 import { comp, thumb, bookingItem, groupBookings, calendar, gallery, stHTML, workByRole } from './common.js';
-import { tip, infoBtn } from '../tips.js';
+import { tip, infoBtn, tipsRow } from '../tips.js';
+import './checks.js';
+import { offerSent, layerReady } from './sent.js';
 
 const V = VIEWS.brand;
 // city starts as null so the brand's own city is only filled in once; '' means anywhere
@@ -27,7 +29,7 @@ const query = (x) => ({ ...x, city: x.city || '' });
 // with a live count on its button (Airbnb, Fiverr, Klook). Brand-only: talent never see it.
 V.board = async () => {
   if (f.city === null) f.city = S.me.brand?.city || 'Manchester';
-  const [bookings, talent] = await Promise.all([rpc('my_bookings'), rpc('search_talent', { f: query(f) })]);
+  const [bookings, talent, briefs] = await Promise.all([rpc('my_bookings'), rpc('search_talent', { f: query(f) }), rpc('my_briefs').catch(() => [])]);
   const todo = [];
   bookings.filter((b) => b.status === 'accepted' && !b.shoot_id).forEach((b) => todo.push([b, `${first(b.talent.name)} accepted. Pay the ${gbp(b.deposit_p)} deposit to confirm`, 'Pay deposit', 'pay', true]));
   // a group booking's deposits are one payment, so one row per group (snag list 3)
@@ -35,9 +37,8 @@ V.board = async () => {
   bookings.filter((b) => b.status === 'accepted' && b.shoot_id).forEach((b) => (groups[b.shoot_id] = groups[b.shoot_id] || []).push(b));
   Object.entries(groups).forEach(([sid, l]) => todo.push([{ ...l[0], id: sid }, `${andList(l.map((b) => first(b.talent.name)))} accepted. Pay ${l.length === 1 ? 'the deposit' : 'their deposits in one payment'}: ${gbp(l.reduce((n, b) => n + b.deposit_p, 0))}`, 'Pay', 'shoot-pay', true]));
   bookings.filter((b) => b.status === 'wrapped' && b.balance_checkout_url).forEach((b) => todo.push([b, `Your bank needs you to confirm the ${gbp(b.balance_p)} balance`, 'Confirm payment', 'booking', true]));
-  bookings.filter((b) => b.status === 'wrapped' && !b.balance_checkout_url).forEach((b) => todo.push([b, `${first(b.talent.name)} has wrapped. Sign off to pay the balance, or it signs off automatically ${whenTxt(b.auto_signoff_at)}`, 'Sign off', 'booking']));
-  const name = S.me.brand?.name;
-  return `${!name ? '<div class="callout act mb24">Add your brand name in <button class="link" data-tab="account">Account</button> before you book anyone.</div>' : ''}
+  bookings.filter((b) => b.status === 'wrapped' && !b.balance_checkout_url).forEach((b) => todo.push([b, `${first(b.talent.name)} has wrapped. Sign off to pay the balance, or it signs off automatically at ${untilTxt(b.auto_signoff_at)}`, 'Sign off', 'booking']));
+  return `${setupPanel(S.me.brand, bookings, briefs)}
   ${todo.length ? `<section class="todo" aria-label="Needs you">${todo.slice(0, 6).map(([b, txt, btn, a, primary]) => `<div class="item">${thumb(b.talent)}<div class="grow"><div class="ttl">${esc(b.title)}</div><div class="meta"><span>${esc(txt)}</span></div></div><button class="btn ${primary ? 'primary' : ''} sm" data-a="${a}" data-id="${b.id}">${btn}</button></div>`).join('')}</section>` : ''}
   <section class="band"><h1 class="display t-72">Find talent</h1>
     <label class="bsearch mt24">${ICON.search}<input type="search" name="q" value="${esc(f.q)}" placeholder="Search names, looks, skills" data-input="searchq" aria-label="Search talent" enterkeyhint="search"></label></section>
@@ -46,6 +47,26 @@ V.board = async () => {
   <p class="s g fcount" id="count" aria-live="polite">${people(talent.length)}</p>
   <div id="results">${results(talent)}</div>`;
 };
+
+// "Get set up" on the brand's first visits (Nextdoor business page, monday.com): a segmented bar and ticks, the
+// brand twin of the talent "Get ready to be booked" panel. Only the brand name is needed before booking (the
+// database refuses an offer without it); the card is added at the first deposit, so it isn't a step here.
+function setupSteps(b, bookings, briefs) {
+  return [
+    ['Add your company details', 'Your brand name is needed before you book. Talent see it on offers.', !!(b?.name && b?.contact_name), 'account', 'Add details'],
+    ['Add your logo', 'Talent see it on offers and bookings.', !!b?.logo, 'account', 'Add logo'],
+    ['Post a brief or send your first offer', 'A brief gets you a ranked list for each role.', bookings.length > 0 || (briefs || []).length > 0, 'brief', 'Post a brief'],
+  ];
+}
+function setupPanel(b, bookings, briefs) {
+  const s = setupSteps(b, bookings, briefs);
+  const done = s.filter((x) => x[2]).length;
+  if (done === s.length) return '';
+  return `<section class="setup mb24" aria-label="Get set up"><div class="row between"><h3>Get set up</h3><span class="s g">${done} of ${s.length}</span></div>
+    <div class="segbar mt12" role="progressbar" aria-valuemin="0" aria-valuemax="${s.length}" aria-valuenow="${done}" aria-label="${done} of ${s.length} done">${s.map((x) => `<i class="${x[2] ? 'on' : ''}"></i>`).join('')}</div>
+    <ul class="setup-l mt8">${s.map(([l, sub, ok, go, btn]) => `<li class="${ok ? 'ok' : ''}"><span class="su-tick" aria-hidden="true">${ok ? '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>' : ''}</span><span class="grow"><b>${l}</b>${ok ? '<span class="xs g">Done</span>' : `<span class="xs g">${sub}</span>`}</span>${ok ? '' : go === 'brief' ? `<button class="btn sm" data-a="postjob">${btn}</button>` : `<button class="btn sm" data-tab="${go}">${btn}</button>`}</li>`).join('')}</ul>
+    <p class="xs g mt8">No card is needed until someone accepts your offer: you pay the 50% deposit then, by card through Stripe.</p></section>`;
+}
 
 V.board.skeleton = () => `<section class="band"><h1 class="display t-72">Find talent</h1><div class="bsearch mt24" aria-hidden="true">${ICON.search}<i class="sk-l w50" style="margin:0;background-color:var(--backdrop)"></i></div></section>
   <div class="cats" aria-hidden="true">${['', ...CATS].slice(0, 5).map((c) => `<span class="cat">${RICON[c] || ''}<span>${c || 'All'}</span></span>`).join('')}</div>
@@ -242,9 +263,25 @@ function pkgRows(t, picked) {
       <span class="pk-dot" aria-hidden="true"></span><span class="grow"><b>${p.label}</b><span class="s g">${hoursTxt(p.hours)}</span>${p.includes ? `<span class="xs pk-inc">${esc(p.includes)}</span>` : ''}</span><b class="money">${pounds(p.price)}</b></button>`).join('')}</div></section>`;
 }
 export async function talentSheet(id, extra = {}) {
-  const [t, rules] = await Promise.all([rpc('talent_detail', { p_id: id }), roleRules().catch(() => ({}))]);
+  const [t, rules, checks] = await Promise.all([rpc('talent_detail', { p_id: id }), roleRules().catch(() => ({})),
+    extra.brief && S.me?.role === 'brand' ? rpc('brief_checks', { p_brief: extra.brief }).catch(() => []) : null]);
+  if (checks) extra = { ...extra, check: (checks.filter((c) => c.talent_id === id).find((c) => !extra.role || c.role_id === extra.role) || {}).status || null };
   return detailLayer(t, rules, extra);
 }
+// opened from a brief: the sticky bar asks whether they're free first (D19), then offers once they've answered
+function briefBar(t, extra) {
+  const st = extra.check;
+  const say = st === 'free' ? `<span class="st ok xs">Free on your date</span>` : st === 'not_free' ? '<span class="st off xs">Not free on your date</span>'
+    : st === 'asked' ? '<span class="st wait xs">Asked · waiting for an answer</span>' : '<span class="xs g">Ask if they\'re free on your brief\'s date</span>';
+  const act = st ? `<button class="btn primary cd-add" data-a="offer" data-id="${t.id}" data-brief="${extra.brief}" ${extra.role ? `data-role="${extra.role}"` : ''}>Send offer</button>`
+    : `<button class="btn primary cd-add cd-check" data-a="check-avail" data-brief="${extra.brief}" data-role="${extra.role || ''}" data-id="${t.id}" data-name="${esc(t.name)}" data-gender="${esc(t.gender || '')}">Check availability</button>`;
+  return `<div class="grow pbar cd-bar"><div>${t.day_rate ? `<span class="s">From</span> <b class="money">${pounds(t.day_rate)}</b> <span class="s">a day</span>` : '<span class="s">No day rate yet</span>'}</div><div>${say}</div></div>${act}`;
+}
+document.addEventListener('embr:checked', (e) => {
+  const d = topLayer()?.detail;
+  if (d?.extra?.brief !== e.detail.brief) return;
+  e.detail.wait.push(talentSheet(d.t.id, d.extra).then((l) => { if (topLayer()?.detail?.t?.id === d.t.id) refreshTop(l); }).catch(() => {}));
+});
 function detailLayer(t, rules, extra) {
   const isB = S.me?.role === 'brand';
   const st = S.me.settings;
@@ -268,7 +305,7 @@ function detailLayer(t, rules, extra) {
         ${t.instagram ? `<p class="s g mt16">Instagram / TikTok: ${esc(t.instagram)}</p>` : ''}</section>
       <section class="cd-sec cd-work">${workByRole(t, rules)}</section>
       ${isB ? `<p class="cd-single"><button type="button" class="link s" data-a="offer" data-id="${t.id}" ${extra.brief ? `data-brief="${extra.brief}"` : ''} data-pkg="${pk?.key || ''}">Send ${esc(first(t.name))} an offer on their own</button></p>` : ''}`,
-    foot: isB ? `<div class="grow pbar cd-bar"><div><b class="money" id="cd-price">${pk ? pounds(pk.price) : '–'}</b> <span class="s" id="cd-pkg">${pk ? pk.label.toLowerCase() : ''}</span></div><div class="xs g">${rate ? `+ ${pct(rate)} Embr fee` : 'No Embr fee on your first booking'} · nothing to pay until they accept</div></div>
+    foot: isB && extra.brief ? briefBar(t, extra) : isB ? `<div class="grow pbar cd-bar"><div><b class="money" id="cd-price">${pk ? pounds(pk.price) : '–'}</b> <span class="s" id="cd-pkg">${pk ? pk.label.toLowerCase() : ''}</span></div><div class="xs g">${rate ? `+ ${pct(rate)} Embr fee` : 'No Embr fee on your first booking'} · nothing to pay until they accept</div></div>
       <button class="btn primary cd-add" data-a="add-shoot" data-id="${t.id}" data-name="${esc(t.name)}" data-pkg="${pk?.key || ''}">${ICON.plus}Add to group</button>` : '',
     after: (root) => {
       const m = root.querySelector('.sheet:last-of-type .cd-media');
@@ -295,7 +332,7 @@ export async function openTalent(id, extra = {}) {
   try { layer = await talentSheet(id, extra); } catch (e) { if (topLayer()?.skel) closeLayer(); throw e; } finally { clearTimeout(t); }
   if (topLayer()?.skel) replaceLayer(layer); else openLayer(layer);
 }
-A.talent = (el) => openTalent(el.dataset.id, { brief: el.dataset.brief });
+A.talent = (el) => openTalent(el.dataset.id, { brief: el.dataset.brief, role: el.dataset.role });
 
 // ---------------------------------------------------------------- offer form
 A.offer = async (el) => {
@@ -321,7 +358,7 @@ A.offer = async (el) => {
     kind: 'sheet', label: 'Book ' + t.name,
     head: `<div class="grow s g">You set the terms. ${esc(first(t.name))} accepts or declines.</div>`,
     body: `<h2 class="display t-48">Book ${esc(t.name)}</h2>
-    <form id="f-offer" data-who="brand" data-t="${t.id}" data-brief="${brief?.id || ''}" data-option="${esc(optionId)}" data-pks="${esc(JSON.stringify(pks))}" class="mt24" style="max-width:720px">
+    <form id="f-offer" data-who="brand" data-t="${t.id}" data-name="${esc(t.name || '')}" data-brief="${brief?.id || ''}" data-option="${esc(optionId)}" data-pks="${esc(JSON.stringify(pks))}" class="mt24" style="max-width:720px">
     ${pks.length > 1 ? `<fieldset class="pkgpick mb24"><legend class="s mb8">Package</legend><div class="chips">${pks.map((p) => `<button type="button" class="chip" data-a="offer-pkg" data-k="${p.key}" data-rate="${p.price}" data-days="${p.days || ''}" aria-pressed="${pk?.key === p.key}">${p.label} · ${pounds(p.price)}</button>`).join('')}</div>
       <input type="hidden" name="pkg" value="${pk?.key || ''}"><p class="xs g mt8" id="pkg-note">${pk ? esc(pkgNote(pk)) + ' This is added to the offer.' : 'Optional. Picking one fills the rate.'}</p></fieldset>` : ''}
     <div class="fgrid">
@@ -399,8 +436,14 @@ F['f-offer'] = async (form) => {
   };
   const id = form.dataset.option ? await rpc('option_offer', { p_option: form.dataset.option, p, p_hours: +d.respond_hours || null }) : await rpc('create_offer', { p });
   closeLayer();
-  toast('Offer sent. You\'ll be told when they answer.');
+  // the route opens the booking only when nothing else is open (from a brief, the brief stays underneath)
+  const under = layerCount();
   go('/booking/' + id);
+  if (!under) await layerReady((l) => l?.bookingId === id);
+  // "Offer sent" sheet (R11 item 2); "See the booking" opens it if it isn't already underneath
+  const hrs = S.me.settings?.offer_reply_hours, who = esc(first(form.dataset.name || 'They'));
+  offerSent({ names: [form.dataset.name || 'them'], booking: id,
+    reply: hrs && !form.dataset.option ? `${who} has ${hrs} hours to reply. If it isn't accepted in that time, the offer lapses and nothing is charged.` : '' });
 };
 
 // ---------------------------------------------------------------- jobs (briefs): see jobs.js
@@ -514,7 +557,7 @@ V.account = async () => {
   const logo = photoUrl(b.logo);
   return `<h1 class="display t-48 mb24">Account</h1><div class="cols"><form id="f-brand">
     <div class="logo-row mb24"><div class="logo-sq lg" style="${logo ? `background-image:url('${esc(logo)}')` : ''}" aria-hidden="true">${logo ? '' : esc((b.name || '?').split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase())}</div>
-      <div class="grow"><b>Logo</b><p class="s g">Square works best.</p>
+      <div class="grow"><b>Logo</b><p class="s g">We crop it to a square from the middle.</p>
         <div class="row mt8" style="gap:8px"><label class="btn sm" tabindex="0" role="button">${logo ? 'Change logo' : 'Add logo'}<input type="file" accept="image/*" hidden data-change="brand-logo" aria-label="${logo ? 'Change logo' : 'Add logo'}"></label>
         ${logo ? '<button type="button" class="btn sm quiet" data-a="brand-logo-remove">Remove</button>' : ''}</div></div></div>
     <div class="fgrid">
@@ -526,14 +569,15 @@ V.account = async () => {
     <button class="btn ink mt24" type="submit">Save</button></form>
     <aside class="stack"><div class="panel"><h3>What you pay</h3><p class="s g mt8">You only pay when you book. Then you pay the talent's fee plus an Embr fee of ${pct(st.fee_first)}, the same on every booking.${S.me.brand?.founding ? ` As a founding brand, there's no Embr fee on your first booking${S.me.brand.first_booking_free ? '' : ', which you\'ve already had'}.` : ''}</p></div>
     <div class="panel"><h3>Payments</h3><p class="s g mt8">You pay a 50% deposit by card when the talent accepts. Stripe saves the card so the balance can be charged at sign-off. ${b.has_card ? 'You have a card saved with Stripe.' : ''}</p></div>
-    <div class="panel"><h3>Signed in as</h3><p class="s g mt8">${esc(S.me.email)}</p></div></aside></div>`;
+    <div class="panel"><h3>Signed in as</h3><p class="s g mt8">${esc(S.me.email)}</p></div>
+    ${tipsRow()}</aside></div>`;
 };
 F['f-brand'] = async (form) => { S.me = await rpc('save_brand', { p: formData(form) }); toast('Saved'); rerender(); };
 C['brand-logo'] = async (input) => {
   const f = input.files?.[0];
   if (!f) return;
   toast('Uploading…');
-  const path = await uploadImage(S.me.id, f, 'logo');
+  const path = await uploadImage(S.me.id, f, 'logo', { square: true });
   S.me = await rpc('save_brand', { p: { logo: path } });
   toast('Logo saved');
   rerender();

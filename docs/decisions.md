@@ -101,3 +101,7 @@ Luke asked for these on 2026-12-01 at 18:08 UTC; Claude made the detailed calls 
 - One Bookings section for brands holds bookings, briefs and group bookings (Upcoming / Briefs / Past). Decision (Luke, 2026-12-01).
 - Brands have a logo (display picture) in Account. Decision (Luke, 2026-12-01).
 - No Messages tab for brands: messages live on each booking and group booking. Decision (Luke, 2026-12-01). Talent keep their Messages tab (Luke's list was brand-side only).
+
+## Private reviews (2026-12-02)
+
+- Build private star reviews now. Brands rate after sign-off; talent never see stars; ratings only feed ranking. Decision (Luke, 2026-12-02). Built as three 1-5 ratings (punctuality, communication, "as on their profile") plus an optional private note to Embr, once per completed booking. Ranking threshold and weight (3 reviews; a nudge of round((average - 3) x 2), at most 4 either way, on the portfolio-depth tie-breaker) were Claude's call in the build, documented in migration 20261202000003_private_reviews.sql; Luke can change them. This supersedes the earlier card note that a public star rating would show once real reviews exist: stars are never shown to brands or talent.
