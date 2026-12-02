@@ -2,7 +2,7 @@
 // talent and Embr staff, plus the payment actions.
 import { A, F, S, go, rerender, refreshMe } from '../state.js';
 import { rpc, action, photoUrl } from '../api.js';
-import { $, esc, gbp, pounds, pct, dMed, dLong, dShort, dWeekday, tShort, ago, today, toast, openLayer, closeLayer, refreshTop, topLayer, confirmDialog, formData, first, busy, untilTxt, dRange, addDays, andList, cancelWindow } from '../ui.js';
+import { $, esc, gbp, pounds, pct, dMed, dLong, dShort, dWeekday, tShort, ago, today, toast, openLayer, closeLayer, refreshTop, topLayer, confirmDialog, formData, first, busy, untilTxt, leftTxt, dRange, addDays, andList, cancelWindow } from '../ui.js';
 import { ICON, RICON } from '../icons.js';
 import { thumb, status, stHTML } from './common.js';
 import { talentShootSec, talentChangeSec } from './shoot.js';
@@ -50,7 +50,7 @@ function footFor(b, r, me) {
   const t = b.talent, br = b.brand;
   if (b.busy) return '<span class="s g">A payment step is running. Refresh in a moment.</span>';
   if (r === 'brand') {
-    if (b.status === 'offer') return `<button class="btn danger" data-a="withdraw" data-id="${b.id}">Withdraw offer</button><span class="grow"></span><span class="s g">Waiting for ${esc(first(t.name))}</span>`;
+    if (b.status === 'offer') return `<button class="btn danger" data-a="withdraw" data-id="${b.id}">Withdraw offer</button><span class="grow"></span><span class="s g reply-left">${leftTxt(b.reply_by) ? `${esc(first(t.name))} has ${leftTxt(b.reply_by)} to reply` : `Waiting for ${esc(first(t.name))}`}</span>`;
     // a group booking's deposits are paid together in one payment (snag list 3)
     if (b.status === 'accepted') return `<button class="btn quiet" data-a="withdraw" data-id="${b.id}">Withdraw</button><span class="grow"></span>${b.shoot_id ? `<button class="btn primary" data-a="shoot-pay" data-id="${b.shoot_id}">Pay the group's deposits</button>` : `<button class="btn primary" data-a="pay" data-id="${b.id}">Pay ${gbp(b.deposit_p)} deposit</button>`}`;
     if (b.status === 'confirmed') return `<button class="btn quiet" data-a="cancel" data-id="${b.id}">Cancel booking</button><button class="btn quiet" data-a="problem" data-id="${b.id}">Report a problem</button><span class="grow"></span><span class="s g">${b.shoot_date > today() ? 'Shoot ' + dMed(b.shoot_date) : 'Waiting for ' + esc(first(t.name)) + ' to mark it wrapped'}</span>`;
@@ -93,6 +93,8 @@ function sheet(b, sh = null) {
   const ph = photoUrl(t.photo);
   const notes = [];
   if (r === 'talent' && b.status === 'offer') {
+    // optional reply window (settings.offer_reply_hours): the offer lapses if it isn't accepted in time
+    if (leftTxt(b.reply_by)) notes.push(`<p class="s reply-left">You have ${leftTxt(b.reply_by)} to reply, until ${untilTxt(b.reply_by)}. After that the offer lapses.</p>`);
     if (!S.me.talent?.verified) notes.push(`<div class="callout act">Before you can accept, <button class="link" data-a="verify">verify your ID (18+)</button>.</div>`);
     else if (!S.me.talent?.payouts_enabled) notes.push(`<div class="callout act">Before you can accept, <button class="link" data-a="payouts">set up payouts</button> so Embr can pay you through Stripe.</div>`);
   }

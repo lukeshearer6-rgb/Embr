@@ -742,6 +742,52 @@ async function main() {
   await fails(call(rivet, 'svc_set_shoot_checkout', 'cs_x', []), /permission denied/);
   ok('only the server can see or set group deposit payments');
 
+  // --- optional: offers lapse after the reply window (settings.offer_reply_hours, 48 by default)
+  {
+    const P = (d) => ({ talent_id: amara.id, title: 'Reply window ' + d, shoot_date: today(d), days: 1, day_rate: 200, usage_terms: { where: ['social'], months: 6, area: 'uk' }, agree: true });
+    assert.equal((await call(rivet, 'me')).settings.offer_reply_hours, 48);
+    const e1 = await call(rivet, 'create_offer', P(120));
+    const hrs = async (id) => +(await db.query('select extract(epoch from reply_by - now()) / 3600 h from bookings where id = $1', [id])).rows[0].h;
+    assert.ok(Math.abs(await hrs(e1) - 48) < 0.1, 'a new offer has 48 hours');
+    const d1 = await call(amara, 'booking_detail', e1);
+    assert.ok(Math.abs((new Date(d1.reply_by) - Date.now()) / 3.6e6 - 48) < 0.1); ok('a new offer gets a 48-hour reply window, from the one setting');
+    // the brand changes the terms: the clock restarts
+    await db.query("update bookings set reply_by = now() + interval '2 hours' where id = $1", [e1]);
+    await db.query('update bookings set day_rate = 210 where id = $1', [e1]);
+    assert.ok(Math.abs(await hrs(e1) - 48) < 0.1);
+    await db.query("update bookings set reply_by = now() + interval '2 hours' where id = $1", [e1]);
+    await db.query("update bookings set location = 'Studio B' where id = $1", [e1]);
+    assert.ok(Math.abs(await hrs(e1) - 2) < 0.1); ok('changing the money, date or usage restarts the reply window; other edits don\'t');
+    // time runs out: talent can't accept, and opening the booking lapses it
+    await db.query("update bookings set reply_by = now() - interval '1 minute' where id = $1", [e1]);
+    await fails(call(amara, 'respond_offer', e1, true, true, null, 'Amara Okafor'), /lapsed/);
+    const lapsed = await call(rivet, 'booking_detail', e1);
+    assert.equal(lapsed.status, 'withdrawn'); assert.equal(lapsed.reply_by, null);
+    assert.match(lapsed.cancel_reason || '', /Not accepted within 48 hours/);
+    assert.match((await notesOf(rivet))[0], /Amara didn't reply to “Reply window 120” in time, so the offer has lapsed\. Nothing was charged\./);
+    assert.match((await notesOf(amara))[0], /offer for “Reply window 120” has lapsed/);
+    ok('an offer not accepted in time can\'t be accepted, lapses to withdrawn, and both sides are told');
+    // the 15-minute job lapses the rest; only the server can run it
+    const e2 = await call(rivet, 'create_offer', P(121));
+    await db.query("update bookings set reply_by = now() - interval '1 minute' where id = $1", [e2]);
+    await fails(call(rivet, 'svc_expire_offers'), /permission denied/);
+    assert.equal((await db.query('select public.svc_expire_offers() n')).rows[0].n, 1);
+    assert.equal((await db.query('select status from bookings where id = $1', [e2])).rows[0].status, 'withdrawn');
+    ok('svc_expire_offers lapses overdue offers and is server-only');
+    // option offers keep their own respond_by, so they never lapse here
+    const opt = (await db.query("select count(*)::int n from bookings b join brief_options o on o.booking_id = b.id where b.reply_by is not null")).rows[0].n;
+    assert.equal(opt, 0);
+    assert.ok((await db.query('select count(*)::int n from brief_options where booking_id is not null')).rows[0].n > 0, 'there are option offers to check');
+    ok('offers sent to an option from a brief have no reply window of their own');
+    // the setting changes the window
+    await db.query('update settings set offer_reply_hours = 24 where id = 1');
+    const e3 = await call(rivet, 'create_offer', P(122));
+    assert.ok(Math.abs(await hrs(e3) - 24) < 0.1);
+    await db.query('update settings set offer_reply_hours = 48 where id = 1');
+    await call(rivet, 'withdraw_offer', e3).catch(() => db.query("update bookings set status = 'withdrawn' where id = $1", [e3]));
+    ok('the reply window follows settings.offer_reply_hours');
+  }
+
   // --- ops
   const people = await call(ops, 'ops_people');
   assert.equal(people.talent.length, 2); assert.equal(people.brands.length, 5); // incl. the founding and late brands

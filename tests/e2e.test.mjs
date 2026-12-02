@@ -735,6 +735,7 @@ try {
   // Mobbin round 3, item 2: "Offer sent" sheet over the booking, then "See the booking"
   await rivet.waitForSelector('.dialog.sentsheet');
   assert.equal(await rivet.textContent('.dialog.sentsheet h2'), 'Offer sent to Amara');
+  assert.match(await rivet.textContent('.dialog.sentsheet .sent-reply'), /^Amara has 48 hours to reply\. If it isn't accepted in that time, the offer lapses and nothing is charged\.$/);
   assert.match(await rivet.textContent('.dialog.sentsheet .sent-steps'), /Amara reviews the offer.*sign the booking agreement.*You pay only when they accept.*50% deposit.*Nothing is charged before.*We email you/s);
   assert.deepEqual(await rivet.locator('.dialog.sentsheet .ft .btn').allTextContents(), ['See the booking', 'Done']);
   for (const b of await rivet.locator('.dialog.sentsheet .ft .btn').all()) assert.ok((await b.boundingBox()).height >= 48);
@@ -743,6 +744,10 @@ try {
   assert.equal(await rivet.locator('.dialog.sentsheet').count(), 0);
   ok('after sending, an "Offer sent to Amara" sheet says what happens next, with "See the booking" and "Done"');
   await rivet.waitForSelector('.sheet .st:has-text("Offer sent")');
+  // optional expiry: 48 hours to reply (settings.offer_reply_hours), shown on the brand's offer
+  await rivet.waitForSelector('.sheet .ft .reply-left');
+  assert.equal(await rivet.textContent('.sheet .ft .reply-left'), 'Amara has 1 day 23 hours to reply');
+  ok('expiry option: the brand\'s offer counts down "Amara has 1 day 23 hours to reply"');
   await rivet.waitForSelector('.sheet >> text=Booked as Model');
   await rivet.waitForSelector('.sheet >> text=Their phone number shows here once the deposit confirms the booking.');
   assert.doesNotMatch(await rivet.textContent('.sheet'), /7700/);
@@ -757,6 +762,8 @@ try {
   // the pay sits beside Accept, not only further down the sheet
   assert.match(await amara.textContent('.sheet .ft .payline'), /You get£\d+/);
   await amara.locator('.sheet .ft button[data-a=accept]').waitFor();
+  assert.match(await amara.textContent('.sheet .reply-left'), /^You have 1 day 23 hours to reply, until .+\. After that the offer lapses\.$/);
+  ok('expiry option: the talent\'s offer says how long they have to reply');
   await shot(amara, '07-talent-offer-phone');
   // Mobbin round 2, item 9: usage as three calm cards, from this offer's own terms, before the detail
   assert.equal(await amara.locator('.sheet .usage-sum .ucard').count(), 3);
@@ -1057,6 +1064,7 @@ try {
     assert.match(await phone.textContent('.dialog.sentsheet h2'), /^Offers sent to \w+ and \w+$/);
     assert.match(await phone.textContent('.dialog.sentsheet .sent-steps'), /Each person reviews their own offer.*deposits for everyone who has accepted go in one card payment/s);
     assert.equal(await phone.textContent('.dialog.sentsheet [data-a=sent-see]'), 'See the group booking');
+    assert.match(await phone.textContent('.dialog.sentsheet .sent-reply'), /Each person has 48 hours to reply/);
     await phone.click('.dialog.sentsheet [data-a=sent-see]');
     ok('a group booking gets the "Offers sent" sheet, with "See the group booking"');
     await phone.waitForSelector('h1:has-text("Bookings")');

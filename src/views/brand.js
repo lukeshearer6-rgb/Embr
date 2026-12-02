@@ -441,7 +441,9 @@ F['f-offer'] = async (form) => {
   go('/booking/' + id);
   if (!under) await layerReady((l) => l?.bookingId === id);
   // "Offer sent" sheet (R11 item 2); "See the booking" opens it if it isn't already underneath
-  offerSent({ names: [form.dataset.name || 'them'], booking: id });
+  const hrs = S.me.settings?.offer_reply_hours, who = esc(first(form.dataset.name || 'They'));
+  offerSent({ names: [form.dataset.name || 'them'], booking: id,
+    reply: hrs && !form.dataset.option ? `${who} has ${hrs} hours to reply. If it isn't accepted in that time, the offer lapses and nothing is charged.` : '' });
 };
 
 // ---------------------------------------------------------------- jobs (briefs): see jobs.js

@@ -2,6 +2,14 @@
 
 Newest first. One entry per change: date, what changed for users, files, and tests.
 
+## 2026-12-02: Optional: offers lapse after 48 hours without a reply (expiry option, D26 round 3)
+This is a separate commit that can be dropped. The "Offer sent" sheet works without it. Luke decides.
+- Brands and talent: a new offer must be accepted within 48 hours. The brand's offer reads "Amara has 1 day 23 hours to reply". The talent's offer reads "You have 1 day 23 hours to reply, until 6pm, Fri 4 Dec. After that the offer lapses." The "Offer sent" sheet adds "Amara has 48 hours to reply..." (group: "Each person has 48 hours to reply..."). If the brand changes the money, date or usage, the clock restarts. Option offers from a brief keep their own reply time and nudge, so they don't lapse here. Offers sent before this change don't lapse.
+- When time runs out, the offer becomes withdrawn ("Not accepted within 48 hours, so the offer lapsed"), both sides are told, and nothing is charged. Accepting after the deadline is refused in the database.
+- One setting: `settings.offer_reply_hours` (48 by default, 1 to 336), read by the app through `me()`. Decision (Luke, 2026-12-02 round 3 brief): 48 hours, as an option.
+- Files: supabase/migrations/20261202000002_offer_expiry.sql (`bookings.reply_by`, trigger, `svc_expire_offers()` every 15 minutes through pg_cron where it exists, a lapse check in `booking_detail`, `me()` with the setting), src/ui.js (`leftTxt`), src/views/booking.js, src/views/brand.js, src/views/roster.js, src/style.css.
+- Tests: db (147, 6 new): the 48-hour window from the setting; changing terms restarts it but other edits don't; a lapsed offer can't be accepted, becomes withdrawn and both sides are told; `svc_expire_offers` works and is server-only; option offers have no window; changing the setting changes the window. e2e (92, 2 new): countdown lines on the brand's and talent's offer, and the reply line on the solo and group "Offer sent" sheets.
+
 ## 2026-12-02: Mobbin flow improvements, round 3: availability checks and "Offer sent" (D26, D19)
 - Brands: every person in a brief's ranked matches has a "Check availability" button. After the first check, a sheet says "Asked Amara if she's free on Sat 23 Jan" and offers "Check more at once": the next two ranked matches, ticked, with "Check 2 more" and "Skip". Each card then shows Asked, Free or Not free. Opened from a brief, the talent detail screen has a sticky bar with "From £x a day" and "Check availability" (then "Send offer"). Decision (Luke, 2026-11-30), r9 option A; R11 item 1 (Rover).
 - Talent: Today shows an anonymised "A brand is asking if you're free" card with only the date, role and city (no brand, brief or fee) and two answers, "I'm free" and "Not this time". They can't reply in words or contact the brand. Saying no carries no penalty and gives no reason. The card goes when the brief closes, the date passes or that brand sends them an offer.

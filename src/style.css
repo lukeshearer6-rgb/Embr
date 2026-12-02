@@ -1558,3 +1558,7 @@ header.top .viewas{color:var(--graphite)} header.top .viewas button[aria-pressed
 .sent-steps li:before{content:counter(s);position:absolute;left:0;top:0;width:26px;height:26px;border-radius:50%;background:var(--stone);display:grid;place-items:center;font-size:13px;font-weight:600}
 .sent-steps b{display:block;font-weight:600}
 .sent-steps span{display:block;font-size:13px;color:var(--graphite)}
+/* optional offer reply window (expiry option) */
+.sent-reply{margin:0 0 12px;padding:12px 14px;border-radius:12px;background:var(--stone)}
+.reply-left{color:var(--graphite)}
+p.reply-left{margin:0 0 12px}

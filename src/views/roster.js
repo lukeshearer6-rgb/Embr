@@ -445,7 +445,9 @@ export async function sendRoster(form) {
     // "Offer sent" sheet over the group booking (R11 item 2)
     const { offerSent, layerReady } = await import('./sent.js');
     await layerReady((l) => l?.shoot === s.shoot_id);
-    return offerSent({ names: sent.map((c) => c.name), group: true, shoot: s.shoot_id });
+    const hrs = S.me.settings?.offer_reply_hours;
+    return offerSent({ names: sent.map((c) => c.name), group: true, shoot: s.shoot_id,
+      reply: hrs ? `Each person has ${hrs} hours to reply. Any offer not accepted in that time lapses, and nothing is charged for it.` : '' });
   }
   openRoster(s.id);
   toast(`${plural(sent.length, 'offer')} sent. ${plural(failed.length, 'offer')} couldn't be sent: see the reason under each name.`, 6000);
