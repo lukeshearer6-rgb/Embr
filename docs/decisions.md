@@ -115,3 +115,8 @@ Luke asked for these on 2026-12-01 at 18:08 UTC; Claude made the detailed calls 
 
 - Keep the embronline.co.uk landing page a private preview for now: not deployed to the domain, and the invite form collects no emails. Decision (Luke, 2026-12-02, morning brief card 2). Ask again when the pilot is close to opening.
 - Landing draft payment lines approved (Luke, 2026-12-02): brand line "Every booking in writing. Rate, dates and usage agreed before the shoot."; step 3 kept as written; FAQ "How does payment work?" is "Book with a 50% deposit. Pay the rest when it's done. Sign-off is automatic 72 hours after the shoot (unless a problem is reported), then the professional is paid." Still not public until the test bookings pass and live payments run.
+
+## Morning brief and Billie (2026-12-10)
+
+- Morning brief cadence: a full brief every Monday, plus a brief on any other day when something changes (new work, mail that needs Luke, a decision). Quiet days send nothing. Decision (Luke, 2026-12-10, brief card 2).
+- Billie: chase through Billie's "Book a demo" form, because the 1 December partner form got no reply. Claude writes the wording, and Luke submits it himself. Decision (Luke, 2026-12-10, brief card 1).

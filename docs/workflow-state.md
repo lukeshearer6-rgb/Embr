@@ -172,3 +172,4 @@ Newest first. One line per session: date, agent, what happened.
 - 2026-11-23 orchestrator: created the workspace (CLAUDE.md, four agents, decisions, backlog, CI, dashboard); pilot app moved to the repo root; local tests passed.
 - 2026-12-02 morning brief: Luke kept the landing page a private preview (card 2), recorded in decisions.md; D27 Waiting row removed because Luke ran the db push and deploy for PR 66 and PR 67 at 04:06 UK.
 - 2026-12-02: Luke approved the landing draft payment lines (new brand line, step 3 as written, three-step payment FAQ); M3 Waiting row cleared.
+- 2026-12-10: Luke set the morning brief to Mondays plus any changes, and chose to chase Billie via the Book a demo form (Claude drafts, Luke submits). Recorded in decisions.md.
